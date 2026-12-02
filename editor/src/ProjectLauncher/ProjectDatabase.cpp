@@ -284,6 +284,7 @@ void ProjectDatabase::Load() {
         }
     }
 
+    bool removedMissing = false;
     for (const auto& [path, opened] : stored) {
         if (path.empty()) continue;
         const std::string key = NormalizePath(sage::PathFromUtf8(path));
@@ -293,9 +294,14 @@ void ProjectDatabase::Load() {
         e.Path = key;
         e.Opened = opened;
         const fs::path dir = sage::PathFromUtf8(path);
+        std::error_code ec;
+        const bool exists = fs::exists(dir, ec);
+        if (!exists && !ec) {
+            removedMissing = true;
+            continue;
+        }
         if (!ReadDescriptor(dir, e)) {
-            // Папки нет или дескриптор испорчен. Запись остаётся — с пометкой:
-            // внешний диск отключают чаще, чем удаляют проекты.
+            // Ошибка доступа или повреждённый дескриптор не означают удаление.
             e.Missing = true;
             e.Name = sage::PathToUtf8(dir.filename());
             if (e.Name.empty()) e.Name = key;
@@ -307,7 +313,7 @@ void ProjectDatabase::Load() {
         m_items.push_back(std::move(e));
     }
     // Persist migration even when the imported legacy list is empty.
-    if (!loadedDatabase) Save();
+    if (!loadedDatabase || removedMissing) Save();
 }
 
 void ProjectDatabase::Save() const {

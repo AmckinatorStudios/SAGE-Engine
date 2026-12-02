@@ -270,3 +270,12 @@ add_executable(sage_startup_prompt_tests editorstate_main.cpp test_startup_promp
 target_compile_features(sage_startup_prompt_tests PRIVATE cxx_std_17)
 target_link_libraries(sage_startup_prompt_tests PRIVATE imgui)
 add_test(NAME sage_startup_prompt_tests COMMAND sage_startup_prompt_tests)
+
+# Launcher persistence regression, no graphics context.
+add_executable(sage_launcher_tests editorstate_main.cpp test_project_database.cpp
+    ../editor/src/ProjectLauncher/ProjectDatabase.cpp)
+target_link_libraries(sage_launcher_tests PRIVATE sage::engine nlohmann_json::nlohmann_json)
+if(WIN32)
+    target_link_libraries(sage_launcher_tests PRIVATE shell32)
+endif()
+add_test(NAME sage_launcher_tests COMMAND sage_launcher_tests)
