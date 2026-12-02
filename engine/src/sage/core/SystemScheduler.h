@@ -1,5 +1,7 @@
 #pragma once
 #include <functional>
+#include <memory>
+#include <thread>
 #include <string>
 #include <vector>
 
@@ -57,6 +59,16 @@ const char* StageName(Stage stage);
 
 class SystemScheduler {
 public:
+    SystemScheduler() = default;
+    SystemScheduler(const SystemScheduler&) = delete;
+    SystemScheduler& operator=(const SystemScheduler&) = delete;
+    // All access and destruction belong to the constructing thread. Foreign
+    // thread access throws logic_error before touching scheduler state.
+    // Run uses a stable snapshot: Add/Remove/Clear affect the NEXT Run;
+    // Count/Order immediately reflect changes. Removed/replaced callbacks stay
+    // alive through the current Run. Successful changes survive callback errors.
+    // Recursive Run throws logic_error. Destruction during Run is forbidden.
+
     // Система кадра. Сцена и шаг времени — всё, что ей полагается: система,
     // которой нужно что-то ещё, захватывает это замыканием, и движку незачем
     // знать, что именно.
@@ -75,7 +87,7 @@ public:
     // упавший скрипт не должен уносить с собой физику и рендер.
     void Run(Scene& scene, float dt);
 
-    int Count() const { return (int)m_systems.size(); }
+    int Count() const { CheckOwner(); return (int)m_systems.size(); }
     // Имена систем в порядке выполнения — для отладки и тестов.
     std::vector<std::string> Order() const;
 
@@ -87,8 +99,8 @@ public:
         Stage InStage = Stage::Update;
         float Milliseconds = 0.0f;
     };
-    const std::vector<Timing>& LastTimings() const { return m_timings; }
-    void SetProfilingEnabled(bool on) { m_profiling = on; }
+    const std::vector<Timing>& LastTimings() const { CheckOwner(); return m_timings; }
+    void SetProfilingEnabled(bool on) { CheckOwner(); m_profiling = on; }
 
 private:
     struct Entry {
@@ -97,9 +109,12 @@ private:
         std::string Name;
         SystemFn Fn;
     };
+    void CheckOwner() const;
     void Sort();
 
-    std::vector<Entry> m_systems;
+    const std::thread::id m_owner = std::this_thread::get_id();
+    bool m_running = false;
+    std::vector<std::shared_ptr<Entry>> m_systems;
     std::vector<Timing> m_timings;
     bool m_profiling = true;
     bool m_dirty = false;

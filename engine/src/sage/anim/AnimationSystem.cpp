@@ -52,51 +52,56 @@ static std::string SkinnedPathOf(Scene& scene, entt::entity e) {
 // отвечало на вопрос «почему у меня не работает анимация» самым сбивающим с
 // толку способом из возможных — показывая чужую работающую анимацию вместо
 // объяснения. Теперь компонент молчит, а объясняет редактор: словами и по делу.
-static void EnsureReady(AnimationComponent& am, const std::string& path) {
-    // Модель в Mesh сменили — переинициализируемся. Иначе клипы продолжали бы
-    // играть по костям прежнего скелета, которых у новой модели нет.
-    // Тот же разбор заново требуется и после ПЕРЕЧИТЫВАНИЯ файла модели: путь
-    // не менялся, а модель за ним — уже другая (см. AnimationComponent::ResourceGen).
+static void BindModelClips(AnimationComponent& am) {
+    am.Anim.SetRig(&am.Model->GetSkeleton(), &am.Model->Clips());
+    if (am.Model->Clips().empty()) return;
+    const int clip = (am.Clip >= 0 && am.Clip < am.Anim.ClipCount()) ? am.Clip : 0;
+    am.Anim.Play(clip, am.Loop);
+}
+
+static bool EnsureReady(AnimationComponent& am, const std::string& path) {
     const uint64_t gen = ResourceManager::Instance().AssetsGeneration();
-    if (am.Ready && (am.ResolvedFrom != path || am.ResourceGen != gen)) {
-        am.Ready = false;
-        am.Model = nullptr;
-        am.MorphWeights.clear();
-        am.OwnClips.clear();
-        am.ClipResolvedFrom.clear();
-        am.Graph.Unbind();   // граф держит указатели на скелет прежней модели
-    }
-    if (am.Ready) return;
+    if (am.Ready && am.ResolvedFrom == path && am.ResourceGen == gen) return false;
+
     am.Ready = true;
     am.ResolvedFrom = path;
     am.ResourceGen = gen;
-    if (path.empty()) {
-        am.Model = nullptr;   // анимировать нечего — и это не ошибка, а состояние
-        return;
+    auto previous = am.Model;
+    // Сначала снимаем ссылки Animator и графа на данные прежней модели и клипа.
+    am.Anim.SetRig(nullptr, nullptr);
+    am.Graph.Unbind();
+    am.Model.reset();
+    am.LayerStates.clear();
+    am.LayerPoses.clear();
+    am.OwnClips.clear();
+    am.ClipResolvedFrom.clear();
+    am.ClipSuspended = false;
+    am.MissingBones = 0;
+
+    if (!path.empty()) {
+        try {
+            am.Model = ResourceManager::Instance().GetSkinnedModel(path);
+            if (!am.Model) throw std::runtime_error("модель не загрузилась");
+        } catch (const std::exception& e) {
+            LOG_ERROR("Anim") << "Не удалось подготовить анимацию по модели '" << path
+                              << "': " << e.what();
+        }
     }
-    try {
-        // Через кэш: дюжина одинаковых NPC — это одна модель, а не дюжина.
-        am.Model = ResourceManager::Instance().GetSkinnedModel(path);
-        if (!am.Model) throw std::runtime_error("модель не загрузилась");
-    } catch (const std::exception& e) {
-        LOG_ERROR("Anim") << "Не удалось подготовить анимацию по модели '" << path
-                          << "': " << e.what();
-        am.Model = nullptr;
-        return;
+
+    const bool changed = previous != am.Model;
+    if (previous && changed) {
+        am.MorphWeights.clear();
+        am.PoseOverrides.clear();
     }
-    am.Anim.SetRig(&am.Model->GetSkeleton(), &am.Model->Clips());
-    am.Anim.SetSpeed(am.Speed);
-    // Веса блендшейпов появляются только вместе с моделью — до её загрузки
-    // неизвестно даже, сколько их. Стартовое выражение берём из файла: художник
-    // мог задать его в glTF (mesh.weights).
-    if (am.MorphWeights.empty() && am.Model->MorphCount() > 0) {
-        am.MorphWeights = am.Model->DefaultMorphWeights();
-        am.MorphWeights.resize((size_t)am.Model->MorphCount(), 0.0f);
+    if (am.Model) {
+        BindModelClips(am);
+        // Стартовые веса берём из модели, если для сущности ещё нет своих.
+        if (am.MorphWeights.empty() && am.Model->MorphCount() > 0) {
+            am.MorphWeights = am.Model->DefaultMorphWeights();
+            am.MorphWeights.resize((size_t)am.Model->MorphCount(), 0.0f);
+        }
     }
-    if (am.Model->Clips().empty()) return;      // нет клипов — остаётся bind-поза
-    int clip = (am.Clip >= 0 && am.Clip < am.Model->Clips().size()) ? am.Clip : 0;
-    am.Anim.Play(clip, am.Loop);
-    if (!am.Playing) am.Anim.Stop();
+    return changed;
 }
 
 // Клип из ФАЙЛА (.sageanim) — то, чем компонент пользуется, когда клип вынут из
@@ -121,17 +126,14 @@ static void EnsureClipFile(AnimationComponent& am) {
             am.ClipResolvedFrom.clear();
             am.OwnClips.clear();
             am.MissingBones = 0;
-            am.Anim.SetRig(&am.Model->GetSkeleton(), &am.Model->Clips());
-            if (!am.Model->Clips().empty()) {
-                const int clip =
-                    (am.Clip >= 0 && am.Clip < (int)am.Model->Clips().size()) ? am.Clip : 0;
-                am.Anim.Play(clip, am.Loop);
-                if (!am.Playing) am.Anim.Stop();
-            }
+            BindModelClips(am);
         }
         return;
     }
-    if (!resume && am.ClipResolvedFrom == am.ClipPath) return;
+    if (!resume && am.ClipResolvedFrom == am.ClipPath) {
+        if (!am.OwnClips.empty()) am.Anim.RebindClipStorage(&am.OwnClips);
+        return;
+    }
     am.ClipResolvedFrom = am.ClipPath;
     am.OwnClips.clear();
     am.MissingBones = 0;
@@ -155,12 +157,11 @@ static void EnsureClipFile(AnimationComponent& am) {
     if (am.OwnClips.empty()) {
         // Файл не прочитался — оставляем модельные клипы, чтобы объект не замер
         // совсем; причина уже в логе, а редактор покажет её у слота.
-        am.Anim.SetRig(&am.Model->GetSkeleton(), &am.Model->Clips());
+        BindModelClips(am);
         return;
     }
     am.Anim.SetRig(&am.Model->GetSkeleton(), &am.OwnClips);
     am.Anim.Play(0, am.Loop);
-    if (!am.Playing) am.Anim.Stop();
 }
 
 // Граф анимации: файл читается при смене пути и после сохранения любого графа
@@ -186,14 +187,8 @@ static void EnsureGraph(AnimationComponent& am) {
             // Граф без подключённого выхода не даёт позы: считать его работающей
             // анимацией значило бы молча показывать позу покоя.
             if (am.GraphAsset && am.GraphProblem.empty()) {
-                const AnimGraphNode* out = nullptr;
-                for (const AnimGraphNode& n : am.GraphAsset->Nodes)
-                    if (n.Kind == AnimNodeKind::Output) { out = &n; break; }
-                bool fed = false;
-                if (out)
-                    for (const AnimGraphLink& l : am.GraphAsset->Links)
-                        if (l.To == out->Id) { fed = true; break; }
-                if (!fed) {
+                const int out = am.GraphAsset->OutputNode();
+                if (!out || !am.GraphAsset->LinkInto(out, 0)) {
                     am.GraphProblem = out ? "Граф пуст: к узлу Output ничего не подключено"
                                           : "В графе нет узла Output";
                     LOG_WARN("Anim") << "Граф анимации '" << am.GraphPath << "': " << am.GraphProblem;
@@ -270,8 +265,9 @@ static void EnsureLayers(AnimationComponent& am, float dt) {
         st.BoundTo = &sk;
         if (!st.HasClip) continue;
         // Время слоя идёт вместе с компонентом (скорость, пауза) и по кругу.
-        if (am.Playing && st.Clip.Duration > 0.0f) {
-            st.Time = std::fmod(st.Time + dt * am.Speed, st.Clip.Duration);
+        if (am.Playing && std::isfinite(dt) && std::isfinite(am.Speed) &&
+            std::isfinite(st.Clip.Duration) && st.Clip.Duration > 0.0f) {
+            st.Time = static_cast<float>(std::fmod(st.Time + double(dt) * am.Speed, st.Clip.Duration));
             if (st.Time < 0.0f) st.Time += st.Clip.Duration;
         }
         AnimLayerPose pose;
@@ -290,48 +286,27 @@ static void EnsureLayers(AnimationComponent& am, float dt) {
 // переопределений, и поза пересчитывается. Иначе никак: солверу нужны
 // глобальные положения костей, а они и есть результат первого прохода.
 //
-// Свои переопределения IK держит в ХВОСТЕ вектора позы (после тех, что
-// поставил скрипт), но пишет в те же индексы костей — поэтому «повернуть
-// голову скриптом» и «смотреть на цель по IK» на одну кость не уживаются, и
-// это честно: две команды на одну кость и должны спорить.
+// Решение IK хранится отдельно от ручных переопределений.
 void SolveIKGoals(Scene& scene, entt::entity e, AnimationComponent& am, IKComponent& ik,
                   float dt) {
     if (!am.Model) return;
     const sage::anim::Skeleton& sk = am.Model->GetSkeleton();
-    if (sk.Count() == 0) return;
-
-    // Откат прошлого решения — ДО всех выходов: IK считается от позы КЛИПА, а
-    // не поверх себя же. Восстанавливаем ровно то, что стояло в затронутых
-    // костях до него, так что ручная поза от скрипта переживает IK.
-    //
-    // Именно «до выходов»: если бы откат жил ниже, рядом с решением целей, то
-    // выключенная цель (или выключенный целиком компонент) уходила бы по
-    // early-out и оставляла свой последний поворот в позе НАВСЕГДА — снять IK
-    // было бы нечем.
-    if (!ik.Touched.empty()) {
-        for (size_t k = 0; k < ik.Touched.size(); ++k) {
-            const int j = ik.Touched[k];
-            if (j >= 0 && j < (int)am.PoseOverrides.size()) am.PoseOverrides[(size_t)j] = ik.Saved[k];
-        }
-        ik.Touched.clear();
-        ik.Saved.clear();
-        am.Anim.SetPoseOverride(am.PoseOverrides.empty() ? nullptr : &am.PoseOverrides);
-        am.Anim.Update(0.0f);
-    }
-
-    if (!ik.Enabled || ik.Goals.empty()) return;
+    if (!ik.Enabled || ik.Goals.empty() || sk.Count() == 0 || am.Anim.BoneCount() != sk.Count()) return;
 
     // Мир <-> модель. Цели игра задаёт В МИРЕ (там же, где пол и предметы), а
     // солверы работают в пространстве модели — иначе они зависели бы от того,
     // куда повёрнута и как отмасштабирована сущность.
-    const glm::mat4 world = scene.WorldMatrix(e);
+    const glm::mat4 world = scene.WorldMatrix(e) * am.Model->ImportTransform();
+    const float determinant = glm::determinant(world);
+    if (!std::isfinite(determinant) || determinant == 0.0f) return;
     const glm::mat4 toModel = glm::inverse(world);
 
     bool any = false;
     for (IKGoal& g : ik.Goals) {
-        if (!g.Enabled || g.Weight <= 0.0f) continue;
+        if (!g.Enabled || !std::isfinite(g.Weight) || g.Weight <= 0.0f) continue;
         if (!g.Resolved) {
             g.Resolved = true;
+            g.EndJoint = g.MidJoint = g.RootJoint = -1;
             for (int i = 0; i < sk.Count(); ++i)
                 if (sk.Joints[(size_t)i].Name == g.Bone) { g.EndJoint = i; break; }
             // ChainLength считается в КОСТЯХ, а солверам нужны суставы: у двух
@@ -339,7 +314,7 @@ void SolveIKGoals(Scene& scene, entt::entity e, AnimationComponent& am, IKCompon
             // и середина схлопывались бы в одну кость, и нога не гнулась.
             if (g.EndJoint >= 0 && !g.Aim) {
                 const std::vector<int> chain =
-                    sage::anim::ChainFromEnd(sk, g.EndJoint, std::max(g.ChainLength, 2) + 1);
+                    sage::anim::ChainFromEnd(sk, g.EndJoint, std::clamp(g.ChainLength, 2, std::max(2, sk.Count() - 1)) + 1);
                 if (chain.size() >= 3) {
                     g.RootJoint = chain.front();
                     g.MidJoint = chain[chain.size() - 2];
@@ -349,27 +324,28 @@ void SolveIKGoals(Scene& scene, entt::entity e, AnimationComponent& am, IKCompon
                 LOG_WARN("Anim") << "IK: кости '" << g.Bone << "' нет в скелете — цель пропущена";
             }
         }
-        if (g.EndJoint < 0) continue;
-        any = true;
+        if (g.EndJoint >= 0 && g.EndJoint < sk.Count()) any = true;
     }
     if (!any) return;
 
-    if ((int)am.PoseOverrides.size() != sk.Count()) am.PoseOverrides.resize((size_t)sk.Count());
-
-    // Запомнить исходное состояние кости перед тем, как её перепишет солвер.
-    auto remember = [&](const sage::anim::IKResult& r) {
-        for (int j : r.Joints) {
-            if (j < 0 || j >= (int)am.PoseOverrides.size()) continue;
-            if (std::find(ik.Touched.begin(), ik.Touched.end(), j) != ik.Touched.end()) continue;
-            ik.Touched.push_back(j);
-            ik.Saved.push_back(am.PoseOverrides[(size_t)j]);
-        }
-    };
+    std::vector<JointPose>& solvedPose = ik.SolvedPose;
+    solvedPose = am.PoseOverrides;
+    solvedPose.resize((size_t)sk.Count());
+    const auto& rotations = am.Anim.LocalRotations();
+    for (int i = 0; i < sk.Count(); ++i) {
+        solvedPose[i].Rotation = rotations[i];
+        solvedPose[i].HasRotation = true;
+    }
+    struct RestoreOverrides {
+        Animator& Anim;
+        const std::vector<JointPose>* Original;
+        ~RestoreOverrides() { Anim.SetPoseOverride(Original); }
+    } restore{am.Anim, am.Anim.PoseOverride()};
 
     for (IKGoal& g : ik.Goals) {
-        if (!g.Enabled || g.Weight <= 0.0f || g.EndJoint < 0) continue;
+        if (!g.Enabled || !std::isfinite(g.Weight) || g.Weight <= 0.0f || g.EndJoint < 0 ||
+            g.EndJoint >= sk.Count()) continue;
         const std::vector<glm::mat4>& globals = am.Anim.GlobalMatrices();
-        if ((int)globals.size() != sk.Count()) return;
 
         // Прилипание к земле. Пока стопа опущена (её высота в модели ниже
         // порога), держим ту мировую точку, где она коснулась пола. Это и есть
@@ -402,24 +378,23 @@ void SolveIKGoals(Scene& scene, entt::entity e, AnimationComponent& am, IKCompon
                                            targetModel, pole);
         } else {
             const std::vector<int> chain =
-                sage::anim::ChainFromEnd(sk, g.EndJoint, g.ChainLength + 1);
+                sage::anim::ChainFromEnd(sk, g.EndJoint, std::clamp(g.ChainLength, 1, std::max(1, sk.Count() - 1)) + 1);
             if (chain.size() >= 2) res = sage::anim::SolveChain(sk, globals, chain, targetModel);
         }
         if (!res.Solved) continue;
-        remember(res);
-        sage::anim::ApplyIK(res, am.PoseOverrides, sk.Count(), g.Weight);
+        sage::anim::ApplyIK(res, solvedPose, sk.Count(), g.Weight);
 
         // Пересчитываем позу, чтобы СЛЕДУЮЩАЯ цель видела уже поправленный
         // скелет: иначе две цели на одной ноге решались бы по устаревшим
         // матрицам и спорили друг с другом.
-        am.Anim.SetPoseOverride(&am.PoseOverrides);
-        am.Anim.Update(0.0f);
+        am.Anim.SetPoseOverride(&solvedPose);
+        am.Anim.RefreshPose();
 
         // Доворот конца (ступня по нормали склона) — после позиционирования: он
         // опирается на уже поставленную кость.
         if (!g.Aim && glm::length2(g.AlignNormal) > 1e-6f) {
             const glm::vec3 nModel =
-                glm::normalize(glm::vec3(toModel * glm::vec4(g.AlignNormal, 0.0f)));
+                glm::normalize(glm::transpose(glm::mat3(world)) * g.AlignNormal);
             // Доворачиваем на РАЗНИЦУ между полом, под который анимировали
             // (ровный, нормаль +Y), и настоящим. Про оси самой кости не
             // предполагаем ничего: у реальных ригов «вверх» ступни — это и +Y,
@@ -433,12 +408,11 @@ void SolveIKGoals(Scene& scene, entt::entity e, AnimationComponent& am, IKCompon
             }
             const glm::quat cur = glm::quat_cast(basis);
             sage::anim::IKResult rot = sage::anim::AimEnd(sk, globals, g.EndJoint,
-                                                          glm::normalize(align * cur), g.Weight);
+                                                          glm::normalize(align * cur), 1.0f);
             if (rot.Solved) {
-                remember(rot);
-                sage::anim::ApplyIK(rot, am.PoseOverrides, sk.Count(), g.Weight);
-                am.Anim.SetPoseOverride(&am.PoseOverrides);
-                am.Anim.Update(0.0f);
+                sage::anim::ApplyIK(rot, solvedPose, sk.Count(), g.Weight);
+                am.Anim.SetPoseOverride(&solvedPose);
+                am.Anim.RefreshPose();
             }
         }
     }
@@ -448,43 +422,45 @@ void UpdateAnimators(Scene& scene, float dt) {
     auto view = scene.Registry().view<AnimationComponent>();
     for (auto e : view) {
         AnimationComponent& am = view.get<AnimationComponent>(e);
-        EnsureReady(am, SkinnedPathOf(scene, e));
+        am.Anim.SetSpeed(am.Speed);
+        const bool modelChanged = EnsureReady(am, SkinnedPathOf(scene, e));
+        auto* ik = scene.Registry().try_get<IKComponent>(e);
+        if (ik && modelChanged) ik->ResetInstanceState();
         EnsureClipFile(am);
         EnsureGraph(am);
         if (!am.Model) continue;
-        am.Anim.SetSpeed(am.Speed);
+        am.Anim.SetLoop(am.Loop);
+        am.Anim.SetPoseOverride(am.PoseOverrides.empty() ? nullptr : &am.PoseOverrides);
+        am.Anim.SetRootMotion(am.RootMotion);
         const bool graph = am.Graph.Bound();
         const bool graphSource = am.Source == AnimationComponent::SourceKind::Graph;
         // Граф выбран, но играть нечему: клип НЕ подставляется. Стоим в позе
         // покоя, причина — в am.GraphProblem (инспектор показывает её).
         if (graphSource && !graph) {
             am.Anim.SetExternalPose(nullptr);
-            am.Anim.Stop();
-            am.Anim.SetPoseOverride(am.PoseOverrides.empty() ? nullptr : &am.PoseOverrides);
-            am.Anim.Update(0.0f);
+            am.Anim.SetLayers(nullptr);
+            if (am.Anim.CurrentClip() >= 0) am.Anim.Play(-1);
+            am.Anim.RefreshPose();
+            if (ik) SolveIKGoals(scene, e, am, *ik, dt);
             continue;
         }
         // Смена Clip в компоненте (редактор/скрипт) -> плавный кросс-фейд к нему
         // (или мгновенно, если BlendTime<=0). Anim.CurrentClip() сразу становится
         // новым, поэтому переход не перезапускается каждый кадр.
-        int want = am.Clip;
-        int clipCount = (int)am.Model->Clips().size();
-        if (!graph && clipCount > 0 && want >= 0 && want < clipCount && want != am.Anim.CurrentClip()) {
+        const int want = am.Clip;
+        if (!graph && am.OwnClips.empty() && want >= 0 && want < am.Anim.ClipCount() &&
+            want != am.Anim.CurrentClip()) {
             if (am.BlendTime > 0.0f) am.Anim.CrossFade(want, am.BlendTime, am.Loop);
             else am.Anim.Play(want, am.Loop);
         }
-        // Переопределения позы: указатель, а не копия — Animator их не владеет,
-        // а вектор живёт в компоненте и переживает кадр. Пустой вектор снимает
-        // переопределение (иначе снять его было бы нечем).
-        am.Anim.SetPoseOverride(am.PoseOverrides.empty() ? nullptr : &am.PoseOverrides);
-        am.Anim.SetRootMotion(am.RootMotion);
         if (graph) {
             // Параметры — из общего словаря компонента: его пишут скрипты и
             // C++ (SetFloat), граф только читает.
             for (const auto& [name, value] : am.Params.Floats) am.Graph.SetFloat(name, value);
-            am.Graph.Update(am.Playing ? dt * am.Speed : 0.0f);
+            am.Graph.Update(am.Playing ? dt * am.Speed : 0.0f,
+                            am.RootMotion ? am.Anim.RootMotionJoint() : -1);
             // Указатель — каждый кадр: хранилище компонентов может переехать.
-            am.Anim.SetExternalPose(&am.Graph.Pose());
+            am.Anim.SetExternalPose(&am.Graph.Pose(), am.Graph.RootDelta());
         } else {
             am.Anim.SetExternalPose(nullptr);
         }
@@ -497,17 +473,19 @@ void UpdateAnimators(Scene& scene, float dt) {
         // клип двигает его «вперёд» в СВОИХ координатах, а куда смотрит
         // сущность, знает только её трансформ.
         if (am.RootMotion) {
-            const glm::vec3 delta = am.Anim.ConsumeRootDelta();
-            if (glm::dot(delta, delta) > 0.0f) {
+            const glm::vec3 delta = glm::mat3(am.Model->ImportTransform()) * am.Anim.ConsumeRootDelta();
+            if (delta != glm::vec3(0.0f)) {
                 Transform& tr = scene.Registry().get<Transform>(e);
                 const glm::mat4 rot = sage::RotationMatrixFromEulerDegrees(tr.Rotation);
-                tr.Position += glm::vec3(rot * glm::vec4(delta * tr.Scale, 0.0f));
+                const glm::vec3 displacement = glm::vec3(rot * glm::vec4(delta * tr.Scale, 0.0f));
+                if (std::isfinite(displacement.x) && std::isfinite(displacement.y) &&
+                    std::isfinite(displacement.z)) tr.Position += displacement;
             }
         }
 
         // IK — последним: он правит уже готовую позу и обязан видеть её целиком,
         // включая кросс-фейд и ручные переопределения.
-        if (auto* ik = scene.Registry().try_get<IKComponent>(e)) SolveIKGoals(scene, e, am, *ik, dt);
+        if (ik) SolveIKGoals(scene, e, am, *ik, dt);
     }
 }
 

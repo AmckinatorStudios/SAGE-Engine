@@ -108,7 +108,12 @@ void ScriptEngine::RegisterAnimationApi() {
     Bind("anim", "Play", "PlayAnimation", [](GameObject obj, int clip, sol::optional<float> blend) -> bool {
         if (!obj.Valid()) return false;
         auto* am = obj.Registry()->try_get<AnimationComponent>(obj.Entity());
-        if (!am) return false;
+        if (!am || clip < 0 || (am->Model && clip >= (int)am->Model->Clips().size())) return false;
+        if (am->Source == AnimationComponent::SourceKind::Clip && am->ClipPath.empty() &&
+            am->Anim.CurrentClip() == clip && !am->Anim.Playing()) {
+            am->Anim.SetSpeed(am->Speed);
+            am->Anim.Play(clip, am->Loop);
+        }
         am->Clip = clip;
         if (blend) am->BlendTime = *blend;
         am->Playing = true;
@@ -251,12 +256,7 @@ void ScriptEngine::RegisterAnimationApi() {
         std::shared_ptr<sage::render::SkinnedModel> src =
             ResourceManager::Instance().GetSkinnedModel(path);
         if (!src) return 0;
-        const int added = am->Model->BorrowClipsFrom(*src);
-        // Клипы уехали в модель — переустанавливаем rig, чтобы аниматор увидел
-        // новый список (указатель на вектор тот же, но состояние проигрывания
-        // сбрасывать надо: индексы за пределами старого списка теперь валидны).
-        if (added > 0) am->Anim.SetRig(&am->Model->GetSkeleton(), &am->Model->Clips());
-        return added;
+        return am->Model->BorrowClipsFrom(*src);
     });
 
     // --- Клипы по ИМЕНАМ и состояние проигрывания --------------------------
@@ -291,6 +291,11 @@ void ScriptEngine::RegisterAnimationApi() {
         const auto& clips = am->Model->Clips();
         for (size_t i = 0; i < clips.size(); ++i) {
             if (clips[i].Name != name) continue;
+            if (am->Source == AnimationComponent::SourceKind::Clip && am->ClipPath.empty() &&
+                am->Anim.CurrentClip() == (int)i && !am->Anim.Playing()) {
+                am->Anim.SetSpeed(am->Speed);
+                am->Anim.Play((int)i, am->Loop);
+            }
             am->Clip = (int)i;
             if (blend) am->BlendTime = *blend;
             am->Playing = true;

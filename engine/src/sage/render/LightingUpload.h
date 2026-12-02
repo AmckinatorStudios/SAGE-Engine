@@ -7,6 +7,16 @@
 #include <algorithm>
 #include <string>
 
+inline void UploadLightingView(Shader& shader, const glm::mat4& view, const glm::mat4& proj,
+                               const glm::vec3& viewPos) {
+    shader.SetVec3("uViewPos", viewPos);
+    // Строка Z матрицы взгляда направлена от сцены к камере.
+    const glm::vec3 orthoToViewer = proj[3][3] == 1.0f
+        ? glm::normalize(glm::vec3(view[0][2], view[1][2], view[2][2]))
+        : glm::vec3(0.0f);
+    shader.SetVec3("uOrthoToViewer", orthoToViewer);
+}
+
 // Заливает в шейдер все uniform'ы, описывающие освещение сцены: фоновую
 // засветку, солнце и точечные источники. Любые шейдеры-приёмники, ожидающие
 // одинаковый набор имён uniform'ов (uAmbient*, uSun*, uPointLights[]),

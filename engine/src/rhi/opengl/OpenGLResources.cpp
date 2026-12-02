@@ -1,10 +1,13 @@
 #include "rhi/opengl/OpenGLResources.h"
+#include "rhi/opengl/GLDebug.h"
 #include "sage/core/Log.h"
 #include "sage/core/Stats.h"
 #include <algorithm>
+#include <cstring>
 #include <glad/glad.h>
 #include <glm/gtc/type_ptr.hpp>
 #include <stdexcept>
+#include <utility>
 
 namespace sage::rhi {
 
@@ -12,44 +15,71 @@ namespace sage::rhi {
 //  GLShaderProgram
 // ============================================================================
 
+namespace {
+// Constructor failure never invokes ~GLShaderProgram. Keep every unpublished
+// GL name under local ownership, including while building diagnostics.
+template <bool Program>
+class PendingGLObject {
+public:
+    explicit PendingGLObject(GLuint id) noexcept : m_id(id) {}
+    ~PendingGLObject() {
+        if (!m_id) return;
+        if constexpr (Program) glDeleteProgram(m_id);
+        else glDeleteShader(m_id);
+    }
+    PendingGLObject(const PendingGLObject&) = delete;
+    PendingGLObject& operator=(const PendingGLObject&) = delete;
+    GLuint Id() const noexcept { return m_id; }
+    GLuint Release() noexcept { return std::exchange(m_id, 0); }
+private:
+    GLuint m_id;
+};
+using PendingShader = PendingGLObject<false>;
+using PendingProgram = PendingGLObject<true>;
+} // namespace
+
 unsigned int GLShaderProgram::Compile(unsigned int type, const std::string& source) {
-    unsigned int id = glCreateShader(type);
+    PendingShader shader(glCreateShader(type));
+    const GLuint id = shader.Id();
+    if (!id) throw std::runtime_error("glCreateShader failed");
     const char* src = source.c_str();
     glShaderSource(id, 1, &src, nullptr);
     glCompileShader(id);
 
-    int success;
+    int success = 0;
     glGetShaderiv(id, GL_COMPILE_STATUS, &success);
     if (!success) {
-        char info[1024];
+        char info[1024]{};
         glGetShaderInfoLog(id, 1024, nullptr, info);
         std::string kind = (type == GL_VERTEX_SHADER) ? "VERTEX" : "FRAGMENT";
         LOG_ERROR("RHI") << "Ошибка компиляции шейдера (" << kind << "): " << info;
         throw std::runtime_error("Ошибка компиляции шейдера (" + kind + "): " + info);
     }
-    return id;
+    return shader.Release();
 }
 
 GLShaderProgram::GLShaderProgram(const std::string& vertexSrc, const std::string& fragmentSrc) {
-    unsigned int vShader = Compile(GL_VERTEX_SHADER, vertexSrc);
-    unsigned int fShader = Compile(GL_FRAGMENT_SHADER, fragmentSrc);
+    PendingShader vShader(Compile(GL_VERTEX_SHADER, vertexSrc));
+    PendingShader fShader(Compile(GL_FRAGMENT_SHADER, fragmentSrc));
 
-    m_id = glCreateProgram();
-    glAttachShader(m_id, vShader);
-    glAttachShader(m_id, fShader);
-    glLinkProgram(m_id);
+    PendingProgram program(glCreateProgram());
+    if (!program.Id()) throw std::runtime_error("glCreateProgram failed");
+    glAttachShader(program.Id(), vShader.Id());
+    glAttachShader(program.Id(), fShader.Id());
+    glLinkProgram(program.Id());
 
-    int success;
-    glGetProgramiv(m_id, GL_LINK_STATUS, &success);
+    int success = 0;
+    glGetProgramiv(program.Id(), GL_LINK_STATUS, &success);
     if (!success) {
-        char info[1024];
-        glGetProgramInfoLog(m_id, 1024, nullptr, info);
+        char info[1024]{};
+        glGetProgramInfoLog(program.Id(), 1024, nullptr, info);
         LOG_ERROR("RHI") << "Ошибка линковки шейдерной программы: " << info;
         throw std::runtime_error(std::string("Ошибка линковки шейдерной программы: ") + info);
     }
 
-    glDeleteShader(vShader);
-    glDeleteShader(fShader);
+    glDetachShader(program.Id(), vShader.Id());
+    glDetachShader(program.Id(), fShader.Id());
+    m_id = program.Release();
 }
 
 GLShaderProgram::~GLShaderProgram() {
@@ -241,17 +271,80 @@ void GLGeometry::DrawLines(size_t vertexCount) const {
 #define GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT 0x84FF
 #endif
 
-float QueryMaxAnisotropy() {
-    static float cached = -1.0f;
-    if (cached < 0.0f) {
-        GLfloat value = 0.0f;
-        glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &value);
-        cached = (value >= 1.0f) ? value : 1.0f; // расширение не поддерживается — анизотропия выключена
+namespace {
+bool SupportsAnisotropy() {
+    if (GLVersion.major > 4 || (GLVersion.major == 4 && GLVersion.minor >= 6)) return true;
+    GLint count = 0;
+    glGetIntegerv(GL_NUM_EXTENSIONS, &count);
+    for (GLint i = 0; i < count; ++i) {
+        const auto* name = reinterpret_cast<const char*>(glGetStringi(GL_EXTENSIONS, i));
+        if (name && (std::strcmp(name, "GL_EXT_texture_filter_anisotropic") == 0 ||
+                     std::strcmp(name, "GL_ARB_texture_filter_anisotropic") == 0)) {
+            return true;
+        }
     }
+    return false;
+}
+} // namespace
+
+float QueryMaxAnisotropy() {
+    static const float cached = [] {
+        GLfloat value = 1.0f;
+        if (SupportsAnisotropy()) glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &value);
+        return std::max(1.0f, value);
+    }();
     return cached;
 }
 
 namespace {
+// Hold the unpublished texture name and restore the caller's GL state on both paths.
+struct PendingTexture2D {
+    GLint PreviousBinding = 0;
+    GLint PreviousUnpackAlignment = 4;
+    GLint PreviousRowLength = 0;
+    GLint PreviousSkipRows = 0;
+    GLint PreviousSkipPixels = 0;
+    GLint PreviousSwapBytes = GL_FALSE;
+    GLint PreviousUnpackBuffer = 0;
+    GLuint Id = 0;
+
+    PendingTexture2D() {
+        glGetIntegerv(GL_TEXTURE_BINDING_2D, &PreviousBinding);
+        glGetIntegerv(GL_UNPACK_ALIGNMENT, &PreviousUnpackAlignment);
+        glGetIntegerv(GL_UNPACK_ROW_LENGTH, &PreviousRowLength);
+        glGetIntegerv(GL_UNPACK_SKIP_ROWS, &PreviousSkipRows);
+        glGetIntegerv(GL_UNPACK_SKIP_PIXELS, &PreviousSkipPixels);
+        glGetIntegerv(GL_UNPACK_SWAP_BYTES, &PreviousSwapBytes);
+        glGetIntegerv(GL_PIXEL_UNPACK_BUFFER_BINDING, &PreviousUnpackBuffer);
+        // RHI accepts tightly packed client memory, independent of caller state.
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+        glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+        glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+        glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
+        glPixelStorei(GL_UNPACK_SWAP_BYTES, GL_FALSE);
+        glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+    }
+
+    ~PendingTexture2D() {
+        glPixelStorei(GL_UNPACK_ALIGNMENT, PreviousUnpackAlignment);
+        glPixelStorei(GL_UNPACK_ROW_LENGTH, PreviousRowLength);
+        glPixelStorei(GL_UNPACK_SKIP_ROWS, PreviousSkipRows);
+        glPixelStorei(GL_UNPACK_SKIP_PIXELS, PreviousSkipPixels);
+        glPixelStorei(GL_UNPACK_SWAP_BYTES, PreviousSwapBytes);
+        glBindBuffer(GL_PIXEL_UNPACK_BUFFER, static_cast<GLuint>(PreviousUnpackBuffer));
+        glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(PreviousBinding));
+        if (Id) glDeleteTextures(1, &Id);
+    }
+};
+
+void RequireTextureSuccess(const char* operation) {
+    const GLenum error = glGetError();
+    if (error == GL_NO_ERROR) return;
+    CheckGlError(operation, __FILE__, __LINE__);
+    throw std::runtime_error(std::string("OpenGL texture 2D: ") + operation + ": " +
+                             GlErrorName(error));
+}
+
 GLenum FormatFromChannels(int channels) {
     if (channels == 1) return GL_RED;
     if (channels == 4) return GL_RGBA;
@@ -278,15 +371,6 @@ void ApplyFilter2D(Filter filter, bool mipmaps) {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, magFilter);
 
     if (filter == Filter::Anisotropic && mipmaps) {
-        // ТОЛЬКО ЕСЛИ ВИДЕОКАРТА ЭТО УМЕЕТ.
-        //
-        // Анизотропная фильтрация — расширение, а не часть OpenGL 3.3. На карте
-        // без него glTexParameterf с этим именем — ошибка GL_INVALID_ENUM: она
-        // ничего не ломает, но копится в очереди ошибок драйвера и всплывает
-        // потом в чужом месте, где её ищут как настоящую. Запрос лимита
-        // (QueryMaxAnisotropy) на такой карте возвращает 1 — это и есть ответ
-        // «расширения нет», и тогда остаётся обычная трилинейная фильтрация,
-        // то есть корректный откат вместо отказа.
         const float maxLevel = QueryMaxAnisotropy();
         if (maxLevel > 1.0f) {
             const float level = std::min(4.0f, maxLevel); // 4x — баланс качество/цена
@@ -297,47 +381,58 @@ void ApplyFilter2D(Filter filter, bool mipmaps) {
 } // namespace
 
 GLTexture2D::GLTexture2D(const Texture2DDesc& desc, const void* pixels) {
-    GLenum format = FormatFromChannels(desc.Channels);
+    if (desc.Width <= 0 || desc.Height <= 0 ||
+        (desc.Channels != 1 && desc.Channels != 3 && desc.Channels != 4)) {
+        throw std::runtime_error("OpenGL texture 2D: invalid dimensions or channel count");
+    }
 
-    glGenTextures(1, &m_id);
-    glBindTexture(GL_TEXTURE_2D, m_id);
-    // Одноканальные (R8) текстуры — например, атлас шрифта — могут иметь ширину,
-    // не кратную 4; выравнивание строк по 1 байту защищает от косой загрузки.
-    if (desc.Channels == 1) glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    CheckGlError("before texture 2D creation", __FILE__, __LINE__);
+    PendingTexture2D pending;
+    glGenTextures(1, &pending.Id);
+    RequireTextureSuccess("glGenTextures");
+    if (!pending.Id) throw std::runtime_error("OpenGL texture 2D: glGenTextures returned zero");
+    glBindTexture(GL_TEXTURE_2D, pending.Id);
+    RequireTextureSuccess("upload setup");
+
     m_width = desc.Width;
     m_height = desc.Height;
-    m_format = format;
+    m_format = FormatFromChannels(desc.Channels);
     m_type = (desc.FloatPixels || desc.Float32) ? GL_FLOAT : GL_UNSIGNED_BYTE;
+
+    GLenum internal = m_format;
     if (desc.Float32) {
-        GLenum internal = desc.Channels == 4 ? GL_RGBA32F : (desc.Channels == 3 ? GL_RGB32F : GL_R32F);
-        glTexImage2D(GL_TEXTURE_2D, 0, internal, desc.Width, desc.Height, 0, format, GL_FLOAT, pixels);
+        internal = desc.Channels == 4 ? GL_RGBA32F : (desc.Channels == 3 ? GL_RGB32F : GL_R32F);
+    } else if (desc.FloatPixels) {
+        internal = desc.Channels == 4 ? GL_RGBA16F : (desc.Channels == 3 ? GL_RGB16F : GL_R16F);
+    } else if (desc.ShaderWrite) {
+        internal = desc.Channels == 4 ? GL_RGBA8 : (desc.Channels == 3 ? GL_RGB8 : GL_R8);
+    } else if (desc.Srgb && desc.Channels == 4) {
+        internal = GL_SRGB8_ALPHA8;
+    } else if (desc.Srgb && desc.Channels == 3) {
+        internal = GL_SRGB8;
+    }
+
+    glTexImage2D(GL_TEXTURE_2D, 0, internal, m_width, m_height, 0, m_format, m_type, pixels);
+    RequireTextureSuccess("glTexImage2D");
+    if (!desc.Float32 && desc.GenerateMipmaps) {
+        glGenerateMipmap(GL_TEXTURE_2D);
+        RequireTextureSuccess("glGenerateMipmap");
+    }
+
+    GLenum wrap = (desc.WrapMode == Wrap::ClampEdge) ? GL_CLAMP_TO_EDGE : GL_REPEAT;
+    if (desc.Float32) {
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-        if (desc.Channels == 1) glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-        return;
-    }
-    if (desc.FloatPixels) {
-        // HDR-текстура (лайтмапы GI): 16F-хранилище, данные — float.
-        GLenum internal = desc.Channels == 4 ? GL_RGBA16F : (desc.Channels == 3 ? GL_RGB16F : GL_R16F);
-        glTexImage2D(GL_TEXTURE_2D, 0, internal, desc.Width, desc.Height, 0, format, GL_FLOAT, pixels);
+        wrap = GL_CLAMP_TO_EDGE;
     } else {
-        // sRGB-хранилище: выборка отдаёт линейный цвет, а мипмапы и
-        // билинейная фильтрация усредняют уже линейные значения (см. Srgb).
-        GLenum internal = format;
-        if (desc.ShaderWrite) internal = desc.Channels == 4 ? GL_RGBA8 : (desc.Channels == 3 ? GL_RGB8 : GL_R8);
-        else if (desc.Srgb && desc.Channels == 4) internal = GL_SRGB8_ALPHA8;
-        else if (desc.Srgb && desc.Channels == 3) internal = GL_SRGB8;
-        glTexImage2D(GL_TEXTURE_2D, 0, internal, desc.Width, desc.Height, 0, format, GL_UNSIGNED_BYTE, pixels);
+        ApplyFilter2D(desc.FilterMode, desc.GenerateMipmaps);
     }
-    if (desc.Channels == 1) glPixelStorei(GL_UNPACK_ALIGNMENT, 4); // вернуть по умолчанию
-    if (desc.GenerateMipmaps) glGenerateMipmap(GL_TEXTURE_2D);
-
-    ApplyFilter2D(desc.FilterMode, desc.GenerateMipmaps);
-    GLenum wrap = (desc.WrapMode == Wrap::ClampEdge) ? GL_CLAMP_TO_EDGE : GL_REPEAT;
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap);
+    RequireTextureSuccess("texture parameters");
+
+    m_id = pending.Id;
+    pending.Id = 0;
 }
 
 GLTexture2D::~GLTexture2D() {
@@ -351,6 +446,7 @@ void GLTexture2D::Bind(int unit) const {
 
 bool GLTexture2D::Update(const void* pixels) {
     if (!m_id || !pixels) return false;
+    PendingTexture2D state;
     glBindTexture(GL_TEXTURE_2D, m_id);
     glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, m_width, m_height, m_format, m_type, pixels);
     return true;

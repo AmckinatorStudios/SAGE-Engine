@@ -33,7 +33,6 @@ set(SAGE_ENGINE_SOURCES
     src/sage/gi/LightmapUV.cpp
     src/sage/ecs/CameraView.cpp
     src/sage/ecs/DayNightCycle.cpp
-    src/sage/ecs/DecalSystem.cpp
     src/sage/vars/Value.cpp
     src/sage/vars/ValueJson.cpp
     src/sage/vars/Table.cpp
@@ -62,6 +61,7 @@ set(SAGE_ENGINE_SOURCES
     src/sage/input/GlfwBridge.cpp
     src/sage/app/Application.cpp
     src/sage/app/EngineContext.cpp
+    src/sage/core/EngineContextAccess.cpp
     src/sage/app/FatalReport.cpp
     src/sage/core/Config.cpp
     src/sage/core/JobSystem.cpp
@@ -95,7 +95,6 @@ set(SAGE_ENGINE_SOURCES
     src/sage/assets/VfsImage.cpp
     src/sage/assets/Zip.cpp
     src/sage/render/DebugDraw.cpp
-    src/sage/render/DecalProjection.cpp
     src/sage/render/DebugOverlay.cpp
     src/sage/render/Material.cpp
     src/sage/render/Mesh.cpp
@@ -184,11 +183,11 @@ set(SAGE_ENGINE_SOURCES
     src/sage/render/Volumetrics.cpp
     src/sage/render/PrimitiveGenerator.cpp
     src/sage/render/ResourceCache.cpp
-    src/sage/render/TextureStreamer.cpp
-    src/sage/render/VRAMBudgetManager.cpp
     src/sage/render/ResourceManager.cpp
     src/sage/render/ResourceManager_Materials.cpp
     src/sage/render/ResourceManager_Memory.cpp
+    src/sage/render/TextureStreamer.cpp
+    src/sage/render/VRAMBudgetManager.cpp
     src/sage/render/AlphaBleed.cpp
     src/sage/render/Screenshot.cpp
     src/sage/render/GIBinding.cpp
@@ -327,6 +326,17 @@ set(SAGE_ENGINE_SOURCES
 
 add_library(sage_engine STATIC ${SAGE_ENGINE_SOURCES})
 add_library(sage::engine ALIAS sage_engine)
+target_compile_features(sage_engine PUBLIC cxx_std_17)
+# The component registry exceeds classic COFF section limits in unoptimized
+# MinGW builds. Keep this assembler setting local to the affected source.
+if (MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    set_property(SOURCE src/sage/scene/BuiltinComponents.cpp
+        src/sage/scripting/ScriptApi_Components.cpp
+        src/sage/scripting/ScriptApi_Scene.cpp
+        src/sage/scripting/ScriptApi_Lighting.cpp APPEND PROPERTY
+        COMPILE_OPTIONS -Wa,-mbig-obj)
+endif()
+set_property(TARGET sage_engine PROPERTY SAGE_SOURCE_ROOT "${SAGE_ENGINE_ROOT}")
 
 # src — публичный include root движка: заголовки видны как "sage/<module>/...".
 # generated — для сгенерированного sage/core/Version.h. Оба PUBLIC: цели,
@@ -334,7 +344,7 @@ add_library(sage::engine ALIAS sage_engine)
 # могут включить ничего движкового мимо префикса sage/.
 target_include_directories(sage_engine PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
-    ${CMAKE_BINARY_DIR}/generated
+    ${SAGE_GENERATED_DIR}
 )
 
 # В Debug включаем GL_CHECK (см. sage/core/GLDebug.h); в Release макрос пуст.
@@ -358,13 +368,13 @@ target_link_libraries(sage_engine PUBLIC
     sol2
     stb
     EnTT::EnTT
+    nlohmann_json::nlohmann_json
 )
 # PRIVATE — используется только в .cpp движка (загрузка моделей/сериализация/
-# аудио), в публичных заголовках не появляется.
+# аудио), в публичных заголовках не появляется. JSON — PUBLIC: он часть API.
 target_link_libraries(sage_engine PRIVATE
     tinyobjloader
     tinygltf
-    nlohmann_json::nlohmann_json
     miniaudio
     miniz
 )

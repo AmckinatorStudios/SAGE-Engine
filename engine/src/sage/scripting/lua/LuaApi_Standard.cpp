@@ -64,7 +64,6 @@ const Kind kKinds[] = {
     {"Mesh", "MeshRendererComponent", &HasC<MeshRendererComponent>, &PushC<MeshRendererComponent>},
     {"ParticleEmitter", "ParticleEmitterComponent", &HasC<ParticleEmitterComponent>,
      &PushC<ParticleEmitterComponent>},
-    {"Decal", "DecalComponent", &HasC<DecalComponent>, &PushC<DecalComponent>},
 };
 constexpr int kKindCount = (int)(sizeof(kKinds) / sizeof(kKinds[0]));
 

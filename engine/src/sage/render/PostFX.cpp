@@ -94,6 +94,22 @@ void PostFX::BlitToOutput(sage::rhi::TextureHandle source, Framebuffer* output, 
     m_scratch.Fullscreen->DrawArrays(3);
 }
 
+void PostFX::RenderDisplay(sage::rhi::TextureHandle sceneColor, Framebuffer& output) {
+    GraphicsDevice& device = GraphicsDevice::Get();
+    output.Bind();
+    device.SetDepthTest(false);
+    device.SetBlend(false);
+    Shader& shader = TonemapShader();
+    shader.Use();
+    shader.SetInt("uScene", 0);
+    shader.SetInt("uMode", 4); // Cinematic, как у PostChain::Display
+    shader.SetFloat("uGamma", 2.2f);
+    shader.SetInt("uOutput", 0); // sRGB
+    device.BindTexture2D(0, sceneColor);
+    m_scratch.Fullscreen->DrawArrays(3);
+    device.SetDepthTest(true);
+}
+
 void PostFX::Render(sage::rhi::TextureHandle sceneColor, sage::rhi::TextureHandle sceneDepth,
                     int w, int h, const glm::mat4& proj, const glm::mat4& view,
                     const PostChain& chain, Framebuffer* output, int outX, int outY, int outW,

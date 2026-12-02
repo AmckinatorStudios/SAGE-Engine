@@ -410,7 +410,9 @@ vec3 ClusteredLights(vec3 N, vec3 V, vec3 fragPos, vec3 shN, float localRot,
 // прожекторы + площадные + туман. shadingMode 1/2 обрабатывает вызывающий main.
 vec3 ShadePBRplanar(vec3 N, vec3 fragPos, vec3 albedo, float metallic, float rough, float ao,
                     vec3 indirect, vec3 planar, float planarWeight) {
-    vec3 V = normalize(uViewPos - fragPos);
+    vec3 toViewer = dot(uOrthoToViewer, uOrthoToViewer) > 0.5
+                  ? uOrthoToViewer : uViewPos - fragPos;
+    vec3 V = toViewer * inversesqrt(max(dot(toViewer, toViewer), 1e-12));
 
     // Диффузный непрямой свет теперь берёт только ту долю, что не ушла в
     // отражение, и у металла её нет вовсе. Раньше металл получал полный

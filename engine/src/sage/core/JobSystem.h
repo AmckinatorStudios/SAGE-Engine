@@ -6,8 +6,10 @@
 
 namespace sage {
 
+class EngineContext;
+
 // ---------------------------------------------------------------------------
-// JobSystem — многопоточный пул задач движка (единственный на процесс).
+// JobSystem — многопоточный пул задач одного контекста движка.
 //
 // Постоянный набор фоновых воркеров + вызывающий поток разбирают работу.
 // Базовый примитив — ParallelFor: диапазон [0, count) режется на непересекающиеся
@@ -32,7 +34,9 @@ namespace sage {
 // ---------------------------------------------------------------------------
 class JobSystem {
 public:
-    JobSystem(); // out-of-line: Impl — неполный тип pimpl (см. .cpp)
+    // owner должен пережить пул. Без owner задачи наследуют контекст вызова.
+    // Это маршрутизация сервисов, а не разрешение менять общие ECS/GPU-данные.
+    explicit JobSystem(EngineContext* owner = nullptr);
     ~JobSystem();
 
     JobSystem(const JobSystem&) = delete;
@@ -48,6 +52,11 @@ public:
     // корректно останавливает старые воркеры и поднимает новые.
     void Initialize(int workerThreads = 0);
     void Shutdown();
+    // Terminal owner-thread barrier, after synchronous callers have returned.
+    // Joins workers and rejects further work (including sequential fallback).
+    // Only Application composition may reopen a subsequent session.
+    void Quiesce();
+    bool AcceptingWork() const { return m_acceptingWork; }
 
     // Рантайм-переключатель распараллеливания (EngineConfig.MultithreadedRender).
     // Выключенный — ParallelFor исполняется последовательно на вызывающем потоке.
@@ -67,14 +76,23 @@ public:
                      const std::function<void(std::size_t begin, std::size_t end)>& body,
                      std::size_t minPerThread = 256);
 
+    // Вызовы ParallelFor/Dispatch из задачи этого же пула выполняются
+    // последовательно, чтобы вложенное ожидание не блокировало весь пул.
+    // Initialize/Shutdown/SetEnabled требуют внешней синхронизации и не
+    // вызываются из задач; остановка допускается после завершения вызовов.
+    // Initialize/Shutdown внутри своей задачи бросают logic_error до изменения
+    // пула (включая callback на вызывающем потоке). Пул нельзя уничтожать там.
     // Разнородные независимые задачи: все запускаются на пуле (+ вызывающий),
     // вызов ждёт завершения всех. Для параллельных секций «одно И другое».
     void Dispatch(const std::vector<std::function<void()>>& tasks);
 
 private:
+    friend class EngineContext;
     struct Impl;
     std::unique_ptr<Impl> m_impl; // пул спрятан в .cpp (не тащим <thread> в заголовки)
     bool m_enabled = true;
+    bool m_acceptingWork = true;
+    EngineContext* m_owner = nullptr;
 };
 
 } // namespace sage

@@ -1,5 +1,7 @@
 #include "SceneSerializer.h"
+#include "sage/scene/SceneSave.h"
 #include "sage/core/AtomicFile.h"
+#include "sage/core/Paths.h"
 #include "sage/scene/SceneSerializerDetail.h"
 #include "sage/audio/AudioComponents.h"
 #include "sage/assets/Pack.h"
@@ -11,6 +13,7 @@
 #include <nlohmann/json.hpp>
 #include "sage/render/ParticleEffectIO.h"
 #include <fstream>
+#include <filesystem>
 #include <stdexcept>
 #include <algorithm>
 #include <cmath>
@@ -298,20 +301,34 @@ static std::unique_ptr<Scene> BuildSceneFromJson(const json& root) {
 
 // --- Публичные обёртки: файл и строка используют одну и ту же сборку JSON ---
 
-void Save(const Scene& scene, const std::string& path) {
-    // Сначала ВЕСЬ текст в памяти, и только потом — диск. Раньше файл
-    // открывался (и обнулялся) до сборки JSON: исключение в компоненте игры
-    // или битая строка (dump бросает на не-UTF-8) оставляли на месте сцены
-    // пустой или обрезанный файл. Теперь любая ошибка сборки вылетает до
-    // записи, а запись идёт через временный файл с подменой — прежняя сцена
-    // остаётся целой при любом исходе.
-    const std::string text = BuildSceneJson(scene).dump(2);
-    std::string err;
-    if (!sage::WriteFileAtomic(path, text, err)) {
-        throw std::runtime_error("Не удалось записать сцену: " + err);
+void detail::SaveWithWriter(const Scene& scene, const std::string& path, FileWriter writer) {
+    json root = BuildSceneJson(scene);
+    // Validate serialization before writing any pages (including UTF-8 errors).
+    std::string text = root.dump(2);
+    std::string generation;
+    try {
+        if (scene.GI && scene.GI->Baked) {
+            generation = sage::gi::detail::SavePages(*scene.GI, path, writer);
+            root["gi"]["pageGeneration"] = generation;
+            text = root.dump(2);
+        }
+        std::string err;
+        if (!writer(path, text, err))
+            throw std::runtime_error("Не удалось записать сцену: " + err);
+    } catch (...) {
+        if (!generation.empty()) {
+            std::error_code ignored;
+            std::filesystem::remove_all(sage::PathFromUtf8(path).parent_path() /
+                                        sage::PathFromUtf8(generation), ignored);
+        }
+        throw;
     }
-    // Страницы атласа лайтмап — HDR-файлами рядом со сценой (в JSON им не место).
-    if (scene.GI && scene.GI->Baked) sage::gi::SavePages(*scene.GI, path);
+    // Keep prior generations: a concurrent reader may still use the old JSON.
+    // A process interruption before commit can leave an unreferenced directory.
+}
+
+void Save(const Scene& scene, const std::string& path) {
+    detail::SaveWithWriter(scene, path, sage::WriteFileAtomic);
 }
 
 std::unique_ptr<Scene> Load(const std::string& path) {
@@ -336,7 +353,9 @@ std::unique_ptr<Scene> Load(const std::string& path) {
     std::unique_ptr<Scene> scene = BuildSceneFromJson(root);
     // Восстановление лайтмап: пересчёт развёртки + чтение страниц с диска
     // (при несовпадении отпечатка геометрии бейк помечается устаревшим).
-    sage::gi::RebuildAfterLoad(*scene, path);
+    const std::string generation = root.contains("gi")
+        ? root["gi"].value("pageGeneration", std::string()) : std::string();
+    sage::gi::RebuildAfterLoad(*scene, path, generation);
     return scene;
 }
 

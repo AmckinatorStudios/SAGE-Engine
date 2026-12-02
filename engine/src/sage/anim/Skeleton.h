@@ -88,8 +88,8 @@ struct AnimChannel {
     std::vector<glm::vec4> OutTangents;
 
     // Сэмплирует канал в момент t: перенос/масштаб — в outVec3, поворот — в outQuat.
-    // Используется только соответствующее поле (по Target).
-    void Sample(float t, glm::vec3& outVec3, glm::quat& outQuat) const;
+    // Возвращает false для некорректных данных, оставляя выходы без изменений.
+    bool Sample(float t, glm::vec3& outVec3, glm::quat& outQuat) const;
 };
 
 // Переопределение локальной позы ОДНОЙ кости — то, чем инструмент анимации

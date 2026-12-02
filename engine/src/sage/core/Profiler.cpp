@@ -176,6 +176,14 @@ void SetEnabled(bool enabled) {
 }
 
 bool Enabled() { return Get().Enabled; }
+void Shutdown(sage::rhi::GraphicsDevice& device) {
+    State& s = Get();
+    for (auto& slot : s.Slots)
+        for (auto query : slot.Pool)
+            if (query.Valid()) device.DestroyTimestampQuery(query);
+    s = State{};
+}
+
 bool GpuTimersAvailable() { return Get().GpuTimers; }
 
 void BeginFrame() {

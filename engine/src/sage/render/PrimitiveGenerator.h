@@ -1,6 +1,6 @@
 #pragma once
 
-#include "sage/scene/Components.h"
+#include "sage/ecs/RenderComponents.h"
 
 #include <memory>
 #include <iterator>

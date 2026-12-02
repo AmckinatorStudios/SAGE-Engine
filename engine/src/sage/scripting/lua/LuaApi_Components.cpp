@@ -156,17 +156,22 @@ void RegisterComponents(Backend& backend) {
     sol::usertype<AnimatorRef> an = lua.new_usertype<AnimatorRef>("SageAnimation");
     an["Play"] = [](AnimatorRef& r, const std::string& clip, sol::optional<bool> loop) {
         AnimationComponent& a = Need<AnimationComponent>(r.Obj, "Play");
+        if (a.Source == AnimationComponent::SourceKind::Graph) return false;
+        if (!a.OwnClips.empty()) a.Anim.RebindClipStorage(&a.OwnClips);
+        const bool wantLoop = loop.value_or(true);
+        a.Anim.SetSpeed(a.Speed);
+        const bool started = a.BlendTime > 0.0f
+            ? a.Anim.CrossFade(clip, a.BlendTime, wantLoop)
+            : a.Anim.Play(clip, wantLoop);
+        if (!started) return false;
+        if (a.OwnClips.empty()) a.Clip = a.Anim.CurrentClip();
         a.Playing = true;
-        a.Loop = loop.value_or(true);
-        // Плавный переход, а не рывок: смена клипа рывком видна всегда, а
-        // длительность перехода у компонента уже есть (BlendTime).
-        if (a.BlendTime > 0.0f) return a.Anim.CrossFade(clip, a.BlendTime, a.Loop);
-        return a.Anim.Play(clip, a.Loop);
+        a.Loop = wantLoop;
+        return true;
     };
     an["Stop"] = [](AnimatorRef& r) {
         AnimationComponent& a = Need<AnimationComponent>(r.Obj, "Stop");
         a.Playing = false;
-        a.Anim.Stop();
     };
     an["Resume"] = [](AnimatorRef& r) { Need<AnimationComponent>(r.Obj, "Resume").Playing = true; };
     an["SetSpeed"] = [](AnimatorRef& r, float s) {
@@ -176,14 +181,18 @@ void RegisterComponents(Backend& backend) {
     };
     an["GetCurrentAnimation"] = [](AnimatorRef& r) {
         AnimationComponent& a = Need<AnimationComponent>(r.Obj, "GetCurrentAnimation");
+        if (a.Source == AnimationComponent::SourceKind::Graph) return std::string();
+        if (!a.OwnClips.empty()) a.Anim.RebindClipStorage(&a.OwnClips);
         const int clip = a.Anim.CurrentClip();
         return clip >= 0 ? a.Anim.ClipName(clip) : std::string();
     };
     an["IsPlaying"] = [](AnimatorRef& r, sol::optional<std::string> clip) {
         AnimationComponent& a = Need<AnimationComponent>(r.Obj, "IsPlaying");
-        if (!clip) return a.Playing;
-        const int current = a.Anim.CurrentClip();
-        return a.Playing && current >= 0 && a.Anim.ClipName(current) == *clip;
+        if (a.Source == AnimationComponent::SourceKind::Graph)
+            return !clip && a.Playing && a.Graph.Bound();
+        if (!a.Playing || !a.Anim.Playing()) return false;
+        if (!a.OwnClips.empty()) a.Anim.RebindClipStorage(&a.OwnClips);
+        return !clip || a.Anim.ClipName(a.Anim.CurrentClip()) == *clip;
     };
     an["SetFloat"] = [](AnimatorRef& r, const std::string& name, float value) {
         Need<AnimationComponent>(r.Obj, "SetFloat").Params.Floats[name] = value;

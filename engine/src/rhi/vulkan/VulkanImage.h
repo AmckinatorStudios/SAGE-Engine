@@ -52,9 +52,14 @@ public:
     // на многих устройствах не поддерживаются вовсе.
     bool Upload(VulkanDevice& device, const void* pixels, size_t bytes);
 
-    // Достраивает мипы последовательными blit'ами. Требует у формата
-    // возможности линейной фильтрации при blit — иначе честно ничего не делает
-    // и оставляет один уровень (лучше чёткая текстура без мипов, чем отказ).
+    // Copy + mip generation + shader layout in ONE synchronous submission.
+    // Owns staging until SubmitImmediate has waited for GPU completion. No
+    // deferred references to pixels, no cross-resource or asynchronous batch.
+    bool UploadSampled(VulkanDevice& device, const void* pixels, size_t bytes);
+
+    // Достраивает мипы последовательными blit'ами. Требует SupportsMipBlit;
+    // иначе ничего не записывает. Фабрика выбирает один mip ДО Create, если
+    // blit недоступен, чтобы sampler не читал неинициализированные уровни.
     void GenerateMips(VulkanDevice& device);
 
     // Перевод в нужную раскладку. Знает текущую, поэтому безопасен к повторам.
@@ -84,6 +89,8 @@ public:
     bool Valid() const { return m_image != VK_NULL_HANDLE; }
 
 private:
+    void RecordUpload(VkCommandBuffer cmd, VkBuffer staging);
+    void RecordMips(VkCommandBuffer cmd);
     VkImageAspectFlags Aspect() const;
 
     VulkanImageDesc m_desc;
@@ -98,6 +105,7 @@ private:
 
 // Сколько мип-уровней у изображения такого размера (полная цепочка до 1x1).
 uint32_t MipCount(int width, int height);
+bool SupportsMipBlit(VkPhysicalDevice gpu, VkFormat format);
 
 // Формат глубины, который устройство действительно поддерживает как вложение.
 VkFormat PickDepthFormat(VkPhysicalDevice gpu);

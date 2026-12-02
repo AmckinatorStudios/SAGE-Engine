@@ -1,4 +1,5 @@
 #pragma once
+#include "sage/gi/LightmapFiles.h"
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -153,12 +154,15 @@ std::shared_ptr<GIState> Bake(const BakeInput& input, const ProgressFn& progress
 
 // Восстановление после загрузки сцены: пересчитывает развёртку/UV по текущей
 // геометрии и, если отпечаток совпал с сохранённым, читает страницы атласа с
-// диска (<сцена без расширения>_gi_page<N>.hdr). При несовпадении лайтмапы
-// помечаются устаревшими (Baked=false), объём проб из файла сцены остаётся.
-void RebuildAfterLoad(Scene& scene, const std::string& scenePath);
+// диска (pageGeneration/page<N>.hdr рядом со сценой). Пустое поколение —
+// старый формат <сцена без расширения>_gi_page<N>.hdr. При несовпадении
+// лайтмапы помечаются устаревшими (Baked=false), объём проб остаётся.
+void RebuildAfterLoad(Scene& scene, const std::string& scenePath,
+                      const std::string& pageGeneration = {});
 
-// Сохранение страниц атласа рядом с файлом сцены (зовёт SceneSerializer::Save).
-void SavePages(const GIState& state, const std::string& scenePath);
+// Записывает отдельное поколение страниц; возвращает имя каталога рядом со
+// сценой. Бросает при ошибке. Вызывающий публикует имя в JSON атомарно.
+[[nodiscard]] std::string SavePages(const GIState& state, const std::string& scenePath);
 
 // Переносит запечённый GI со старой сцены на новую (снапшоты undo/Play
 // редактора: сериализация в строку не тащит страницы атласа). Переносит только

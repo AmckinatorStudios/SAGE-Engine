@@ -117,7 +117,15 @@ bool ScriptRuntime::ReadSource(const std::string& path, ScriptSource& out) const
         // Штамп — у ТОГО файла, который прочитали: сравнивать время правки с
         // чем-то другим значит либо не замечать правку, либо перечитывать
         // каждый кадр.
-        out.Stamp = FileStamp(candidate);
+        const auto modified = FileStamp(candidate);
+        if (modified != 0) {
+            // Lua кеширует байткод по этому штампу. Одного времени мало:
+            // две версии, записанные за один тик файловой системы, различаются
+            // по содержимому даже при одинаковом размере.
+            const auto hash = static_cast<uint64_t>(std::hash<std::string>{}(out.Text));
+            const auto signature = static_cast<uint64_t>(modified) ^ hash;
+            out.Stamp = static_cast<long long>((signature & 0x7fffffffffffffffULL) | 1);
+        }
         return true;
     }
 
@@ -259,6 +267,10 @@ LiveScript* ScriptRuntime::Spawn(LanguageBackend& backend, const ScriptSource& s
     const sage::vars::Table merged = MergeFields(backend, src, fields);
     const InstanceId id = Build(backend, src, owner, merged);
     if (id == kInvalidInstance) return nullptr;
+    if (!owner.Valid()) {
+        backend.Destroy(id);
+        return nullptr;
+    }
 
     LiveScript s;
     s.Owner = owner;
@@ -298,7 +310,8 @@ void ScriptRuntime::StartScript(LiveScript& live) {
         ScriptError err;
         Guard(live, backend->Call(id, Hook::Start, 0.0f, err), err, Hook::Start);
     }
-    if (live.Enabled && backend->Has(id, Hook::OnEnable)) {
+    if (!live.Dead && live.Owner.Valid() && live.Instance == id &&
+        live.Enabled && backend->Has(id, Hook::OnEnable)) {
         ScriptError err;
         Guard(live, backend->Call(id, Hook::OnEnable, 0.0f, err), err, Hook::OnEnable);
     }
@@ -555,6 +568,10 @@ bool ScriptRuntime::Rebuild(LiveScript& s, const ScriptSource& src) {
     sage::vars::Table fields = MergeFields(*backend, src, s.Fields);
     const InstanceId fresh = Build(*backend, src, owner, fields);
     if (fresh == kInvalidInstance) return false; // прежний экземпляр остаётся жить
+    if (s.Dead || !owner.Valid()) {
+        backend->Destroy(fresh);
+        return false;
+    }
     const InstanceId old = s.Instance;
     s.Fields = std::move(fields);
     s.Instance = fresh;
@@ -564,7 +581,7 @@ bool ScriptRuntime::Rebuild(LiveScript& s, const ScriptSource& src) {
     ScriptError err;
     if (backend->Has(old, Hook::OnDestroy)) backend->Call(old, Hook::OnDestroy, 0.0f, err);
     backend->Destroy(old);
-    if (backend->Has(fresh, Hook::Start)) {
+    if (!s.Dead && owner.Valid() && s.Instance == fresh && backend->Has(fresh, Hook::Start)) {
         ScriptError startErr;
         const bool ok = backend->Call(fresh, Hook::Start, 0.0f, startErr);
         Guard(s, ok, startErr, Hook::Start);
@@ -576,7 +593,8 @@ int ScriptRuntime::ReloadChanged() {
     int reloaded = 0;
     // По индексу: пересборка выполняет файл и Start, а они вправе породить
     // объект со скриптом.
-    for (size_t i = 0; i < m_scripts.size(); ++i) {
+    const size_t count = m_scripts.size();
+    for (size_t i = 0; i < count && i < m_scripts.size(); ++i) {
         LiveScript& s = m_scripts[i];
         if (s.Dead || s.Stamp == 0) continue; // из пакета — перезагружать нечего
         ScriptSource src;
@@ -593,7 +611,10 @@ int ScriptRuntime::ReloadChanged() {
 
 int ScriptRuntime::Reload(const std::string& path) {
     int reloaded = 0;
-    for (size_t i = 0; i < m_scripts.size(); ++i) {
+    // Start может добавить экземпляр того же файла. Он уже создан из нового
+    // исходника и не входит в текущую перезагрузку.
+    const size_t count = m_scripts.size();
+    for (size_t i = 0; i < count && i < m_scripts.size(); ++i) {
         LiveScript& s = m_scripts[i];
         if (s.Dead || s.Path != path) continue;
         ScriptSource src;

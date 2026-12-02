@@ -420,6 +420,10 @@ bool PackWriter::Save(const fs::path& file, const Progress& progress) const {
 // ============================================================================
 
 bool PackReader::Open(const fs::path& file) {
+    return Open(file, Limits{});
+}
+
+bool PackReader::Open(const fs::path& file, const Limits& limits) {
     m_open = false;
     m_index.clear();
     m_version = 0;
@@ -443,6 +447,9 @@ bool PackReader::Open(const fs::path& file) {
     }
     const uint32_t count = GetU32(header + 8);
     const uint64_t indexOffset = GetU64(header + 16);
+    if (count > limits.Entries) return false;
+    const uint64_t maxBytes = std::min<uint64_t>(
+        std::numeric_limits<size_t>::max(), std::numeric_limits<std::streamsize>::max());
 
     std::vector<uint8_t> index;
     if (version == kVersion) {
@@ -453,7 +460,8 @@ bool PackReader::Open(const fs::path& file) {
         DeriveKey(m_salt, m_key);
         in.seekg(0, std::ios::end);
         const uint64_t fileSize = (uint64_t)in.tellg();
-        if (indexOffset > fileSize || indexSize > fileSize - indexOffset) {
+        if (indexOffset < kHeaderV2 || indexOffset > fileSize || indexSize > fileSize - indexOffset ||
+            indexSize > limits.IndexBytes || indexSize > maxBytes || count > indexSize / 40) {
             LOG_ERROR("Pack") << "пакет обрезан или повреждён: " << sage::PathToUtf8(file);
             return false;
         }
@@ -473,7 +481,9 @@ bool PackReader::Open(const fs::path& file) {
     } else {
         in.seekg(0, std::ios::end);
         const uint64_t fileSize = (uint64_t)in.tellg();
-        if (indexOffset > fileSize) return false;
+        if (indexOffset < kHeaderV1 || indexOffset > fileSize ||
+            fileSize - indexOffset > limits.IndexBytes || fileSize - indexOffset > maxBytes ||
+            count > (fileSize - indexOffset) / 32) return false;
         index.resize((size_t)(fileSize - indexOffset));
         in.seekg((std::streamoff)indexOffset);
         if (!index.empty() && !in.read((char*)index.data(), (std::streamsize)index.size()))
@@ -482,12 +492,13 @@ bool PackReader::Open(const fs::path& file) {
 
     const size_t record = version == kVersion ? 36 : 28;
     size_t pos = 0;
+    uint64_t totalOutput = 0;
     m_index.reserve(count);
     for (uint32_t i = 0; i < count; ++i) {
-        if (pos + 4 > index.size()) return false;
+        if (index.size() - pos < 4) return false;
         const uint32_t len = GetU32(index.data() + pos);
         pos += 4;
-        if (pos + len + record > index.size()) return false;
+        if (len > index.size() - pos || record > index.size() - pos - len) return false;
         std::string path((const char*)index.data() + pos, len);
         pos += len;
         const uint8_t* rec = index.data() + pos;
@@ -497,6 +508,16 @@ bool PackReader::Open(const fs::path& file) {
         e.Stored = GetU64(rec + 8);
         e.Original = GetU64(rec + 16);
         e.Compressed = GetU32(rec + 24) != 0;
+        // Проверяем диапазоны и бюджеты ДО выделения памяти при Read.
+        const uint64_t headerSize = version == kVersion ? kHeaderV2 : kHeaderV1;
+        if (e.Offset < headerSize || e.Offset > indexOffset || e.Stored > indexOffset - e.Offset ||
+            e.Stored > maxBytes || e.Original > maxBytes ||
+            (e.Compressed && (e.Stored > std::numeric_limits<unsigned long>::max() ||
+                              e.Original > std::numeric_limits<unsigned long>::max())) ||
+            e.Stored > limits.StoredBytes || e.Original > limits.OutputBytes ||
+            (!e.Compressed && e.Stored != e.Original) ||
+            e.Original > limits.TotalOutputBytes - totalOutput) return false;
+        totalOutput += e.Original;
         e.Number = i;
         if (version == kVersion) e.Hash = GetU64(rec + 28);
         m_index.emplace_back(std::move(path), e);
@@ -594,13 +615,17 @@ std::string Slashes(std::string p) {
 } // namespace
 
 bool Mount(const fs::path& packFile) {
+    return Mount(packFile, PackReader::Limits{});
+}
+
+bool Mount(const fs::path& packFile, const PackReader::Limits& limits) {
     Unmount();
     if (packFile.empty()) return false;
     std::error_code ec;
     if (!fs::exists(packFile, ec)) return false;   // не ошибка: так работает редактор
 
     auto reader = std::make_unique<PackReader>();
-    if (!reader->Open(packFile)) return false;
+    if (!reader->Open(packFile, limits)) return false;
     LOG_INFO("Pack") << "пакет подключён: " << sage::PathToUtf8(packFile.filename()) << " ("
                      << reader->Count() << " файлов)";
     g_pack = std::move(reader);

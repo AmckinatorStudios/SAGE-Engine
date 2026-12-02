@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -98,7 +99,22 @@ private:
 // на большой игре.
 class PackReader {
 public:
+    // Настраиваемая политика чтения, не пределы формата/движка. Большие игры
+    // могут поднять бюджеты явно; обычный Mount защищён от allocation bombs.
+    struct Limits {
+        uint64_t Entries = 1000000;
+        uint64_t IndexBytes = 64ull * 1024 * 1024;
+        uint64_t StoredBytes = 512ull * 1024 * 1024;
+        uint64_t OutputBytes = 512ull * 1024 * 1024;
+        uint64_t TotalOutputBytes = 64ull * 1024 * 1024 * 1024;
+        // Только для доверенных данных; проверки диапазонов остаются включены.
+        static Limits Unlimited() {
+            const auto max = std::numeric_limits<uint64_t>::max();
+            return {max, max, max, max, max};
+        }
+    };
     bool Open(const std::filesystem::path& file);
+    bool Open(const std::filesystem::path& file, const Limits& limits);
     bool IsOpen() const { return m_open; }
 
     bool Contains(const std::string& virtualPath) const;
@@ -153,6 +169,7 @@ namespace vfs {
 // fonts/x.ttf» — так ищут файлы рядом с exe) находится в пакете как
 // относительный.
 bool Mount(const std::filesystem::path& packFile);
+bool Mount(const std::filesystem::path& packFile, const PackReader::Limits& limits);
 void Unmount();
 bool Mounted();
 uint64_t MountGeneration();

@@ -283,10 +283,15 @@ namespace {
 // удалили. И то и другое — не повод перезагружать.
 long long ScriptFileStamp(const std::string& ref) {
     std::error_code ec;
-    const std::filesystem::path disk = sage::AssetDatabase::Instance().LocatePath(ref);
+    const auto disk = sage::PathFromUtf8(sage::AssetDatabase::Instance().LocatePath(ref));
     const auto when = std::filesystem::last_write_time(disk, ec);
     if (ec) return 0;
-    return (long long)when.time_since_epoch().count();
+    const auto bytes = std::filesystem::file_size(disk, ec);
+    if (ec) return 0;
+    // Быстрые сохранения могут иметь одинаковое время на диске.
+    const auto stamp = static_cast<uint64_t>(when.time_since_epoch().count());
+    const auto signature = stamp ^ (static_cast<uint64_t>(bytes) * 0x9e3779b97f4a7c15ULL);
+    return static_cast<long long>((signature & 0x7fffffffffffffffULL) | 1);
 }
 
 } // namespace
@@ -445,7 +450,8 @@ int ScriptEngine::ReloadChangedScripts() {
         if (index >= m_instances.size()) continue;   // сущность успела умереть
         const std::string path = m_instances[index].Path;
         const bool hasObject = m_instances[index].HasObject;
-        const GameObject object = m_instances[index].Object;
+        if (hasObject && !m_instances[index].Object.Valid()) continue;
+        const sol::object entityRef = m_instances[index].EntityRef;
 
         std::string source;
         if (!sage::assets::vfs::ReadText(path, source)) {
@@ -457,6 +463,7 @@ int ScriptEngine::ReloadChangedScripts() {
         // же порядок, что у шейдеров: недописанная строка не имеет права
         // выключить то, что уже работало.
         sol::environment env(m_lua, sol::create, m_lua.globals());
+        if (hasObject) env["self"] = entityRef;
         auto result = m_lua.script(source, env, sol::script_pass_on_error, "@" + path);
         if (!result.valid()) {
             sol::error err = result;
@@ -480,7 +487,6 @@ int ScriptEngine::ReloadChangedScripts() {
         // OnStart — ПОСЛЕДНИМ и по КОПИЯМ: он может дописать m_instances, и
         // ссылка inst после него недействительна.
         sol::protected_function startFn = inst.Env["OnStart"];
-        sol::object entityRef = inst.EntityRef;
         ++reloaded;
         LOG_INFO("ScriptEngine") << "Скрипт перечитан: " << path
                                  << " (состояние скрипта сброшено, OnStart выполнен заново)";
@@ -491,7 +497,6 @@ int ScriptEngine::ReloadChangedScripts() {
             LOG_ERROR("ScriptEngine") << "Ошибка в OnStart после перезагрузки (" << path
                                       << "): " << err.what();
         }
-        (void)object;
     }
     return reloaded;
 }
@@ -508,6 +513,10 @@ void ScriptEngine::DispatchMessage(int targetId, const std::string& name, sol::o
         return;
     }
     ++m_messageDepth;
+    struct RestoreDepth {
+        int& Depth;
+        ~RestoreDepth() { --Depth; }
+    } restoreDepth{m_messageDepth};
 
     // Собираем цели ДО вызова обработчиков: обработчик может сам слать сообщения,
     // спавнить или уничтожать объекты — любое из этого способно реаллоцировать
@@ -537,7 +546,6 @@ void ScriptEngine::DispatchMessage(int targetId, const std::string& name, sol::o
     // переехало в новую систему, — и молча.
     if (m_messageSink) m_messageSink(targetId, name, data);
 
-    --m_messageDepth;
 }
 
 // Игра закрывается: последний вызов, который скрипты ещё увидят.

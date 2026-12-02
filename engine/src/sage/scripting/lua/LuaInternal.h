@@ -477,7 +477,7 @@ void RegisterFields(Backend& backend);
 // разделы и короткие имена прежнего движка уже есть.
 void InstallStandard(Backend& backend);
 // Прокси компонента из списка стандарта (RigidBody, Collider, Light, Mesh,
-// Joint, ParticleEmitter, Decal) или nil.
+// Joint, ParticleEmitter) или nil.
 sol::object StandardComponentOf(Backend& backend, GameObject object, const std::string& canonical);
 bool StandardHasComponent(const GameObject& object, const std::string& canonical);
 

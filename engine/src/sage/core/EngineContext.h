@@ -3,7 +3,7 @@
 #include <optional>
 
 // ---------------------------------------------------------------------------
-// EngineContext — ЯВНЫЙ владелец подсистем, живущих «одна на процесс».
+// EngineContext — ЯВНЫЙ владелец подсистем одного экземпляра движка.
 //
 // Зачем он есть. Кэш ресурсов, база ассетов, пул задач, каталог пост-эффектов,
 // набор render-текстур, реестр импортёров и настройки были семью независимыми
@@ -78,19 +78,32 @@ public:
     // Освобождает ресурсы видеокарты, пока устройство ещё живо. Зовётся
     // Application'ом перед сносом устройства; идемпотентен.
     void ReleaseGpuResources();
+    // Terminal owner-thread shutdown phase, before detaching scene/layers.
+    // All synchronous job callers must have returned. Idempotent.
+    void Quiesce();
 
-    // --- Текущий контекст процесса -----------------------------------------
+    // --- Текущий контекст вызывающего потока --------------------------------
     //
     // Бросает, если контекста нет: «подсистема запрошена вне Application» —
     // это ошибка сборки программы, а не ситуация, которую стоит молча терпеть.
     static EngineContext& Current();
+    // Новый поток не наследует контекст. JobSystem привязывает его на время
+    // задачи; прочие потоки используют EngineContextBinding явно.
     static EngineContext* CurrentOrNull() { return s_current; }
-    // Возвращает предыдущий — вызывающий обязан вернуть его на место.
-    static EngineContext* SetCurrent(EngineContext* context);
+    // Возвращает предыдущий — вызывать через EngineContextBinding либо
+    // явно вернуть его на место до уничтожения привязанного контекста.
+    static EngineContext* SetCurrent(EngineContext* context) noexcept {
+        EngineContext* previous = s_current;
+        s_current = context;
+        return previous;
+    }
 
 private:
-    std::unique_ptr<ResourceManager> m_resources;
+    friend class Application;
+    void BeginApplicationSession();
     std::unique_ptr<AssetDatabase> m_assets;
+    // База должна пережить кэш, включая unwind частичного конструктора.
+    std::unique_ptr<ResourceManager> m_resources;
     std::unique_ptr<JobSystem> m_jobs;
     std::unique_ptr<EngineConfig> m_config;
     std::unique_ptr<render::PostEffectCatalog> m_postEffects;
@@ -99,7 +112,20 @@ private:
 
     rhi::GraphicsDevice* m_device = nullptr;
 
-    static EngineContext* s_current;
+    static inline thread_local EngineContext* s_current = nullptr;
+};
+
+// Невладеющая привязка существующего контекста к вызывающему потоку.
+// Контекст должен пережить область и все выполняемые в ней задачи.
+class EngineContextBinding {
+public:
+    explicit EngineContextBinding(EngineContext* context) noexcept
+        : m_previous(EngineContext::SetCurrent(context)) {}
+    ~EngineContextBinding() { EngineContext::SetCurrent(m_previous); }
+    EngineContextBinding(const EngineContextBinding&) = delete;
+    EngineContextBinding& operator=(const EngineContextBinding&) = delete;
+private:
+    EngineContext* m_previous;
 };
 
 // Контекст на время области видимости — для тестов и утилит, у которых нет

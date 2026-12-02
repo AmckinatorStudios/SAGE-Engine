@@ -75,6 +75,8 @@ inline int EffectiveFrameCap(int frameCap, int backgroundCap, bool focused, int 
 class Application {
 public:
     explicit Application(const AppConfig& config = {});
+    // Явно переданный контекст не принадлежит приложению и должен пережить его.
+    Application(EngineContext& context, const AppConfig& config = {});
     virtual ~Application();
 
     Application(const Application&) = delete;
@@ -105,6 +107,7 @@ public:
     static Application& Get() { return *s_instance; }
 
 private:
+    Application(EngineContext* context, const AppConfig& config);
     AppConfig m_config;
     // Контекст обычно поднимает точка входа (SAGE_MAIN) — ДО CreateApplication,
     // потому что игра настраивает EngineConfig ещё до создания окна. Если его
@@ -113,6 +116,7 @@ private:
     // последним, уже после окна и устройства.
     std::unique_ptr<EngineContext> m_ownedContext;
     EngineContext* m_context = nullptr;
+    std::unique_ptr<EngineContextBinding> m_contextBinding;
     std::unique_ptr<Window> m_window;
     std::unique_ptr<rhi::GraphicsDevice> m_device;
     std::vector<std::unique_ptr<Layer>> m_layers;

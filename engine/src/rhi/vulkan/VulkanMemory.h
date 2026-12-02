@@ -67,6 +67,8 @@ public:
     // Записывает данные. Для CpuToGpu — прямая запись в отображённую память,
     // для GpuOnly — через промежуточный буфер и копирование в очереди.
     bool Upload(VulkanDevice& device, const void* data, VkDeviceSize bytes, VkDeviceSize offset = 0);
+    // After GPU completion, invalidate non-coherent host memory before reading.
+    bool Read(void* out, VkDeviceSize bytes, VkDeviceSize offset = 0);
 
     VkBuffer Handle() const { return m_buffer; }
     VkDeviceSize Size() const { return m_size; }

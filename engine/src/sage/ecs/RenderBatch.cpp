@@ -101,6 +101,7 @@ uniform bool uLightmapEnabled;
 uniform sampler2D uLightmap;
 )") + kPbrSharedGlsl + R"(
 void main() {
+    InitSunShadowFootprint(FragPos);
     vec3 N = normalize(Normal);
     oGAlbedo = vec4(clamp(vColor, 0.0, 1.0), 1.0);
     oGNormal = vec4(N * 0.5 + 0.5, 1.0);

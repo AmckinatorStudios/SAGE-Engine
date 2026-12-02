@@ -3,11 +3,17 @@
 #include <atomic>
 #include <cmath>
 #include <cstring>
+#include <filesystem>
+#include <random>
+#include <stdexcept>
 #include <thread>
 
 #include <glm/gtc/constants.hpp>
 
 #include "sage/core/Log.h"
+#include "sage/core/AtomicFile.h"
+#include "sage/core/Paths.h"
+#include "sage/gi/LightmapFiles.h"
 #include "sage/gi/BVH.h"
 #include "sage/gi/LightmapUV.h"
 #include "sage/scene/Scene.h"
@@ -602,8 +608,15 @@ std::shared_ptr<GIState> Bake(const BakeInput& input, const ProgressFn& progress
 
 namespace {
 
-// Путь страницы атласа: «<сцена без расширения>_gi_page<N>.hdr» рядом со сценой.
-std::string PagePath(const std::string& scenePath, int page) {
+// Новое поколение или старый путь страницы для сцен без manifest-поля.
+std::string PagePath(const std::string& scenePath, int page, const std::string& generation = {}) {
+    if (!generation.empty()) {
+        if (generation == "." || generation == ".." ||
+            generation.find_first_of("/\\:") != std::string::npos)
+            throw std::runtime_error("Invalid lightmap generation: " + generation);
+        return (sage::PathFromUtf8(scenePath).parent_path() / sage::PathFromUtf8(generation) /
+                ("page" + std::to_string(page) + ".hdr")).u8string();
+    }
     std::string stem = scenePath;
     size_t dot = stem.find_last_of('.');
     size_t slash = stem.find_last_of("/\\");
@@ -614,20 +627,60 @@ std::string PagePath(const std::string& scenePath, int page) {
 
 } // namespace
 
-void SavePages(const GIState& state, const std::string& scenePath) {
-    for (size_t i = 0; i < state.Pages.size(); ++i) {
-        const LightmapPage& p = state.Pages[i];
-        if (p.Size <= 0) continue;
-        std::string path = PagePath(scenePath, (int)i);
-        // glm::vec3 плотно упакован — Texels.data() это Size*Size*3 float'ов.
-        if (!stbi_write_hdr(path.c_str(), p.Size, p.Size, 3, (const float*)p.Texels.data()))
-            LOG_ERROR("GI") << "Не удалось сохранить страницу лайтмапы: " << path;
-        else
-            LOG_INFO("GI") << "Лайтмапа сохранена: " << path;
+std::string detail::SavePages(const GIState& state, const std::string& scenePath, FileWriter writer) {
+    if (state.Pages.empty()) throw std::runtime_error("Cannot save a lightmap generation without pages");
+    namespace fs = std::filesystem;
+    const fs::path scene = sage::PathFromUtf8(scenePath);
+    fs::path directory;
+    std::random_device random;
+    // Exclusive directory creation also separates concurrent processes/saves.
+    for (int attempt = 0; attempt < 64; ++attempt) {
+        auto candidate = scene.parent_path() / (scene.filename().u8string() + ".gi-" +
+            std::to_string(random()) + "-" + std::to_string(random()));
+        if (fs::create_directory(candidate)) {
+            directory = std::move(candidate);
+            break;
+        }
+    }
+    if (directory.empty()) throw std::runtime_error("Cannot reserve lightmap generation: " + scenePath);
+    try {
+        const std::string generation = directory.filename().u8string();
+        for (size_t i = 0; i < state.Pages.size(); ++i) {
+            const LightmapPage& p = state.Pages[i];
+            if (p.Size <= 0 || p.Texels.size() != size_t(p.Size) * size_t(p.Size))
+                throw std::runtime_error("Invalid lightmap page: " + std::to_string(i));
+            // Encode first: stb's file writer does not report short writes/fclose
+            // failures. The checked atomic writer handles write, close and flush.
+            struct Encoded {
+                std::string Bytes;
+                bool Failed = false;
+            } encoded;
+            const auto append = [](void* ctx, void* data, int size) {
+                auto& out = *static_cast<Encoded*>(ctx);
+                if (out.Failed) return;
+                try { out.Bytes.append(static_cast<const char*>(data), size_t(size)); }
+                catch (...) { out.Failed = true; }
+            };
+            if (!stbi_write_hdr_to_func(append, &encoded, p.Size, p.Size, 3,
+                                       reinterpret_cast<const float*>(p.Texels.data())) || encoded.Failed)
+                throw std::runtime_error("Cannot encode lightmap page: " + std::to_string(i));
+            std::string err;
+            if (!writer(PagePath(scenePath, int(i), generation), encoded.Bytes, err))
+                throw std::runtime_error("Cannot save lightmap page: " + err);
+        }
+        return generation;
+    } catch (...) {
+        std::error_code ignored;
+        fs::remove_all(directory, ignored); // only this unpublished generation
+        throw;
     }
 }
 
-void RebuildAfterLoad(Scene& scene, const std::string& scenePath) {
+std::string SavePages(const GIState& state, const std::string& scenePath) {
+    return detail::SavePages(state, scenePath, sage::WriteFileAtomic);
+}
+
+void RebuildAfterLoad(Scene& scene, const std::string& scenePath, const std::string& pageGeneration) {
     if (!scene.GI) return;
     GIState& st = *scene.GI;
     if (!st.Baked) return; // из файла пришли только настройки/пробы — нечего восстанавливать
@@ -665,7 +718,7 @@ void RebuildAfterLoad(Scene& scene, const std::string& scenePath) {
     st.Pages.clear();
     st.Pages.resize(pageCount);
     for (int i = 0; i < pageCount; ++i) {
-        std::string path = PagePath(scenePath, i);
+        std::string path = PagePath(scenePath, i, pageGeneration);
         int w = 0, h = 0, n = 0;
         float* data = stbi_loadf(path.c_str(), &w, &h, &n, 3);
         if (!data || w != pageSize || h != pageSize) {

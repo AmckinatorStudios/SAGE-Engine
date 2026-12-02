@@ -158,7 +158,8 @@ public:
     float GetFloat(const std::string& name) const;
 
     // Продвигает время всех клипов на dt и пересчитывает позу.
-    void Update(float dt);
+    void Update(float dt, int rootMotionJoint = -1);
+    const glm::vec3& RootDelta() const { return m_rootDelta; }
     // Время всех клипов — в начало.
     void Restart();
 
@@ -178,11 +179,18 @@ private:
         int Own = -1;     // индекс в m_ownClips (клип из файла)
         int Model = -1;   // индекс в *m_modelClips (клип модели по имени)
         float Time = 0.0f;
+        glm::vec3 RootDelta{0.0f};
     };
 
     const AnimationClip* ClipOf(const ClipState& c) const;
     float FloatInput(const AnimGraphNode& node, int pin) const;
-    void Eval(int nodeId, LocalPose& out, int depth);
+    struct CachedPose {
+        LocalPose Pose;
+        glm::vec3 RootDelta{0.0f};
+        bool Evaluating = false;
+        bool Ready = false;
+    };
+    const CachedPose& Eval(int nodeId, int depth);
 
     std::shared_ptr<const AnimGraph> m_graph;
     const Skeleton* m_skeleton = nullptr;
@@ -192,7 +200,9 @@ private:
     std::unordered_map<int, int> m_clipOfNode;      // Id узла -> индекс в m_clips
     std::unordered_map<std::string, float> m_floats;
     std::unordered_map<int, float> m_blendWeights;
-    std::vector<LocalPose> m_scratch;               // по глубине рекурсии
+    std::unordered_map<int, CachedPose> m_poseCache;
+    CachedPose m_restPose;
+    glm::vec3 m_rootDelta{0.0f};
     LocalPose m_pose;
     std::vector<std::string> m_problems;
     int m_missingBones = 0;

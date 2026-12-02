@@ -10,16 +10,6 @@ namespace {
 // чужому файлу не должна зависеть только от этого.
 constexpr int kMaxDepth = 64;
 
-float AdvanceTime(const AnimationClip* clip, float time, float dt, bool loop) {
-    time += dt;
-    if (!clip || clip->Duration <= 0.0f) return 0.0f;
-    if (loop) {
-        time = std::fmod(time, clip->Duration);
-        if (time < 0.0f) time += clip->Duration;
-        return time;
-    }
-    return std::clamp(time, 0.0f, clip->Duration);
-}
 } // namespace
 
 void AnimGraphInstance::Bind(std::shared_ptr<const AnimGraph> graph, const Skeleton* skeleton,
@@ -36,12 +26,16 @@ void AnimGraphInstance::Bind(std::shared_ptr<const AnimGraph> graph, const Skele
     m_clips.clear();
     m_clipOfNode.clear();
     m_blendWeights.clear();
+    m_poseCache.clear();
     m_problems.clear();
     m_missingBones = 0;
-    if (!m_graph || !m_skeleton) return;
-    // Черновики — сразу на всю глубину: рост вектора во время рекурсии сделал
-    // бы недействительной ссылку на черновик уровнем выше.
-    m_scratch.resize(kMaxDepth);
+    if (!m_graph || !m_skeleton) {
+        m_pose = LocalPose();
+        m_restPose = CachedPose();
+        m_rootDelta = glm::vec3(0.0f);
+        return;
+    }
+    SampleClipPose(*m_skeleton, nullptr, 0.0f, m_restPose.Pose);
 
     // Файл клипа, на который ссылаются два узла, читается и привязывается один раз.
     std::unordered_map<std::string, int> ownByPath;
@@ -91,9 +85,12 @@ void AnimGraphInstance::Unbind() {
     m_clips.clear();
     m_clipOfNode.clear();
     m_blendWeights.clear();
+    m_poseCache.clear();
     m_problems.clear();
     m_missingBones = 0;
     m_pose = LocalPose();
+    m_restPose = CachedPose();
+    m_rootDelta = glm::vec3(0.0f);
 }
 
 float AnimGraphInstance::GetFloat(const std::string& name) const {
@@ -124,20 +121,32 @@ void AnimGraphInstance::Restart() {
     Update(0.0f);
 }
 
-void AnimGraphInstance::Update(float dt) {
+void AnimGraphInstance::Update(float dt, int rootMotionJoint) {
+    m_rootDelta = glm::vec3(0.0f);
     if (!Bound()) return;
     // Время идёт у ВСЕХ клипов, а не только у тех, чей вес сейчас не ноль:
     // иначе клип, вернувшийся в смесь, начинал бы с того кадра, где его
     // выключили, и шаги рассинхронизировались бы с весом.
     for (ClipState& c : m_clips) {
         const AnimGraphNode* n = m_graph->Find(c.Node);
-        if (!n) continue;
-        c.Time = AdvanceTime(ClipOf(c), c.Time, dt * n->Speed, n->Loop);
+        const AnimationClip* clip = ClipOf(c);
+        c.RootDelta = glm::vec3(0.0f);
+        if (!n || !clip) continue;
+        const float from = c.Time;
+        double cycles = 0.0;
+        AdvanceClipTime(*clip, c.Time, double(dt) * n->Speed, n->Loop, cycles);
+        if (rootMotionJoint >= 0 && std::isfinite(dt) && dt != 0.0f)
+            c.RootDelta = ClipTranslationDelta(*clip, rootMotionJoint, from, c.Time, cycles);
     }
     const int out = m_graph->OutputNode();
     const AnimGraphLink* l = out ? m_graph->LinkInto(out, 0) : nullptr;
-    if (l) Eval(l->From, m_pose, 0);
-    else SampleClipPose(*m_skeleton, nullptr, 0.0f, m_pose);   // выход не подключён — поза покоя
+    for (auto& entry : m_poseCache) {
+        entry.second.Ready = false;
+        entry.second.Evaluating = false;
+    }
+    const CachedPose& output = l ? Eval(l->From, 0) : m_restPose;
+    m_pose = output.Pose;
+    m_rootDelta = output.RootDelta;
 }
 
 float AnimGraphInstance::FloatInput(const AnimGraphNode& node, int pin) const {
@@ -148,46 +157,44 @@ float AnimGraphInstance::FloatInput(const AnimGraphNode& node, int pin) const {
     return GetFloat(src->Param);
 }
 
-void AnimGraphInstance::Eval(int nodeId, LocalPose& out, int depth) {
-    const AnimGraphNode* n = m_graph->Find(nodeId);
-    if (!n || depth >= kMaxDepth) {
-        SampleClipPose(*m_skeleton, nullptr, 0.0f, out);
-        return;
-    }
-    switch (n->Kind) {
-        case AnimNodeKind::Clip: {
-            auto it = m_clipOfNode.find(nodeId);
-            const ClipState* st = it == m_clipOfNode.end() ? nullptr : &m_clips[it->second];
-            SampleClipPose(*m_skeleton, st ? ClipOf(*st) : nullptr, st ? st->Time : 0.0f, out);
-            return;
+const AnimGraphInstance::CachedPose& AnimGraphInstance::Eval(int nodeId, int depth) {
+    const AnimGraphNode* node = m_graph->Find(nodeId);
+    if (!node || depth >= kMaxDepth) return m_restPose;
+    CachedPose& cached = m_poseCache[nodeId];
+    if (cached.Ready) return cached;
+    if (cached.Evaluating) return m_restPose;
+    cached.Evaluating = true;
+    cached.RootDelta = glm::vec3(0.0f);
+
+    if (node->Kind == AnimNodeKind::Clip) {
+        auto it = m_clipOfNode.find(nodeId);
+        const ClipState* clip = it == m_clipOfNode.end() ? nullptr : &m_clips[it->second];
+        SampleClipPose(*m_skeleton, clip ? ClipOf(*clip) : nullptr, clip ? clip->Time : 0.0f, cached.Pose);
+        if (clip) cached.RootDelta = clip->RootDelta;
+    } else if (node->Kind == AnimNodeKind::Blend) {
+        const float input = FloatInput(*node, kBlendPinWeight);
+        const float weight = std::isfinite(input) ? std::clamp(input, 0.0f, 1.0f) : 0.0f;
+        m_blendWeights[nodeId] = weight;
+        auto evalPin = [&](int pin) -> const CachedPose& {
+            const AnimGraphLink* link = m_graph->LinkInto(nodeId, pin);
+            return link ? Eval(link->From, depth + 1) : m_restPose;
+        };
+        if (weight <= 0.0f || weight >= 1.0f) {
+            const CachedPose& chosen = evalPin(weight <= 0.0f ? kBlendPinA : kBlendPinB);
+            cached.Pose = chosen.Pose;
+            cached.RootDelta = chosen.RootDelta;
+        } else {
+            const CachedPose& a = evalPin(kBlendPinA);
+            const CachedPose& b = evalPin(kBlendPinB);
+            BlendPoses(a.Pose, b.Pose, weight, cached.Pose);
+            cached.RootDelta = glm::mix(a.RootDelta, b.RootDelta, weight);
         }
-        case AnimNodeKind::Blend: {
-            const float w = std::clamp(FloatInput(*n, kBlendPinWeight), 0.0f, 1.0f);
-            m_blendWeights[nodeId] = w;
-            const AnimGraphLink* a = m_graph->LinkInto(nodeId, kBlendPinA);
-            const AnimGraphLink* b = m_graph->LinkInto(nodeId, kBlendPinB);
-            // Неподключённый вход — поза покоя: смешивание с ней честно видно
-            // («персонаж наполовину встаёт в T-позу»), а не прячется.
-            auto evalOrRest = [&](const AnimGraphLink* link, LocalPose& into) {
-                if (link) Eval(link->From, into, depth + 1);
-                else SampleClipPose(*m_skeleton, nullptr, 0.0f, into);
-            };
-            // Крайние веса считают только одну ветвь: вторая ничего бы не дала.
-            if (w <= 0.0f) { evalOrRest(a, out); return; }
-            if (w >= 1.0f) { evalOrRest(b, out); return; }
-            evalOrRest(a, out);
-            // Ветвь B пишет в черновик СВОЕЙ глубины: вложенные вычисления
-            // берут черновики глубже и его не затирают.
-            LocalPose& tmp = m_scratch[depth];
-            evalOrRest(b, tmp);
-            BlendPoses(out, tmp, w, out);
-            return;
-        }
-        default:
-            // Выход и число позы не дают.
-            SampleClipPose(*m_skeleton, nullptr, 0.0f, out);
-            return;
+    } else {
+        cached.Pose = m_restPose.Pose;
     }
+    cached.Evaluating = false;
+    cached.Ready = true;
+    return cached;
 }
 
 } // namespace sage::anim

@@ -129,14 +129,6 @@ void ScriptEngine::RegisterComponentTypes() {
         "Layer", &MeshRendererComponent::Layer,
         "MaterialPath", &MeshRendererComponent::MaterialPath
     );
-    m_lua.new_usertype<DecalComponent>("DecalComponent",
-        "AngleLimit", &DecalComponent::AngleLimitDeg,
-        "Offset", &DecalComponent::Offset,
-        // Dirty пишут, чтобы пересобрать наклейку после правки; Triangles
-        // читают, чтобы отличить «не видно» от «не на что было лечь».
-        "Dirty", &DecalComponent::Dirty,
-        "Triangles", sol::readonly(&DecalComponent::Triangles)
-    );
     // Path — первый скрипт объекта: так поле читали и писали, когда скрипт
     // был один; запись в пустой компонент добавляет скрипт.
     m_lua.new_usertype<ScriptComponent>("ScriptComponent",

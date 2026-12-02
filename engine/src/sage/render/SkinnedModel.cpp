@@ -407,7 +407,7 @@ void SkinnedModel::Draw(const glm::mat4& entityModel, const glm::mat4& view, con
     shader.SetMat4("uModel", model);
     shader.SetMat4("uView", view);
     shader.SetMat4("uProjection", proj);
-    shader.SetVec3("uViewPos", viewPos);
+    UploadLightingView(shader, view, proj, viewPos);
     shader.SetInt("uShadingMode", shadingMode);
 
     // Полное освещение сцены (ambient из скайбокса, солнце, точечные, прожекторы,

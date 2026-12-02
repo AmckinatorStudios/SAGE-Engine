@@ -37,6 +37,7 @@ uniform int uNumPointLights;
 uniform SpotLight uSpotLights[MAX_SPOT_LIGHTS];
 uniform int uNumSpotLights;
 uniform vec3 uViewPos;
+uniform vec3 uOrthoToViewer;   // параллельный луч ортографического вида
 // Карты теней СОЛНЦА: по одной на каскад. Массив сэмплеров тут не годится —
 // GLSL 330 требует индексировать его константой, а каскад выбирается на лету.
 // Поэтому три именованных сэмплера и развёрнутый выбор ниже (см. CalcSunShadow).
@@ -261,8 +262,7 @@ const float kSunBiasTexels = 0.5;
 // равно падает с множителем ndl около нуля; без предела дальние тапы ядра
 // уезжали бы глубиной в никуда.
 const float kSunMaxSlope = 4.0;
-// Носитель ядра (3x3 билинейных сравнения = сетка 4x4 центров) — два шага в
-// каждую сторону.
+// Носитель кубического ядра (4x4 центра) — до двух текселей в каждую сторону.
 const float kSunKernelTexels = 2.0;
 
 // Наклон глубины приёмника на ТЕКСЕЛЬ карты по u и v — из нормали, без
@@ -297,12 +297,21 @@ float SunDelta(sampler2D map, ivec2 k, float zr, float bias) {
     return zr - bias > d ? zr - d : 0.0;
 }
 
-// Веса четырёх узлов по оси для ядра «3x3 билинейных сравнения»: три
-// билинейные выборки со сдвигом в узел накрывают четыре центра, и их вклад
-// складывается в (1 − t, 1, 1, t) / 3. Результат гладок (кусочно-квадратичен,
-// без изломов) и непрерывен по положению фрагмента.
-vec4 SunKernelWeights(float t) {
-    return vec4(1.0 - t, 1.0, 1.0, t) / 3.0;
+// Размер пикселя в мире для выбора ядра. Считается в начале main(),
+// до discard и ветвлений. Шейдеры, подключающие только общий PBR-блок,
+// по умолчанию используют сглаживающее ядро.
+float gSunWorldPixel = 1e20;
+void InitSunShadowFootprint(vec3 worldPos) {
+    gSunWorldPixel = max(length(dFdx(worldPos)), length(dFdy(worldPos)));
+}
+
+// При увеличении карты кубический B-сплайн сохраняет контур. Ядро из
+// билинейных сравнений лучше сглаживает субпиксельные детали.
+vec4 SunKernelWeights(float t, float sharpness) {
+    float s = 1.0 - t;
+    vec4 cubic = vec4(s * s * s, 4.0 - 3.0 * t * t * (2.0 - t),
+                      4.0 - 3.0 * s * s * (2.0 - s), t * t * t) / 6.0;
+    return mix(vec4(s, 1.0, 1.0, t) / 3.0, cubic, sharpness);
 }
 // Заслоны копятся в blk с весами: x — вес узлов в тени, y — вес × разница
 // глубин. Веса — те же, что у фильтра (и билинейные у поиска), поэтому оценка
@@ -310,21 +319,14 @@ vec4 SunKernelWeights(float t) {
 // получают близкие числа, и ширина полутени не скачет от пикселя к пикселю
 // (прежний поиск по отдельным точкам давал ровно такие скачки — зерно).
 
-// ЯДРО: 3x3 билинейных сравнения, собранные в 4x4 центров текселей, —
-// шестнадцать чтений.
-//
-// Ядро выбрано по числам, а не на вкус (моделирование прямой кромки под углом
-// 17° к сетке карты): «пила» — колебание яркости вдоль кромки от ступеней
-// текселей — у одиночного билинейного сравнения 0.18 полной контрастности, у
-// кубического B-сплайна по тем же шестнадцати центрам 0.11, у этого ядра
-// 0.03; ширина кромки — 1.6, 1.9 и 2.9 текселя. Ступени гаснут втрое сильнее
-// ценой текселя размытия: при текселе ближнего каскада в сантиметр кромка
-// остаётся резкой.
-float SunKernel(sampler2D map, vec2 g, float z, vec2 slope, float bias, inout vec2 blk) {
+// 4x4 сравнения в центрах текселей. При небольших заслонах даже один
+// тексель лишнего размытия заметен при близком рассмотрении.
+float SunKernel(sampler2D map, vec2 g, float z, vec2 slope, float bias, float sharpness,
+                inout vec2 blk) {
     vec2 c = floor(g);
     vec2 t = g - c;
-    vec4 wx = SunKernelWeights(t.x);
-    vec4 wy = SunKernelWeights(t.y);
+    vec4 wx = SunKernelWeights(t.x, sharpness);
+    vec4 wy = SunKernelWeights(t.y, sharpness);
     ivec2 k0 = ivec2(c) - 1;
     float z0 = z + dot(slope, c - 1.0 - g); // приёмник в первом текселе ядра
     float s = 0.0;
@@ -382,12 +384,13 @@ float SunBilinear(sampler2D map, vec2 p, vec2 g, float z, vec2 slope, float bias
 // ответ совпадает с SunKernel: переход от узкого ядра к широкому непрерывен,
 // без ступеньки на кромке. Неподвижная сетка вместо повёрнутого диска: ступени
 // между узлами сглажены весами ядра, а не рассыпаны в зерно.
-float SunKernelWide(sampler2D map, vec2 g, float z, vec2 slope, float bias, float stride) {
+float SunKernelWide(sampler2D map, vec2 g, float z, vec2 slope, float bias, float stride,
+                    float sharpness) {
     vec2 gv = g / stride;
     vec2 c = floor(gv);
     vec2 t = gv - c;
-    vec4 wx = SunKernelWeights(t.x);
-    vec4 wy = SunKernelWeights(t.y);
+    vec4 wx = SunKernelWeights(t.x, sharpness);
+    vec4 wy = SunKernelWeights(t.y, sharpness);
     float s = 0.0;
     for (int j = 0; j < 4; ++j)
         for (int i = 0; i < 4; ++i)
@@ -413,8 +416,10 @@ float SunShadowMap(sampler2D map, vec3 pc, vec2 slope, vec4 info) {
     vec2 size = vec2(textureSize(map, 0));
     vec2 g = pc.xy * size - 0.5;
     float bias = info.y * kSunBiasTexels;
+    float texelPixels = info.x / max(gSunWorldPixel, 1e-6);
+    float sharpness = smoothstep(3.0, 7.0, texelPixels);
     vec2 blk = vec2(0.0);
-    float base = SunKernel(map, g, pc.z, slope, bias, blk);
+    float base = SunKernel(map, g, pc.z, slope, bias, sharpness, blk);
     if (info.w <= kSunKernelTexels) return base;
 
     vec2 near = blk;
@@ -431,7 +436,9 @@ float SunShadowMap(sampler2D map, vec3 pc, vec2 slope, vec4 info) {
     float extra = max(radius * radius - kOwnPenumbra * kOwnPenumbra, 0.0);
     float stride = sqrt(1.0 + extra / (kSunKernelTexels * kSunKernelTexels));
     if (stride < 1.02) return base;
-    return SunKernelWide(map, g, pc.z, slope, bias, stride);
+    // Разрежённые пробы широкой полутени сглаживает широкое ядро.
+    sharpness *= 1.0 - smoothstep(1.0, 1.25, stride);
+    return SunKernelWide(map, g, pc.z, slope, bias, stride, sharpness);
 }
 
 // Угол поворота диска выборки — свой у каждого пикселя (interleaved gradient
@@ -766,10 +773,6 @@ float CalcSunShadow(vec3 worldPos, vec3 normal, vec3 sunDir) {
     // не влияет. В любой замкнутой сцене от солнца отвёрнута примерно половина
     // видимых граней: столько же выборок делалось бы впустую каждый кадр.
     if (ndl <= 0.0) return 0.0;
-    // Полоса смешивания каскадов — доля карты. Узкая полоса дешевле (в ней
-    // считаются оба каскада), но шов в ней заметнее; десятой доли хватает,
-    // чтобы смена подробности читалась как плавная.
-    const float kBand = 0.10;
     // Все каскады одного разрешения (ShadowMap), поэтому тексель в uv один.
     float texelUV = 1.0 / float(textureSize(uShadowMap, 0).x);
 
@@ -782,7 +785,10 @@ float CalcSunShadow(vec3 worldPos, vec3 normal, vec3 sunDir) {
         if (!InsideCascade(pc, margin)) continue;
         float s = SunCascadeShadow(c, pc, normal, texelUV);
         if (c + 1 < uShadowCascades) {
-            float w = CascadeEdge(pc, margin, kBand);
+            // Полоса в текселях сохраняет чёткость близких теней: фиксированные
+            // 10% карты 2K подмешивали грубый каскад на протяжении 205 текселей.
+            float band = max(16.0 * texelUV, 2.0 * margin);
+            float w = CascadeEdge(pc, margin, band);
             if (w > 0.0) {
                 vec3 pn = CascadeCoords(c + 1, worldPos, normal, ndl);
                 if (InsideCascade(pn, CascadeMargin(c + 1, texelUV)))

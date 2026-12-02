@@ -130,6 +130,7 @@ uniform sampler2D uEmissiveMap;
 uniform bool uHasEmissive;
 )") + kPbrSharedGlsl + R"(
 void main() {
+    InitSunShadowFootprint(FragPos);
     vec2 uv = TexCoords + uUVOffset;
     if (uFlipV == 1) uv.y = 1.0 - uv.y;
     vec4 base = vec4(uAlbedoFactor, 1.0);

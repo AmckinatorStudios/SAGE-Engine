@@ -38,6 +38,11 @@ void SampleClipPose(const Skeleton& skeleton, const AnimationClip* clip, float t
 // Размеры a и b обязаны совпадать (одна поза одного скелета).
 void BlendPoses(const LocalPose& a, const LocalPose& b, float w, LocalPose& out);
 
+// Продвигает время и возвращает, продолжится ли проигрывание. cycles — число
+// пройденных границ зацикленного клипа со знаком.
+bool AdvanceClipTime(const AnimationClip& clip, float& time, double step, bool loop, double& cycles);
+glm::vec3 ClipTranslationDelta(const AnimationClip& clip, int joint, float from, float to, double cycles);
+
 
 // ---------------------------------------------------------------------------
 // Animator — проигрыватель скелетной анимации. Хранит ПОКАДРОВОЕ состояние
@@ -79,6 +84,8 @@ public:
     // Привязать скелет и набор клипов (указатели должны жить, пока жив Animator;
     // обычно это данные внутри SkinnedModel). Инициализирует палитру дефолтной позой.
     void SetRig(const Skeleton* skeleton, const std::vector<AnimationClip>* clips);
+    // Обновляет адрес того же набора клипов при перемещении компонента ECS.
+    void RebindClipStorage(const std::vector<AnimationClip>* clips) { m_clips = clips; }
 
     void Play(int clipIndex, bool loop = true);
     bool Play(const std::string& clipName, bool loop = true); // false, если клипа нет
@@ -93,6 +100,7 @@ public:
 
     void Stop() { m_playing = false; }
     void SetSpeed(float s) { m_speed = s; }
+    void SetLoop(bool loop) { m_loop = loop; }
 
     // Перематывает ТЕКУЩИЙ клип на абсолютное время (сек) и сразу пересчитывает
     // позу — без продвижения времени и без ожидания следующего Update. Нужен
@@ -128,7 +136,10 @@ public:
     //
     // Указатель не копируется и не владеется (как у SetPoseOverride). Поза не
     // того размера (скелет сменился) игнорируется. nullptr — снова свои клипы.
-    void SetExternalPose(const LocalPose* pose) { m_external = pose; }
+    void SetExternalPose(const LocalPose* pose, const glm::vec3& rootDelta = glm::vec3(0.0f)) {
+        m_external = pose;
+        m_externalRootDelta = rootDelta;
+    }
     // Слои поверх основной позы (см. AnimLayerPose). Не владеем: вектор
     // живёт у вызывающего и задаётся заново каждый кадр.
     void SetLayers(const std::vector<AnimLayerPose>* layers) { m_layers = layers; }
@@ -142,8 +153,9 @@ public:
     // камера и точка звука остаются на месте — потом он телепортируется назад
     // на стыке цикла. Извлечение снимает перемещение с ПОЗЫ и отдаёт его
     // наружу, чтобы игра подвинула саму сущность (и физику вместе с ней).
-    void SetRootMotion(bool enabled) { m_rootMotion = enabled; }
+    void SetRootMotion(bool enabled);
     bool RootMotion() const { return m_rootMotion; }
+    int RootMotionJoint() const { return m_rootJoint; }
 
     // Смещение корня за последний Update, В ЛОКАЛЬНЫХ координатах модели.
     // Забирается один раз: повторный вызов вернёт ноль, иначе одно и то же
@@ -162,6 +174,7 @@ public:
 
     const std::vector<glm::mat4>& BoneMatrices() const { return m_bones; }
     int BoneCount() const { return (int)m_bones.size(); }
+    const std::vector<glm::quat>& LocalRotations() const { return m_pose.R; }
 
     // Глобальные матрицы костей в пространстве модели — БЕЗ inverseBind, в
     // отличие от палитры. Именно они нужны, чтобы нарисовать скелет и поставить
@@ -212,10 +225,14 @@ private:
     // на персонажа за кадр.
     LocalPose m_pose;
     LocalPose m_fadePose;
+    LocalPose m_interruptedPose;
+    bool m_fadeFromSnapshot = false;
     std::vector<glm::mat4> m_local;
+    std::vector<int> m_parents;
+    std::vector<int> m_jointOrder;
+    int m_rootJoint = -1;
     bool m_rootMotion = false;
-    bool m_hasPrevRoot = false;
-    glm::vec3 m_prevRoot{0.0f};  // локальный перенос корня в прошлом кадре
+    glm::vec3 m_externalRootDelta{0.0f};
     glm::vec3 m_rootDelta{0.0f}; // накоплено с последнего ConsumeRootDelta
 
     std::vector<glm::mat4> m_bones;   // палитра (global * inverseBind)

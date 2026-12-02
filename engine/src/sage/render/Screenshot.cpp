@@ -1,8 +1,8 @@
 #include "Screenshot.h"
 #include "sage/rhi/GraphicsDevice.h"
-#include <fstream>
 #include <vector>
 #include <cstring>
+#include "sage/core/AtomicFile.h"
 #include "sage/core/Log.h"
 #include "sage/core/Paths.h"
 
@@ -18,6 +18,12 @@ bool SaveScreenshot(const std::string& path, int width, int height) {
     std::error_code ec;
     const std::filesystem::path file = sage::PathFromUtf8(path);
     if (file.has_parent_path()) std::filesystem::create_directories(file.parent_path(), ec);
+    if (ec) {
+        LOG_ERROR("Screenshot") << "create_directories (" << ec.category().name() << " " << ec.value()
+                                << ": " << ec.message() << "): " << sage::PathToUtf8(file.parent_path())
+                                << " -> " << path;
+        return false;
+    }
     // Чтение кадра — через графическое устройство (оно само дожидается
     // завершения всех команд GPU перед чтением).
     std::vector<unsigned char> pixels(static_cast<size_t>(width) * height * 3);
@@ -34,21 +40,16 @@ bool SaveScreenshot(const std::string& path, int width, int height) {
     // Запись через буфер в памяти и файл по пути UTF-8: stbi_write_png
     // открывает файл узкой строкой, и на Windows кириллица в пути (имя
     // пользователя в AppData) дала бы «не удалось сохранить».
-    std::vector<unsigned char> png;
-    stbi_write_png_to_func(
+    std::string png;
+    const int encoded = stbi_write_png_to_func(
         [](void* ctx, void* data, int size) {
-            auto* out = static_cast<std::vector<unsigned char>*>(ctx);
-            out->insert(out->end(), (unsigned char*)data, (unsigned char*)data + size);
+            static_cast<std::string*>(ctx)->append(static_cast<const char*>(data), size);
         },
         &png, width, height, 3, flipped.data(), width * 3);
-    bool ok = !png.empty();
-    if (ok) {
-        std::ofstream f(file, std::ios::binary);
-        f.write((const char*)png.data(), (std::streamsize)png.size());
-        ok = (bool)f;
-    }
+    std::string err = "stbi_write_png_to_func: " + path;
+    const bool ok = encoded && !png.empty() && sage::WriteFileAtomic(path, png, err);
     if (ok) LOG_INFO("Screenshot") << "Скриншот сохранён: " << path;
-    else LOG_ERROR("Screenshot") << "Не удалось сохранить скриншот: " << path;
+    else LOG_ERROR("Screenshot") << "Не удалось сохранить скриншот: " << err;
     return ok;
 }
 

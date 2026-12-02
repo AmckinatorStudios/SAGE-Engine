@@ -81,20 +81,23 @@ class ParticleEmitter {
 public:
     explicit ParticleEmitter(uint32_t seed = 0x5A6E1234u) : m_rng(seed) {}
 
+    // remaining — общий остаток системы. nullptr сохраняет независимую симуляцию.
     // Шаг эмиттера: рождение по времени, пути и залпам + жизнь всех частиц.
     // emitterWorld — мировая матрица объекта-эмиттера на этом шаге.
     void Step(const ParticleEffect& fx, const glm::mat4& emitterWorld, float dt,
-              const CollisionQuery* world = nullptr);
+              const CollisionQuery* world = nullptr, size_t* remaining = nullptr);
 
     // Немедленно родить count частиц (скрипт, дочерний эмиттер, «залп по
     // кнопке»). Работает и у остановленного эмиттера. tint умножает цвет,
     // addVelocity добавляется к скорости (дочерний эмиттер наследует их от
     // погибшей частицы: осколки летят туда же, куда летел снаряд).
     void Emit(const ParticleEffect& fx, const glm::mat4& emitterWorld, int count,
-              const glm::vec4& tint = glm::vec4(1.0f), const glm::vec3& addVelocity = glm::vec3(0.0f));
+              const glm::vec4& tint = glm::vec4(1.0f), const glm::vec3& addVelocity = glm::vec3(0.0f),
+              size_t* remaining = nullptr);
 
     // Родить частицу с заданными начальными данными (положение — в мире).
-    void EmitExplicit(const ParticleEffect& fx, const glm::mat4& emitterWorld, const ParticleInit& init);
+    void EmitExplicit(const ParticleEffect& fx, const glm::mat4& emitterWorld, const ParticleInit& init,
+                      size_t* remaining = nullptr);
 
     void Play();                    // с начала цикла
     void Stop(bool clear = false);  // перестать рождать; clear — убрать живые
@@ -123,8 +126,9 @@ public:
 private:
     float Rand() { return std::uniform_real_distribution<float>(0.0f, 1.0f)(m_rng); }
     void SpawnOne(const ParticleEffect& fx, const glm::mat4& world, float preAge,
-                  const glm::vec4& tint = glm::vec4(1.0f), const glm::vec3& addVelocity = glm::vec3(0.0f));
-    void Simulate(const ParticleEffect& fx, float dt, const CollisionQuery* world);
+                  const glm::vec4& tint = glm::vec4(1.0f), const glm::vec3& addVelocity = glm::vec3(0.0f),
+                  size_t* remaining = nullptr);
+    void Simulate(const ParticleEffect& fx, float dt, const CollisionQuery* world, size_t* remaining);
 
     std::vector<Particle> m_particles;
     std::vector<ParticleEvent> m_events;

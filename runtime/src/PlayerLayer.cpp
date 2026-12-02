@@ -28,7 +28,6 @@
 #include "sage/scene/Prefab.h"
 #include "sage/assets/AssetDatabase.h"
 #include "sage/core/Log.h"
-#include "sage/ecs/DecalSystem.h"
 #include "sage/ecs/LightSystem.h"
 #include "sage/ecs/RenderSystem.h"
 #include "sage/anim/AnimationSystem.h"

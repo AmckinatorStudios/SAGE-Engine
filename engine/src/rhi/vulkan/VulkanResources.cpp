@@ -80,7 +80,8 @@ VulkanTexture2D::VulkanTexture2D(VulkanDevice& device, const Texture2DDesc& desc
     // Цвет в sRGB — декод на выборке (см. Texture2DDesc::Srgb).
     if (desc.Srgb && format == VK_FORMAT_R8G8B8A8_UNORM) format = VK_FORMAT_R8G8B8A8_SRGB;
 
-    const uint32_t mips = desc.GenerateMipmaps ? MipCount(desc.Width, desc.Height) : 1;
+    const uint32_t mips = desc.GenerateMipmaps && SupportsMipBlit(device.Gpu(), format)
+        ? MipCount(desc.Width, desc.Height) : 1;
 
     VulkanImageDesc img;
     img.Width = desc.Width;
@@ -98,20 +99,18 @@ VulkanTexture2D::VulkanTexture2D(VulkanDevice& device, const Texture2DDesc& desc
         if (expand && desc.FloatPixels) {
             const std::vector<float> rgba =
                 ExpandToRgba(static_cast<const float*>(pixels), count, 1.0f);
-            m_image.Upload(device, rgba.data(), rgba.size() * sizeof(float));
+            if (!m_image.UploadSampled(device, rgba.data(), rgba.size() * sizeof(float))) return;
         } else if (expand) {
             const std::vector<unsigned char> rgba =
                 ExpandToRgba(static_cast<const unsigned char*>(pixels), count,
                              (unsigned char)255);
-            m_image.Upload(device, rgba.data(), rgba.size());
+            if (!m_image.UploadSampled(device, rgba.data(), rgba.size())) return;
         } else {
-            m_image.Upload(device, pixels, count * (size_t)bpp);
+            if (!m_image.UploadSampled(device, pixels, count * (size_t)bpp)) return;
         }
     }
 
-    if (mips > 1 && pixels) {
-        m_image.GenerateMips(device);
-    } else {
+    if (!pixels) {
         m_image.TransitionNow(device, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     }
 
@@ -150,12 +149,12 @@ VulkanTexture3D::VulkanTexture3D(VulkanDevice& device, const Texture3DDesc& desc
         const size_t count = (size_t)desc.Width * desc.Height * desc.Depth;
         if (expand) {
             const std::vector<float> rgba = ExpandToRgba(pixels, count, 1.0f);
-            m_image.Upload(device, rgba.data(), rgba.size() * sizeof(float));
+            if (!m_image.UploadSampled(device, rgba.data(), rgba.size() * sizeof(float))) return;
         } else {
-            m_image.Upload(device, pixels, count * (size_t)bpp);
+            if (!m_image.UploadSampled(device, pixels, count * (size_t)bpp)) return;
         }
     }
-    m_image.TransitionNow(device, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    if (!pixels) m_image.TransitionNow(device, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 
     // Трилинейно и с зажимом к краю: выборка между пробами интерполируется
     // аппаратно, за границей объёма берётся ближайшая проба, а не заворот с
@@ -209,8 +208,7 @@ VulkanTextureCube::VulkanTextureCube(VulkanDevice& device, const CubeFacePixels 
             std::memcpy(dst, faces[i].Pixels, facePixels * (size_t)bpp);
         }
     }
-    m_image.Upload(device, all.data(), all.size());
-    m_image.TransitionNow(device, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    if (!m_image.UploadSampled(device, all.data(), all.size())) return;
 
     VkSampler sampler =
         device.SamplerFor(SamplerKeyFor(Filter::Bilinear, Wrap::ClampEdge, false, false));

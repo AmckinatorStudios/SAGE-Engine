@@ -1,11 +1,11 @@
 #include "sage/render/Material.h"
+#include "sage/core/AtomicFile.h"
 #include "sage/core/FormatVersion.h"
 
 #include <algorithm>
 #include <glm/gtc/matrix_transform.hpp>
 #include "sage/assets/Pack.h"
 
-#include <fstream>
 #include <stdexcept>
 #include <nlohmann/json.hpp>
 
@@ -370,10 +370,9 @@ void Material::SaveToFile(const std::string& path) const {
     root["emissiveMap"] = EmissiveMap;
     root["emissiveStrength"] = EmissiveStrength;
 
-    std::ofstream file(path);
-    if (!file.is_open()) {
-        throw std::runtime_error("Не удалось открыть материал для записи: " + path);
+    std::string error;
+    if (!sage::WriteFileAtomic(path, root.dump(4) + "\n", error)) {
+        throw std::runtime_error("Не удалось сохранить материал: " + error);
     }
-    file << root.dump(4) << "\n";
     DiskFingerprint = Fingerprint();
 }

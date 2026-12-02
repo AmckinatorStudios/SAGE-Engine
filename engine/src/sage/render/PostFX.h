@@ -126,6 +126,9 @@ public:
                 Framebuffer* output, int outX, int outY, int outW, int outH,
                 sage::rhi::TextureHandle velocityTexture = {});
 
+    // Только преобразование HDR для экрана, без рабочих буферов и истории камеры.
+    void RenderDisplay(sage::rhi::TextureHandle sceneColor, Framebuffer& output);
+
     // Сбрасывает накопленную историю кадра (матрицу прошлой камеры). Нужен
     // после «телепорта» камеры — смены плана, перемотки таймлайна, загрузки
     // сцены: иначе первый кадр после скачка смазало бы через весь экран.

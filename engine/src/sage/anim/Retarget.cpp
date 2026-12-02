@@ -19,17 +19,19 @@ float SkeletonReach(const Skeleton& skeleton) {
 
     // Глобальные позиции бинд-позы: поднимаемся по цепочке родителей.
     std::vector<glm::mat4> globals((size_t)n, glm::mat4(1.0f));
+    int rootJoint = -1;
     for (int i = 0; i < n; ++i) {
         glm::mat4 g = skeleton.Joints[(size_t)i].LocalMatrix();
         int p = skeleton.Joints[(size_t)i].Parent;
-        while (p >= 0) {
+        if (p == -1 && rootJoint < 0) rootJoint = i;
+        for (int depth = 1; p >= 0 && p < n && depth < n; ++depth) {
             g = skeleton.Joints[(size_t)p].LocalMatrix() * g;
             p = skeleton.Joints[(size_t)p].Parent;
         }
         globals[(size_t)i] = g;
     }
 
-    const glm::vec3 root(globals[0][3]);
+    const glm::vec3 root(globals[rootJoint >= 0 ? rootJoint : 0][3]);
     float reach = 0.0f;
     for (int i = 0; i < n; ++i) {
         reach = std::max(reach, glm::length(glm::vec3(globals[(size_t)i][3]) - root));
@@ -154,9 +156,9 @@ AnimationClip Retarget(const AnimationClip& clip, const Skeleton& source, const 
         (sourceReach > 1e-4f && targetReach > 1e-4f) ? targetReach / sourceReach : 1.0f;
 
     for (const AnimChannel& ch : clip.Channels) {
-        if (ch.Joint < 0 || ch.Joint >= (int)map.SourceToTarget.size()) continue;
+        if (ch.Joint < 0 || ch.Joint >= source.Count() || ch.Joint >= (int)map.SourceToTarget.size()) continue;
         const int targetJoint = map.SourceToTarget[(size_t)ch.Joint];
-        if (targetJoint < 0) continue; // кости нет у цели — переносить некуда
+        if (targetJoint < 0 || targetJoint >= target.Count()) continue; // кости нет у цели — переносить некуда
 
         const Joint& srcJoint = source.Joints[(size_t)ch.Joint];
         const Joint& dstJoint = target.Joints[(size_t)targetJoint];
@@ -174,16 +176,24 @@ AnimationClip Retarget(const AnimationClip& clip, const Skeleton& source, const 
         result.Interp = ch.Interp;
         result.Times = ch.Times;
         result.Values.reserve(ch.Values.size());
+        auto copyTangents = [&](const auto& convert) {
+            if (ch.Interp != AnimInterp::CubicSpline) return;
+            result.InTangents.reserve(ch.InTangents.size());
+            result.OutTangents.reserve(ch.OutTangents.size());
+            for (const glm::vec4& tangent : ch.InTangents) result.InTangents.push_back(convert(tangent));
+            for (const glm::vec4& tangent : ch.OutTangents) result.OutTangents.push_back(convert(tangent));
+        };
 
         if (ch.Target == AnimPath::Rotation) {
             // Отклонение от бинд-позы источника, приложенное к бинд-позе цели.
-            const glm::quat srcBindInv = glm::inverse(srcJoint.Rotation);
-            for (const glm::vec4& v : ch.Values) {
-                const glm::quat srcRot(v.w, v.x, v.y, v.z);
-                const glm::quat delta = srcBindInv * srcRot;
-                const glm::quat dstRot = glm::normalize(dstJoint.Rotation * delta);
-                result.Values.emplace_back(dstRot.x, dstRot.y, dstRot.z, dstRot.w);
-            }
+            const glm::quat correction = dstJoint.Rotation * glm::inverse(srcJoint.Rotation);
+            auto rotate = [&](const glm::vec4& v) {
+                const glm::quat q = correction * glm::quat(v.w, v.x, v.y, v.z);
+                return glm::vec4(q.x, q.y, q.z, q.w);
+            };
+            for (const glm::vec4& v : ch.Values) result.Values.push_back(rotate(v));
+            // Касательные — производные, поэтому сохраняем их длину.
+            copyTangents(rotate);
         } else {
             // Корневое перемещение: смещение относительно бинд-позы источника,
             // масштабированное под цель и добавленное к её бинд-позе. Прямая
@@ -193,6 +203,9 @@ AnimationClip Retarget(const AnimationClip& clip, const Skeleton& source, const 
                 const glm::vec3 moved = dstJoint.Translation + offset * rootScale;
                 result.Values.emplace_back(moved, 0.0f);
             }
+            copyTangents([rootScale](const glm::vec4& v) {
+                return glm::vec4(glm::vec3(v) * rootScale, 0.0f);
+            });
         }
 
         out.Channels.push_back(std::move(result));

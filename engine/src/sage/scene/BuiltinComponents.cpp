@@ -21,22 +21,6 @@ void Builtin(const char* key, SaveFn save, ParseFn parse) {
     RegisterComponent(Make<T>(key, save, parse));
 }
 
-// Наклейка: сохраняются ПАРАМЕТРЫ проекции, а не её результат — геометрия
-// наклейки производна от сцены, и хранить её значило бы держать в файле копию
-// соседних мешей, устаревающую от любой их правки.
-void SaveDecal(json& j, const DecalComponent& dc) {
-    j["decal"]["angleLimit"] = dc.AngleLimitDeg;
-    j["decal"]["offset"] = dc.Offset;
-}
-
-DecalComponent ParseDecal(const json& d) {
-    DecalComponent dc;
-    dc.AngleLimitDeg = d.value("angleLimit", dc.AngleLimitDeg);
-    dc.Offset = d.value("offset", dc.Offset);
-    dc.Dirty = true;   // геометрию строит система после загрузки сцены
-    return dc;
-}
-
 // Съёмка в текстуру: только настройки, не картинка — её снимают заново.
 void SaveRenderTexture(json& j, const RenderTextureComponent& rt) {
     json& o = j["renderTexture"];
@@ -198,7 +182,6 @@ void RegisterBuiltinSceneComponents() {
     Builtin<RigidBodyComponent>("rigidBody", &SaveRigidBody, &ParseRigidBody);
     Builtin<ColliderComponent>("collider", &SaveCollider, &ParseCollider);
     Builtin<AnimationComponent>("animation", &SaveAnimation, &ParseAnimation);
-    Builtin<DecalComponent>("decal", &SaveDecal, &ParseDecal);
     Builtin<RenderTextureComponent>("renderTexture", &SaveRenderTexture, &ParseRenderTexture);
     Builtin<sage::ui::InterfaceComponent>("interface", &SaveInterface, &ParseInterface);
 

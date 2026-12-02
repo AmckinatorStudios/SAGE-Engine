@@ -22,8 +22,8 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdint>
 #include <functional>
+#include <cstdint>
 #include <optional>
 #include <stdexcept>
 #include <unordered_map>
@@ -250,6 +250,16 @@ ModelData ParseGltfSkinned(const std::string& path) {
             }
         }
     }
+    const int nodeCount = (int)g.nodes.size();
+    std::vector<int> parent((size_t)nodeCount, -1);
+    for (int ni = 0; ni < nodeCount; ++ni) {
+        for (int child : g.nodes[(size_t)ni].children) {
+            if (child < 0 || child >= nodeCount || parent[child] >= 0)
+                throw std::runtime_error("SkinnedModel: некорректный дочерний узел glTF: " + path);
+            parent[child] = ni;
+        }
+    }
+
     // ПРЕДКИ КОСТЕЙ — ТОЖЕ КОСТИ. Узел, не названный ни в одном скине, но
     // стоящий над костью, двигает её своим трансформом. Скелет же знал только
     // кости и один общий «трансформ над скелетом» (Skeleton::Root), взятый у
@@ -260,12 +270,8 @@ ModelData ParseGltfSkinned(const std::string& path) {
     // анимировать, если клип на него ссылается), а Root остаётся только у
     // настоящего корня сцены.
     {
-        std::vector<int> up(g.nodes.size(), -1);
-        for (int ni = 0; ni < (int)g.nodes.size(); ++ni)
-            for (int child : g.nodes[(size_t)ni].children)
-                if (child >= 0 && child < (int)g.nodes.size()) up[(size_t)child] = ni;
         for (size_t k = 0; k < jointNodes.size(); ++k) {   // список растёт по ходу — это и нужно
-            const int p = up[(size_t)jointNodes[k]];
+            const int p = parent[jointNodes[k]];
             if (p < 0 || nodeToJoint.count(p)) continue;
             nodeToJoint[p] = (int)jointNodes.size();
             jointNodes.push_back(p);
@@ -285,29 +291,29 @@ ModelData ParseGltfSkinned(const std::string& path) {
     // Нужна целиком, а не только по костям: жёсткая деталь может висеть на
     // кости через несколько промежуточных узлов со своими поворотами, и её
     // место в модели задаёт вся цепочка.
-    const int nodeCount = (int)g.nodes.size();
-    std::vector<int> parent((size_t)nodeCount, -1);
-    for (int ni = 0; ni < nodeCount; ++ni) {
-        for (int child : g.nodes[(size_t)ni].children) {
-            if (child >= 0 && child < nodeCount) parent[(size_t)child] = ni;
+    // Проверяем все цепочки родителей и считаем матрицы без рекурсии.
+    std::vector<glm::mat4> world((size_t)nodeCount, glm::mat4(1.0f));
+    std::vector<unsigned char> state((size_t)nodeCount, 0);
+    std::vector<int> pathToRoot;
+    for (int node = 0; node < nodeCount; ++node) {
+        int current = node;
+        while (current >= 0 && state[current] == 0) {
+            state[current] = 1;
+            pathToRoot.push_back(current);
+            current = parent[current];
+        }
+        if (current >= 0 && state[current] == 1)
+            throw std::runtime_error("SkinnedModel: цикл в иерархии узлов glTF: " + path);
+        glm::mat4 accumulated = current >= 0 ? world[current] : glm::mat4(1.0f);
+        while (!pathToRoot.empty()) {
+            const int child = pathToRoot.back();
+            pathToRoot.pop_back();
+            accumulated *= NodeLocal(g.nodes[child]);
+            world[child] = accumulated;
+            state[child] = 2;
         }
     }
-    // Мировая матрица узла — произведение локальных от корня. Считается лениво
-    // и запоминается: у модели бывают сотни узлов, и подниматься по цепочке для
-    // каждого значило бы квадратичную работу на ровном месте.
-    std::vector<glm::mat4> world((size_t)nodeCount, glm::mat4(1.0f));
-    std::vector<char> worldReady((size_t)nodeCount, 0);
-    std::function<glm::mat4(int)> worldOf = [&](int node) -> glm::mat4 {
-        if (node < 0 || node >= nodeCount) return glm::mat4(1.0f);
-        if (worldReady[(size_t)node]) return world[(size_t)node];
-        // Отметку ставим ДО рекурсии: битый файл с циклом в дереве узлов иначе
-        // ушёл бы в бесконечный спуск и повесил загрузку.
-        worldReady[(size_t)node] = 1;
-        world[(size_t)node] = NodeLocal(g.nodes[(size_t)node]);
-        const int p = parent[(size_t)node];
-        if (p >= 0) world[(size_t)node] = worldOf(p) * world[(size_t)node];
-        return world[(size_t)node];
-    };
+    const auto worldOf = [&](int node) { return node >= 0 ? world[node] : glm::mat4(1.0f); };
 
     // Скелет: TRS из узлов + родитель из иерархии узлов.
     sage::assets::SkeletonData& sk = data.Skeleton;
@@ -331,14 +337,9 @@ ModelData ParseGltfSkinned(const std::string& path) {
         }
         j.Parent = -1;
     }
-    // Родитель: у кого этот узел в children.
-    for (int ni = 0; ni < nodeCount; ++ni) {
-        for (int child : g.nodes[(size_t)ni].children) {
-            auto itC = nodeToJoint.find(child);
-            auto itP = nodeToJoint.find(ni);
-            if (itC != nodeToJoint.end() && itP != nodeToJoint.end())
-                sk.Joints[itC->second].Parent = itP->second;
-        }
+    for (int i = 0; i < jointCount; ++i) {
+        const int p = parent[jointNodes[i]];
+        if (p >= 0) sk.Joints[i].Parent = nodeToJoint.at(p);
     }
 
     // Трансформ НАД скелетом (см. Skeleton::Root): мировая матрица родителя
@@ -735,12 +736,12 @@ ModelData ParseGltfSkinned(const std::string& path) {
             const int comps = (out.Target == AnimPath::Rotation) ? 4 : 3;
             const int stride = cubic ? comps * 3 : comps;   // in, value, out
             std::vector<float> vals = ReadFloats(g, samp.output, comps);
-            // Ключей столько, на сколько хватает ОБОИХ массивов: у битого файла
-            // значений меньше, чем времён, и цикл по временам читал бы за концом.
-            size_t keyCount = std::min(times.size(), vals.size() / (size_t)stride);
-            if (keyCount == 0) continue;
-            times.resize(keyCount);
-            out.Times = times;
+            const size_t keyCount = times.size();
+            if (keyCount == 0 || vals.size() % stride != 0 || vals.size() / stride != keyCount ||
+                std::any_of(times.begin(), times.end(), [](float t) { return !std::isfinite(t) || t < 0.0f; }) ||
+                std::adjacent_find(times.begin(), times.end(), std::greater_equal<float>()) != times.end() ||
+                std::any_of(vals.begin(), vals.end(), [](float v) { return !std::isfinite(v); })) continue;
+            out.Times = std::move(times);
             out.Values.resize(keyCount, glm::vec4(0.0f));
             if (cubic) {
                 out.InTangents.resize(keyCount, glm::vec4(0.0f));
@@ -757,7 +758,7 @@ ModelData ParseGltfSkinned(const std::string& path) {
                         out.Values[k][c] = vals[base + c];
                     }
                 }
-                clip.Duration = std::max(clip.Duration, times[k]);
+                clip.Duration = std::max(clip.Duration, out.Times[k]);
             }
             clip.Channels.push_back(std::move(out));
         }

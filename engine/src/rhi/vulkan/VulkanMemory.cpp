@@ -162,7 +162,7 @@ bool VulkanBuffer::Create(VulkanDevice& device, VkDeviceSize bytes, VkBufferUsag
 bool VulkanBuffer::Upload(VulkanDevice& device, const void* data, VkDeviceSize bytes,
                           VkDeviceSize offset) {
     if (!Valid() || data == nullptr || bytes == 0) return false;
-    if (offset + bytes > m_size) {
+    if (offset > m_size || bytes > m_size - offset) {
         LOG_ERROR("Vulkan") << "запись за границу буфера: " << (offset + bytes) << " > " << m_size;
         return false;
     }
@@ -172,8 +172,7 @@ bool VulkanBuffer::Upload(VulkanDevice& device, const void* data, VkDeviceSize b
         // Память может быть некогерентной — тогда запись процессора не видна
         // GPU, пока её не сбросили. vmaFlushAllocation сам проверяет, нужно ли
         // это: на когерентной памяти вызов бесплатен.
-        vmaFlushAllocation(m_allocator, m_allocation, offset, bytes);
-        return true;
+        return vk::Check(vmaFlushAllocation(m_allocator, m_allocation, offset, bytes), "vmaFlushAllocation");
     }
 
     // Память устройства процессору не видна — данные едут через промежуточный
@@ -185,12 +184,19 @@ bool VulkanBuffer::Upload(VulkanDevice& device, const void* data, VkDeviceSize b
     }
     if (!staging.Upload(device, data, bytes)) return false;
 
-    device.SubmitImmediate([&](VkCommandBuffer cmd) {
+    return device.SubmitImmediate([&](VkCommandBuffer cmd) {
         VkBufferCopy region{};
         region.dstOffset = offset;
         region.size = bytes;
         vkCmdCopyBuffer(cmd, staging.Handle(), m_buffer, 1, &region);
     });
+}
+
+bool VulkanBuffer::Read(void* out, VkDeviceSize bytes, VkDeviceSize offset) {
+    if (!out || !m_mapped || offset > m_size || bytes > m_size - offset) return false;
+    if (!vk::Check(vmaInvalidateAllocation(m_allocator, m_allocation, offset, bytes),
+                   "vmaInvalidateAllocation")) return false;
+    std::memcpy(out, static_cast<const char*>(m_mapped) + offset, (size_t)bytes);
     return true;
 }
 

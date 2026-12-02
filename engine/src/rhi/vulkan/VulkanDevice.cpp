@@ -9,6 +9,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <functional>
+#include <chrono>
+#include <exception>
 
 namespace sage::rhi {
 
@@ -250,7 +252,6 @@ bool VulkanDevice::PickGpu() {
     m_queueFamily = FindGraphicsFamily(m_gpu);
     vkGetPhysicalDeviceMemoryProperties(m_gpu, &m_memProps);
     m_maxAnisotropy = bestProps.limits.maxSamplerAnisotropy;
-    m_maxTexture2DSize = static_cast<int>(bestProps.limits.maxImageDimension2D);
 
     char buf[256];
     std::snprintf(buf, sizeof(buf), "Vulkan %u.%u.%u — %s (%s)",
@@ -398,28 +399,56 @@ uint32_t VulkanDevice::FindMemoryType(uint32_t typeBits, VkMemoryPropertyFlags p
     return UINT32_MAX;
 }
 
-void VulkanDevice::SubmitImmediate(const std::function<void(VkCommandBuffer)>& record) {
-    if (!Ready()) return;
+bool VulkanDevice::SubmitImmediate(const std::function<void(VkCommandBuffer)>& record) {
+    if (!Ready()) return false;
+    using Clock = std::chrono::steady_clock;
+    const auto start = m_profileImmediate ? Clock::now() : Clock::time_point{};
 
     VkCommandBufferAllocateInfo alloc{VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
     alloc.commandPool = m_pool;
     alloc.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
     alloc.commandBufferCount = 1;
     VkCommandBuffer cmd = VK_NULL_HANDLE;
-    if (!vk::Check(vkAllocateCommandBuffers(m_device, &alloc, &cmd), "vkAllocateCommandBuffers")) return;
+    if (!vk::Check(vkAllocateCommandBuffers(m_device, &alloc, &cmd), "vkAllocateCommandBuffers")) return false;
+    struct CommandLease {
+        VkDevice Device;
+        VkCommandPool Pool;
+        VkCommandBuffer Cmd;
+        ~CommandLease() { vkFreeCommandBuffers(Device, Pool, 1, &Cmd); }
+    } lease{m_device, m_pool, cmd};
 
     VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
     begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-    vkBeginCommandBuffer(cmd, &begin);
+    if (!vk::Check(vkBeginCommandBuffer(cmd, &begin), "vkBeginCommandBuffer")) return false;
     record(cmd);
-    vkEndCommandBuffer(cmd);
+    if (!vk::Check(vkEndCommandBuffer(cmd), "vkEndCommandBuffer")) return false;
+    const auto recorded = m_profileImmediate ? Clock::now() : Clock::time_point{};
 
     VkSubmitInfo submit{VK_STRUCTURE_TYPE_SUBMIT_INFO};
     submit.commandBufferCount = 1;
     submit.pCommandBuffers = &cmd;
-    vkQueueSubmit(m_queue, 1, &submit, VK_NULL_HANDLE);
-    vkQueueWaitIdle(m_queue);
-    vkFreeCommandBuffers(m_device, m_pool, 1, &cmd);
+    if (!vk::Check(vkQueueSubmit(m_queue, 1, &submit, VK_NULL_HANDLE), "vkQueueSubmit")) return false;
+    const auto submitted = m_profileImmediate ? Clock::now() : Clock::time_point{};
+    const VkResult waited = vkQueueWaitIdle(m_queue);
+    const bool completed = vk::Check(waited, "vkQueueWaitIdle");
+    if (!completed && waited != VK_ERROR_DEVICE_LOST) {
+        // An allocation failure while waiting is not evidence of completion.
+        // Drain at device scope before stack-owned staging/command buffers die.
+        const VkResult drained = vkDeviceWaitIdle(m_device);
+        if (drained != VK_SUCCESS && drained != VK_ERROR_DEVICE_LOST) {
+            // Continuing would free resources possibly still referenced by GPU.
+            std::terminate();
+        }
+    }
+    if (m_profileImmediate) {
+        const auto done = Clock::now();
+        auto ms = [](auto d) { return std::chrono::duration<double, std::milli>(d).count(); };
+        ++m_immediateProfile.Submissions;
+        m_immediateProfile.RecordMs += ms(recorded - start);
+        m_immediateProfile.SubmitMs += ms(submitted - recorded);
+        m_immediateProfile.WaitMs += ms(done - submitted);
+    }
+    return completed;
 }
 
 // --- Сэмплеры и реестр текстур ------------------------------------------------
@@ -810,6 +839,16 @@ std::unique_ptr<TextureCube> VulkanDevice::CreateTextureCube(const CubeFacePixel
 std::unique_ptr<RenderTarget> VulkanDevice::CreateRenderTarget(const RenderTargetDesc& desc) {
     if (!Ready()) return nullptr;
     return std::make_unique<VulkanRenderTarget>(*this, desc);
+}
+
+GraphicsDevice::Caps VulkanDevice::Capabilities() const {
+    Caps caps;
+    if (m_gpu != VK_NULL_HANDLE) {
+        VkPhysicalDeviceProperties properties{};
+        vkGetPhysicalDeviceProperties(m_gpu, &properties);
+        caps.MaxTexture2DSize = static_cast<int>(properties.limits.maxImageDimension2D);
+    }
+    return caps;
 }
 
 } // namespace sage::rhi

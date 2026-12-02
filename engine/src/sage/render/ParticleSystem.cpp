@@ -432,7 +432,7 @@ struct ParticleSystem::Impl {
         return &EffectCache.emplace(path, std::move(fx)).first->second;
     }
 
-    void ProcessEvents(ParticleSystemInstance& inst) {
+    void ProcessEvents(ParticleSystemInstance& inst, size_t& remaining) {
         std::vector<ParticleEvent>& events = inst.Sim.Events();
         if (events.empty() || inst.Fx.SubEmitters.empty()) return;
         // Глубже трёх уровней дочерние эффекты не порождаются: эффект, по
@@ -459,21 +459,16 @@ struct ParticleSystem::Impl {
                 ParticleSystemInstance& sub = *inst.Subs[i];
                 const glm::vec4 tint = s.InheritColor ? ev.Color : glm::vec4(1.0f);
                 sub.Sim.Emit(sub.Fx, glm::translate(glm::mat4(1.0f), ev.Position), std::max(s.Count, 0), tint,
-                             ev.Velocity * s.InheritVelocity);
+                             ev.Velocity * s.InheritVelocity, &remaining);
             }
         }
     }
 
-    void StepTree(ParticleSystemInstance& inst, float dt) {
-        inst.Sim.Step(inst.Fx, inst.World, dt, Collision ? &Collision : nullptr);
-        ProcessEvents(inst);
-        for (auto& s : inst.Subs) {
-            if (!s) continue;
-            s->Sim.Step(s->Fx, s->World, dt, Collision ? &Collision : nullptr);
-            ProcessEvents(*s);
-            for (auto& g : s->Subs)
-                if (g) StepTree(*g, dt);
-        }
+    void StepTree(ParticleSystemInstance& inst, float dt, size_t& remaining) {
+        inst.Sim.Step(inst.Fx, inst.World, dt, Collision ? &Collision : nullptr, &remaining);
+        ProcessEvents(inst, remaining);
+        for (auto& sub : inst.Subs)
+            if (sub) StepTree(*sub, dt, remaining);
     }
 
     template <typename Fn>
@@ -521,7 +516,10 @@ void ParticleSystem::SyncEmitter(uint64_t key, const ParticleEffect& fx, const g
     if (!playing && inst.Sim.Playing()) inst.Sim.Stop();
 }
 
-void ParticleSystem::EmitNow(uint64_t key, int count) { m->PendingEmit[key] += std::max(count, 0); }
+void ParticleSystem::EmitNow(uint64_t key, int count) {
+    int& pending = m->PendingEmit[key];
+    pending += std::min(std::max(count, 0), static_cast<int>(kMaxParticles) - pending);
+}
 
 void ParticleSystem::Restart(uint64_t key) {
     auto it = m->Entities.find(key);
@@ -543,11 +541,12 @@ const ParticleEmitter* ParticleSystem::FindEmitter(uint64_t key) const {
 }
 
 void ParticleSystem::Burst(const ParticleEffect& fx, glm::vec3 position, int count) {
-    if (AliveCount() >= kMaxParticles) return;
+    size_t remaining = kMaxParticles - std::min(AliveCount(), kMaxParticles);
+    if (remaining == 0 || count <= 0) return;
     auto inst = m->Make(fx);
     inst->World = glm::translate(glm::mat4(1.0f), position);
     inst->Sim.Stop();   // сам не рождает — только этот залп
-    inst->Sim.Emit(inst->Fx, inst->World, std::min(count, (int)kMaxParticles));
+    inst->Sim.Emit(inst->Fx, inst->World, count, glm::vec4(1.0f), glm::vec3(0.0f), &remaining);
     m->OneShots.push_back(std::move(inst));
 }
 
@@ -579,10 +578,10 @@ int ParticleSystem::Spawn(const std::string& id, const sage::fx::ParticleInit* p
     auto it = m->Streams.find(id);
     if (it == m->Streams.end() || !particles) return 0;
     ParticleSystemInstance& inst = *it->second;
-    size_t alive = AliveCount();
+    size_t remaining = kMaxParticles - std::min(AliveCount(), kMaxParticles);
     const size_t before = inst.Sim.Particles().size();
-    for (size_t i = 0; i < count && alive < kMaxParticles; ++i, ++alive)
-        inst.Sim.EmitExplicit(inst.Fx, inst.World, particles[i]);
+    for (size_t i = 0; i < count && remaining > 0; ++i)
+        inst.Sim.EmitExplicit(inst.Fx, inst.World, particles[i], &remaining);
     return (int)(inst.Sim.Particles().size() - before);
 }
 
@@ -592,6 +591,7 @@ size_t ParticleSystem::StreamAlive(const std::string& id) const {
 }
 
 void ParticleSystem::Update(float dt) {
+    size_t remaining = kMaxParticles - std::min(AliveCount(), kMaxParticles);
     for (auto it = m->Entities.begin(); it != m->Entities.end();) {
         ParticleSystemInstance& inst = *it->second;
         if (!inst.Synced && !inst.Orphan) {
@@ -601,17 +601,17 @@ void ParticleSystem::Update(float dt) {
         }
         auto pending = m->PendingEmit.find(it->first);
         if (pending != m->PendingEmit.end()) {
-            inst.Sim.Emit(inst.Fx, inst.World, pending->second);
+            inst.Sim.Emit(inst.Fx, inst.World, pending->second, glm::vec4(1.0f), glm::vec3(0.0f), &remaining);
             m->PendingEmit.erase(pending);
         }
-        m->StepTree(inst, dt);
+        m->StepTree(inst, dt, remaining);
         inst.Synced = false;
         if (inst.Orphan && !inst.AliveTree()) it = m->Entities.erase(it);
         else ++it;
     }
     m->PendingEmit.clear();
-    for (auto& [id, inst] : m->Streams) m->StepTree(*inst, dt);
-    for (auto& inst : m->OneShots) m->StepTree(*inst, dt);
+    for (auto& [id, inst] : m->Streams) m->StepTree(*inst, dt, remaining);
+    for (auto& inst : m->OneShots) m->StepTree(*inst, dt, remaining);
     m->OneShots.erase(std::remove_if(m->OneShots.begin(), m->OneShots.end(),
                                      [](const std::unique_ptr<ParticleSystemInstance>& i) { return !i->AliveTree(); }),
                       m->OneShots.end());

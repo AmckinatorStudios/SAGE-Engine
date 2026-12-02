@@ -81,7 +81,8 @@ struct ComponentType {
 using ComponentTypePtr = std::shared_ptr<const ComponentType>;
 
 // ПОТОКОБЕЗОПАСНОСТЬ. Реестр под mutex'ом, но пользовательские Has/Save/Load/
-// Copy/VisitRefs/Remove вызываются ВНЕ блокировки: обход идёт по снимку
+// Copy/VisitRefs/Remove и деструкторы снятых callback-захватов выполняются
+// ВНЕ блокировки: обход идёт по снимку
 // списка, снятому под блокировкой. Пользовательский код может сам звать
 // реестр без взаимоблокировки. Встроенные типы движка регистрируются ровно
 // один раз при первом обращении к реестру, из любого потока.
@@ -95,6 +96,13 @@ using ComponentTypePtr = std::shared_ptr<const ComponentType>;
 //
 // Снятие типа не трогает уже созданные компоненты в сценах: пока тип снят,
 // сохранение их не пишет. Снимать тип, пока его сцены живы, — ошибка игры.
+// Unregister НЕ является барьером выгрузки DLL/so: ComponentTypePtr удерживает
+// описание и callback-код, но НЕ handle библиотеки. До unload владелец обязан
+// остановить вызовы, разрушить сцены/registry вместе с type-erased EnTT pools,
+// снять регистрацию и отпустить ВСЕ описания/снимки/копии ComponentType.
+// Очистки сущностей (registry.clear) недостаточно: pools ещё содержат vtable.
+// Регистрация компонентов из DLL требует согласованной с хостом сборки и
+// host-owned реестра; статическая копия sage_engine внутри DLL не подходит.
 bool RegisterComponent(ComponentType type);
 bool UnregisterComponent(const std::string& key);
 std::vector<ComponentTypePtr> ComponentTypes();

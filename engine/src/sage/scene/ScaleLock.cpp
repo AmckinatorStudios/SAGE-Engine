@@ -10,7 +10,7 @@ ScaleLock ScaleLockOf(const entt::registry& reg, entt::entity e) {
     // Есть форма — размер настоящий (см. заголовок).
     if (const MeshRendererComponent* mr = reg.try_get<MeshRendererComponent>(e))
         if (mr->Ref.type != MeshRef::Type::None) return ScaleLock::None;
-    if (reg.any_of<ColliderComponent, DecalComponent, ParticleEmitterComponent, sage::ui::Element>(e))
+    if (reg.any_of<ColliderComponent, ParticleEmitterComponent, sage::ui::Element>(e))
         return ScaleLock::None;
 
     if (reg.all_of<FolderComponent>(e)) return ScaleLock::Folder;

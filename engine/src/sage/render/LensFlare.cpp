@@ -113,13 +113,19 @@ float aperture(vec2 p, float r) {
     // Край мягкий и с подсветкой по контуру: у настоящего призрака середина
     // темнее ободка, потому что это изображение ОТВЕРСТИЯ, а не диска света.
     float body = 1.0 - smoothstep(0.62, 1.0, d);
-    float rim = exp(-pow((d - 0.86) / 0.16, 2.0)) * 0.85;
+    float rimDist = (d - 0.86) / 0.16;
+    float rim = exp(-rimDist * rimDist) * 0.85;
     return body * 0.55 + rim;
 }
 
-// Простой разброс по номеру призрака: размеры и оттенки не должны идти
-// ровной лесенкой, иначе цепочка читается как узор, а не как отражения.
-float hash(float n) { return fract(sin(n * 43758.5453) * 12345.6789); }
+// Разброс строится целыми числами: приближение sin на больших аргументах
+// меняет размер и оттенок отражений от драйвера к драйверу.
+float ghostHash(uint seed) {
+    seed = (seed ^ (seed >> 16u)) * 0x7feb352du;
+    seed = (seed ^ (seed >> 15u)) * 0x846ca68bu;
+    seed ^= seed >> 16u;
+    return float(seed >> 8u) * (1.0 / 16777216.0);
+}
 
 void main() {
     float visible = texture(uVisible, vec2(0.5)).r;
@@ -181,9 +187,10 @@ void main() {
     for (int i = 1; i <= 12; ++i) {
         if (i > uGhosts) break;
         float fi = float(i);
+        uint seed = uint(i) * 3u;
         vec2 pos = sun + axis * (uGhostSpacing * fi);
-        float size = uGhostSize * (0.45 + 1.25 * hash(fi * 3.1));
-        float amp = (0.55 + 0.45 * hash(fi * 7.7)) / (1.0 + fi * 0.35);
+        float size = uGhostSize * (0.45 + 1.25 * ghostHash(seed));
+        float amp = (0.55 + 0.45 * ghostHash(seed + 1u)) / (1.0 + fi * 0.35);
 
         vec2 p = uv - pos;
         vec3 g;
@@ -193,7 +200,7 @@ void main() {
         }
         // Оттенок призрака: тёплые ближе к солнцу, холодные дальше — так
         // ложится дисперсия в реальном объективе.
-        vec3 tint = mix(vec3(1.0, 0.82, 0.55), vec3(0.55, 0.78, 1.0), hash(fi * 11.3));
+        vec3 tint = mix(vec3(1.0, 0.82, 0.55), vec3(0.55, 0.78, 1.0), ghostHash(seed + 2u));
         color += uSunColor * tint * g * amp;
     }
 

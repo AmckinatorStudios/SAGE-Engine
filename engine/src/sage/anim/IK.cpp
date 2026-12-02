@@ -42,23 +42,24 @@ glm::quat GlobalRotation(const glm::mat4& m) {
     return glm::normalize(glm::quat_cast(glm::mat3(c0 / sx, c1 / sy, c2 / sz)));
 }
 
-// Глобальный поворот РОДИТЕЛЯ кости (единичный у корня) — нужен, чтобы
+// Глобальный поворот родителя (у корня — преобразование над скелетом), чтобы
 // перевести посчитанный глобальный поворот обратно в локальный.
 glm::quat ParentGlobalRotation(const Skeleton& skeleton, const std::vector<glm::mat4>& globals,
                                int joint) {
     const int parent = skeleton.Joints[(size_t)joint].Parent;
-    if (parent < 0 || parent >= (int)globals.size()) return glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
+    if (parent < 0 || parent >= (int)globals.size()) return GlobalRotation(skeleton.Root);
     return GlobalRotation(globals[(size_t)parent]);
 }
 
 } // namespace
 
 std::vector<int> ChainFromEnd(const Skeleton& skeleton, int end, int length) {
-    if (end < 0 || end >= skeleton.Count() || length < 2) return {};
+    if (end < 0 || end >= skeleton.Count() || length < 2 || length > skeleton.Count()) return {};
     std::vector<int> chain;
     int current = end;
     for (int i = 0; i < length; ++i) {
-        if (current < 0) return {}; // упёрлись в корень раньше, чем набрали длину
+        if (current < 0 || current >= skeleton.Count() ||
+            std::find(chain.begin(), chain.end(), current) != chain.end()) return {};
         chain.push_back(current);
         current = skeleton.Joints[(size_t)current].Parent;
     }

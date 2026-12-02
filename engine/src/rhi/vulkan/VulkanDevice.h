@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
@@ -69,12 +70,8 @@ public:
 
     void Init(ProcLoader loader) override;
     const char* BackendName() const override { return "Vulkan"; }
+    Caps Capabilities() const override;
     std::string ApiVersion() const override { return m_apiVersion; }
-    Caps Capabilities() const override {
-        Caps caps;
-        caps.MaxTexture2DSize = m_maxTexture2DSize;
-        return caps;
-    }
 
     // --- Состояние конвейера: складывается, а не применяется ---------------
     void SetViewport(int x, int y, int width, int height) override;
@@ -125,7 +122,17 @@ public:
 
     // Разовая отправка команд с ожиданием (загрузка текстур, смена раскладок).
     // Медленно по определению — только для инициализации ресурсов, не для кадра.
-    void SubmitImmediate(const std::function<void(VkCommandBuffer)>& record);
+    bool SubmitImmediate(const std::function<void(VkCommandBuffer)>& record);
+
+    // Opt-in CPU timings; render-thread only. Reset between benchmark samples.
+    struct ImmediateProfile {
+        uint64_t Submissions = 0;
+        double RecordMs = 0;
+        double SubmitMs = 0;
+        double WaitMs = 0;
+    };
+    void ProfileImmediate(bool enabled) { m_profileImmediate = enabled; m_immediateProfile = {}; }
+    const ImmediateProfile& ImmediateTimings() const { return m_immediateProfile; }
 
     // --- Запись команд кадра -----------------------------------------------
     //
@@ -143,6 +150,8 @@ public:
     void FlushCommands();          // закрыть проход, отправить, дождаться
 
 private:
+    bool m_profileImmediate = false;
+    ImmediateProfile m_immediateProfile;
     void EnsureCommandBuffer();
     void EnsureRenderPass(bool wantClear);
     void EndRenderPass();
@@ -232,7 +241,6 @@ private:
 
     VkInstance m_instance = VK_NULL_HANDLE;
     VkPhysicalDevice m_gpu = VK_NULL_HANDLE;
-    int m_maxTexture2DSize = 0;
     VkDevice m_device = VK_NULL_HANDLE;
     VkQueue m_queue = VK_NULL_HANDLE;
     uint32_t m_queueFamily = 0;

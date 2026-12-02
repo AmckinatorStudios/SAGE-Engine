@@ -18,4 +18,7 @@ namespace sage {
 
 bool WriteFileAtomic(const std::string& utf8Path, const std::string& bytes, std::string& err);
 
+// Copy a small generated file with the same publication guarantees as a write.
+bool CopyFileAtomic(const std::string& utf8Source, const std::string& utf8Target, std::string& err);
+
 } // namespace sage

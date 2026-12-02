@@ -1,10 +1,11 @@
 #include "sage/anim/ClipFile.h"
 #include "sage/core/FormatVersion.h"
+#include "sage/core/AtomicFile.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
-#include <fstream>
 #include <stdexcept>
 #include <unordered_map>
 
@@ -37,6 +38,33 @@ AnimPath PathFromName(const std::string& s) {
     return AnimPath::Translation;
 }
 
+json WriteVectors(const std::vector<glm::vec4>& values, AnimPath target) {
+    json result = json::array();
+    for (const glm::vec4& v : values) {
+        if (target == AnimPath::Rotation) result.push_back(json::array({v.x, v.y, v.z, v.w}));
+        else result.push_back(json::array({v.x, v.y, v.z}));
+    }
+    return result;
+}
+
+std::vector<glm::vec4> ReadVectors(const json& field, AnimPath target) {
+    if (!field.is_array()) throw std::runtime_error("ожидался массив значений ключей");
+    const size_t components = target == AnimPath::Rotation ? 4 : 3;
+    std::vector<glm::vec4> result;
+    result.reserve(field.size());
+    for (const json& value : field) {
+        if (!value.is_array() || value.size() < components)
+            throw std::runtime_error("некорректное значение ключа");
+        glm::vec4 v(0.0f);
+        for (size_t i = 0; i < components; ++i) {
+            v[i] = value[i].get<float>();
+            if (!std::isfinite(v[i])) throw std::runtime_error("неконечное значение ключа");
+        }
+        result.push_back(v);
+    }
+    return result;
+}
+
 } // namespace
 
 void SaveClip(const ClipAsset& clip, const std::string& path) {
@@ -53,31 +81,21 @@ void SaveClip(const ClipAsset& clip, const std::string& path) {
         json c;
         c["joint"] = ch.Joint;
         c["path"] = PathName(ch.Target);
-        // Ступенчатая интерполяция пишется только когда она есть: у подавляющего
-        // большинства каналов она линейная, и строка "interp":"linear" в каждом
-        // из сотни каналов — это шум в файле, который человек открывает глазами.
-        if (ch.Interp == AnimInterp::Step) c["interp"] = "step";
-
         c["times"] = ch.Times;
-        json values = json::array();
-        for (const glm::vec4& v : ch.Values) {
-            // Поворот — кватернион (4 числа), перенос и масштаб — вектор (3).
-            // Писать четвёртое число там, где его нет, значит предлагать
-            // читателю файла гадать, что оно означает.
-            if (ch.Target == AnimPath::Rotation)
-                values.push_back(json::array({v.x, v.y, v.z, v.w}));
-            else
-                values.push_back(json::array({v.x, v.y, v.z}));
+        c["values"] = WriteVectors(ch.Values, ch.Target);
+        if (ch.Interp == AnimInterp::Step) c["interp"] = "step";
+        if (ch.Interp == AnimInterp::CubicSpline) {
+            c["interp"] = "cubic";
+            c["inTangents"] = WriteVectors(ch.InTangents, ch.Target);
+            c["outTangents"] = WriteVectors(ch.OutTangents, ch.Target);
         }
-        c["values"] = std::move(values);
         channels.push_back(std::move(c));
     }
     root["channels"] = std::move(channels);
 
-    std::ofstream out(path);
-    if (!out) throw std::runtime_error("не удалось открыть для записи: " + path);
-    out << root.dump(1, '\t');
-    if (!out) throw std::runtime_error("не удалось записать: " + path);
+    std::string error;
+    if (!WriteFileAtomic(path, root.dump(1, '\t'), error))
+        throw std::runtime_error("не удалось записать: " + path + ": " + error);
 }
 
 ClipAsset LoadClip(const std::string& path) {
@@ -102,6 +120,8 @@ ClipAsset LoadClip(const std::string& path) {
     ClipAsset clip;
     clip.Name = root.value("name", std::string());
     clip.Duration = root.value("duration", 0.0f);
+    if (!std::isfinite(clip.Duration) || clip.Duration < 0.0f)
+        throw std::runtime_error("некорректная длительность клипа");
     clip.Editable = root.value("editable", false);
     if (!root.contains("channels") || !root["channels"].is_array()) return clip;
 
@@ -110,27 +130,24 @@ ClipAsset LoadClip(const std::string& path) {
         ClipAsset::Channel ch;
         ch.Joint = c.value("joint", std::string());
         ch.Target = PathFromName(c.value("path", std::string("translation")));
-        ch.Interp = c.value("interp", std::string("linear")) == "step" ? AnimInterp::Step
-                                                                       : AnimInterp::Linear;
-        if (c.contains("times") && c["times"].is_array())
-            for (const json& t : c["times"]) ch.Times.push_back(t.get<float>());
-        if (c.contains("values") && c["values"].is_array()) {
-            for (const json& v : c["values"]) {
-                if (!v.is_array() || v.size() < 3) continue;
-                glm::vec4 out(0.0f);
-                out.x = v[0].get<float>();
-                out.y = v[1].get<float>();
-                out.z = v[2].get<float>();
-                out.w = v.size() > 3 ? v[3].get<float>() : 0.0f;
-                ch.Values.push_back(out);
-            }
+        const std::string interp = c.value("interp", std::string("linear"));
+        if (interp == "step") ch.Interp = AnimInterp::Step;
+        if (interp == "cubic") ch.Interp = AnimInterp::CubicSpline;
+        if (!c.contains("times") || !c["times"].is_array() || !c.contains("values") || ch.Joint.empty())
+            continue;
+        ch.Times = c["times"].get<std::vector<float>>();
+        ch.Values = ReadVectors(c["values"], ch.Target);
+        if (ch.Times.size() != ch.Values.size() || !std::is_sorted(ch.Times.begin(), ch.Times.end()) ||
+            std::any_of(ch.Times.begin(), ch.Times.end(), [](float t) { return !std::isfinite(t) || t < 0.0f; }))
+            throw std::runtime_error("некорректные метки времени канала: " + ch.Joint);
+        if (ch.Times.empty()) continue;
+        if (ch.Interp == AnimInterp::CubicSpline) {
+            ch.InTangents = ReadVectors(c.at("inTangents"), ch.Target);
+            ch.OutTangents = ReadVectors(c.at("outTangents"), ch.Target);
+            if (ch.InTangents.size() != ch.Times.size() || ch.OutTangents.size() != ch.Times.size())
+                throw std::runtime_error("некорректные касательные канала: " + ch.Joint);
         }
-        // Канал, у которого ключей и значений разное число, — битый: сэмплировать
-        // его нечем. Обрезаем по короткому, вместо того чтобы читать за границу.
-        const size_t n = std::min(ch.Times.size(), ch.Values.size());
-        ch.Times.resize(n);
-        ch.Values.resize(n);
-        if (n == 0 || ch.Joint.empty()) continue;
+        clip.Duration = std::max(clip.Duration, ch.Times.back());
         clip.Channels.push_back(std::move(ch));
     }
     return clip;
@@ -151,6 +168,8 @@ ClipAsset ToAsset(const AnimationClip& clip, const Skeleton& skeleton) {
         c.Interp = ch.Interp;
         c.Times = ch.Times;
         c.Values = ch.Values;
+        c.InTangents = ch.InTangents;
+        c.OutTangents = ch.OutTangents;
         out.Channels.push_back(std::move(c));
     }
     return out;
@@ -177,6 +196,8 @@ AnimationClip Bind(const ClipAsset& asset, const Skeleton& skeleton, int* outMis
         ch.Interp = c.Interp;
         ch.Times = c.Times;
         ch.Values = c.Values;
+        ch.InTangents = c.InTangents;
+        ch.OutTangents = c.OutTangents;
         clip.Channels.push_back(std::move(ch));
     }
     if (outMissing) *outMissing = missing;

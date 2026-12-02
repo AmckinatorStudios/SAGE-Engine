@@ -1,4 +1,6 @@
 #include "sage/core/Config.h"
+#include "sage/core/AtomicFile.h"
+#include "sage/core/Paths.h"
 #include "sage/core/EngineContext.h"
 
 #include <cctype>
@@ -233,96 +235,98 @@ void EngineConfig::Sanitize() {
 }
 
 bool EngineConfig::LoadFile(const std::string& path) {
-    std::ifstream f(path);
+    std::ifstream f(PathFromUtf8(path));
     if (!f) return false;
-    json j;
+    EngineConfig loaded = *this;
     try {
+        json j;
         f >> j;
-    } catch (const std::exception& e) {
+
+        auto win = j.value("window", json::object());
+        loaded.Width     = win.value("width", loaded.Width);
+        loaded.Height    = win.value("height", loaded.Height);
+        loaded.Title     = win.value("title", loaded.Title);
+        loaded.Mode      = ModeFromStr(win.value("mode", std::string(ModeToStr(loaded.Mode))));
+        loaded.Monitor   = win.value("monitor", loaded.Monitor);
+        loaded.RefreshRate = win.value("refreshRate", loaded.RefreshRate);
+        loaded.Resizable = win.value("resizable", loaded.Resizable);
+        loaded.VSync     = win.value("vsync", loaded.VSync);
+        loaded.FrameCap  = win.value("frameCap", loaded.FrameCap);
+        loaded.Msaa      = win.value("msaa", loaded.Msaa);
+        // Ключ «cursorLock» прежних версий (способ захвата) больше не читается:
+        // захват один — системный (см. Window::SetCursorCaptured). Старый файл
+        // остаётся валидным, ключ просто пропускается.
+        loaded.BackgroundFrameCap = std::max(0, win.value("backgroundFrameCap", loaded.BackgroundFrameCap));
+
+        auto disp = j.value("display", json::object());
+        loaded.Aspect      = AspectFromStr(disp.value("aspect", std::string(AspectToStr(loaded.Aspect))));
+        loaded.RenderScale = disp.value("renderScale", loaded.RenderScale);
+
+        auto gfx = j.value("graphics", json::object());
+        loaded.Backend          = gfx.value("backend", loaded.Backend);
+        loaded.QualityProfile   = gfx.value("profile", loaded.QualityProfile);
+        loaded.Shadows          = gfx.value("shadows", loaded.Shadows);
+        loaded.ShadowResolution = gfx.value("shadowResolution", loaded.ShadowResolution);
+        loaded.ShadowCascades = std::clamp(gfx.value("shadowCascades", loaded.ShadowCascades), 1, 3);
+        loaded.LocalShadows = gfx.value("localShadows", loaded.LocalShadows);
+        loaded.LocalShadowResolution = gfx.value("localShadowResolution", loaded.LocalShadowResolution);
+        loaded.OcclusionCulling = gfx.value("occlusionCulling", loaded.OcclusionCulling);
+        loaded.Reflections      = gfx.value("reflections", loaded.Reflections);
+        loaded.PlanarReflections= gfx.value("planarReflections", loaded.PlanarReflections);
+        loaded.ScreenSpaceGI    = gfx.value("screenSpaceGI", loaded.ScreenSpaceGI);
+        loaded.ShadowDistance = gfx.value("shadowDistance", loaded.ShadowDistance);
+        loaded.Fog              = gfx.value("fog", loaded.Fog);
+        loaded.Skybox           = gfx.value("skybox", loaded.Skybox);
+
+        auto ui = j.value("ui", json::object());
+        loaded.UiFont = ui.value("font", loaded.UiFont);
+        loaded.UiFontPixelHeight = ui.value("fontPixelHeight", loaded.UiFontPixelHeight);
+        // Фильтрация шрифта словом. Старые game.json писали галку «fontPixelArt» —
+        // она и есть Nearest.
+        if (ui.contains("fontFiltering") && ui["fontFiltering"].is_string())
+            sage::TextureFilteringFromKey(ui["fontFiltering"].get<std::string>(), loaded.UiFontFiltering);
+        else if (ui.value("fontPixelArt", false))
+            loaded.UiFontFiltering = sage::TextureFiltering::Nearest;
+
+        // РАЗДЕЛ postProcess ОСТАЛСЯ ТОЛЬКО ПОД ОБЪЁМ И БЛИК. Экспозиция, свечение,
+        // цвет, тон-маппинг, виньетка, зерно, SSAO, глубина резкости, смаз, FXAA
+        // уехали в компонент камеры (sage/render/PostProcessComponent.h) — старые
+        // ключи в файле просто не читаются, и это правильнее, чем читать их в
+        // никуда: настройка, которая ничего не делает, хуже отсутствующей.
+        auto pp = j.value("postProcess", json::object());
+        loaded.Volumetrics        = pp.value("volumetrics", loaded.Volumetrics);
+        loaded.VolumetricShafts   = pp.value("volumetricShafts", loaded.VolumetricShafts);
+        loaded.VolumetricClouds   = pp.value("volumetricClouds", loaded.VolumetricClouds);
+        loaded.VolumetricDensity  = pp.value("volumetricDensity", loaded.VolumetricDensity);
+        loaded.VolumetricIntensity= pp.value("volumetricIntensity", loaded.VolumetricIntensity);
+        loaded.VolumetricSteps    = pp.value("volumetricSteps", loaded.VolumetricSteps);
+        loaded.DebugView          = pp.value("debugView", loaded.DebugView);
+        loaded.VolumetricMaxDistance = pp.value("volumetricMaxDistance", loaded.VolumetricMaxDistance);
+        loaded.VolumetricHeightFalloff = pp.value("volumetricHeightFalloff", loaded.VolumetricHeightFalloff);
+        loaded.VolumetricSkyScatter = pp.value("volumetricSkyScatter", loaded.VolumetricSkyScatter);
+        loaded.CloudSteps         = pp.value("cloudSteps", loaded.CloudSteps);
+        loaded.CloudCoverage      = pp.value("cloudCoverage", loaded.CloudCoverage);
+        loaded.CloudBottom        = pp.value("cloudBottom", loaded.CloudBottom);
+        loaded.CloudTop           = pp.value("cloudTop", loaded.CloudTop);
+        loaded.VolumetricScale    = pp.value("volumetricScale", loaded.VolumetricScale);
+        loaded.VolumetricAnisotropy = pp.value("volumetricAnisotropy", loaded.VolumetricAnisotropy);
+        loaded.VolumetricTemporal = pp.value("volumetricTemporal", loaded.VolumetricTemporal);
+        loaded.VolumetricTemporalBlend = pp.value("volumetricTemporalBlend", loaded.VolumetricTemporalBlend);
+        loaded.CloudDensity       = pp.value("cloudDensity", loaded.CloudDensity);
+
+        auto sys = j.value("system", json::object());
+        loaded.WorkerThreads       = sys.value("workerThreads", loaded.WorkerThreads);
+        loaded.MultithreadedRender = sys.value("multithreadedRender", loaded.MultithreadedRender);
+
+        auto build = j.value("build", json::object());
+        loaded.BuildProjectFile = build.value("projectFile", loaded.BuildProjectFile);
+
+        loaded.Sanitize();
+    } catch (const json::exception& e) {
         LOG_WARN("Config") << "Не удалось разобрать " << path << ": " << e.what();
         return false;
     }
-
-    auto win = j.value("window", json::object());
-    Width     = win.value("width", Width);
-    Height    = win.value("height", Height);
-    Title     = win.value("title", Title);
-    Mode      = ModeFromStr(win.value("mode", std::string(ModeToStr(Mode))));
-    Monitor   = win.value("monitor", Monitor);
-    RefreshRate = win.value("refreshRate", RefreshRate);
-    Resizable = win.value("resizable", Resizable);
-    VSync     = win.value("vsync", VSync);
-    FrameCap  = win.value("frameCap", FrameCap);
-    Msaa      = win.value("msaa", Msaa);
-    // Ключ «cursorLock» прежних версий (способ захвата) больше не читается:
-    // захват один — системный (см. Window::SetCursorCaptured). Старый файл
-    // остаётся валидным, ключ просто пропускается.
-    BackgroundFrameCap = std::max(0, win.value("backgroundFrameCap", BackgroundFrameCap));
-
-    auto disp = j.value("display", json::object());
-    Aspect      = AspectFromStr(disp.value("aspect", std::string(AspectToStr(Aspect))));
-    RenderScale = disp.value("renderScale", RenderScale);
-
-    auto gfx = j.value("graphics", json::object());
-    Backend          = gfx.value("backend", Backend);
-    QualityProfile   = gfx.value("profile", QualityProfile);
-    Shadows          = gfx.value("shadows", Shadows);
-    ShadowResolution = gfx.value("shadowResolution", ShadowResolution);
-    ShadowCascades = std::clamp(gfx.value("shadowCascades", ShadowCascades), 1, 3);
-    LocalShadows = gfx.value("localShadows", LocalShadows);
-    LocalShadowResolution = gfx.value("localShadowResolution", LocalShadowResolution);
-    OcclusionCulling = gfx.value("occlusionCulling", OcclusionCulling);
-    Reflections      = gfx.value("reflections", Reflections);
-    PlanarReflections= gfx.value("planarReflections", PlanarReflections);
-    ScreenSpaceGI    = gfx.value("screenSpaceGI", ScreenSpaceGI);
-    ShadowDistance = gfx.value("shadowDistance", ShadowDistance);
-    Fog              = gfx.value("fog", Fog);
-    Skybox           = gfx.value("skybox", Skybox);
-
-    auto ui = j.value("ui", json::object());
-    UiFont = ui.value("font", UiFont);
-    UiFontPixelHeight = ui.value("fontPixelHeight", UiFontPixelHeight);
-    // Фильтрация шрифта словом. Старые game.json писали галку «fontPixelArt» —
-    // она и есть Nearest.
-    if (ui.contains("fontFiltering") && ui["fontFiltering"].is_string())
-        sage::TextureFilteringFromKey(ui["fontFiltering"].get<std::string>(), UiFontFiltering);
-    else if (ui.value("fontPixelArt", false))
-        UiFontFiltering = sage::TextureFiltering::Nearest;
-
-    // РАЗДЕЛ postProcess ОСТАЛСЯ ТОЛЬКО ПОД ОБЪЁМ И БЛИК. Экспозиция, свечение,
-    // цвет, тон-маппинг, виньетка, зерно, SSAO, глубина резкости, смаз, FXAA
-    // уехали в компонент камеры (sage/render/PostProcessComponent.h) — старые
-    // ключи в файле просто не читаются, и это правильнее, чем читать их в
-    // никуда: настройка, которая ничего не делает, хуже отсутствующей.
-    auto pp = j.value("postProcess", json::object());
-    Volumetrics        = pp.value("volumetrics", Volumetrics);
-    VolumetricShafts   = pp.value("volumetricShafts", VolumetricShafts);
-    VolumetricClouds   = pp.value("volumetricClouds", VolumetricClouds);
-    VolumetricDensity  = pp.value("volumetricDensity", VolumetricDensity);
-    VolumetricIntensity= pp.value("volumetricIntensity", VolumetricIntensity);
-    VolumetricSteps    = pp.value("volumetricSteps", VolumetricSteps);
-    DebugView          = pp.value("debugView", DebugView);
-    VolumetricMaxDistance = pp.value("volumetricMaxDistance", VolumetricMaxDistance);
-    VolumetricHeightFalloff = pp.value("volumetricHeightFalloff", VolumetricHeightFalloff);
-    VolumetricSkyScatter = pp.value("volumetricSkyScatter", VolumetricSkyScatter);
-    CloudSteps         = pp.value("cloudSteps", CloudSteps);
-    CloudCoverage      = pp.value("cloudCoverage", CloudCoverage);
-    CloudBottom        = pp.value("cloudBottom", CloudBottom);
-    CloudTop           = pp.value("cloudTop", CloudTop);
-    VolumetricScale    = pp.value("volumetricScale", VolumetricScale);
-    VolumetricAnisotropy = pp.value("volumetricAnisotropy", VolumetricAnisotropy);
-    VolumetricTemporal = pp.value("volumetricTemporal", VolumetricTemporal);
-    VolumetricTemporalBlend = pp.value("volumetricTemporalBlend", VolumetricTemporalBlend);
-    CloudDensity       = pp.value("cloudDensity", CloudDensity);
-
-    auto sys = j.value("system", json::object());
-    WorkerThreads       = sys.value("workerThreads", WorkerThreads);
-    MultithreadedRender = sys.value("multithreadedRender", MultithreadedRender);
-
-    auto build = j.value("build", json::object());
-    BuildProjectFile = build.value("projectFile", BuildProjectFile);
-
-    Sanitize();
+    *this = std::move(loaded);
     LOG_INFO("Config") << "Загружены настройки: " << path;
     return true;
 }
@@ -380,12 +384,11 @@ std::string EngineConfig::ToJsonString() const {
 }
 
 bool EngineConfig::SaveFile(const std::string& path) const {
-    std::ofstream f(path);
-    if (!f) {
-        LOG_ERROR("Config") << "Не удалось записать настройки: " << path;
+    std::string error;
+    if (!WriteFileAtomic(path, ToJsonString() + "\n", error)) {
+        LOG_ERROR("Config") << "Не удалось записать настройки: " << error;
         return false;
     }
-    f << ToJsonString() << "\n";
     LOG_INFO("Config") << "Сохранены настройки: " << path;
     return true;
 }

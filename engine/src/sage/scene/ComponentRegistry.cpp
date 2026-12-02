@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <mutex>
 #include <stdexcept>
+#include <utility>
 
 #include "sage/core/Log.h"
 #include "sage/render/ObjectEffects.h"
@@ -104,7 +105,10 @@ bool RegisterComponent(ComponentType type) {
     EnsureBuiltins();
     auto entry = std::make_shared<const ComponentType>(std::move(type));
     Registry& r = Reg();
-    std::lock_guard<std::mutex> lock(r.Lock);
+    // Retain the old snapshot until AFTER unlocking: destroying a callback's
+    // captures can execute extension code and reenter the registry.
+    Snapshot retired;
+    std::unique_lock<std::mutex> lock(r.Lock);
     auto next = std::make_shared<TypeList>(*r.Types);
     auto it = std::find_if(next->begin(), next->end(),
                            [&](const ComponentTypePtr& t) {
@@ -114,14 +118,18 @@ bool RegisterComponent(ComponentType type) {
                            });
     if (it != next->end()) *it = std::move(entry);
     else next->push_back(std::move(entry));
-    r.Types = std::move(next);
+    retired = std::exchange(r.Types, std::move(next));
+    lock.unlock();
     return true;
 }
 
 bool UnregisterComponent(const std::string& key) {
     EnsureBuiltins();
     Registry& r = Reg();
-    std::lock_guard<std::mutex> lock(r.Lock);
+    // Retain the old snapshot until AFTER unlocking: destroying a callback's
+    // captures can execute extension code and reenter the registry.
+    Snapshot retired;
+    std::unique_lock<std::mutex> lock(r.Lock);
     auto next = std::make_shared<TypeList>(*r.Types);
     // Сначала тип игры (components), потом встроенный верхнего уровня.
     auto it = std::find_if(next->begin(), next->end(),
@@ -130,7 +138,8 @@ bool UnregisterComponent(const std::string& key) {
         it = std::find_if(next->begin(), next->end(), [&](const ComponentTypePtr& t) { return t->Key == key; });
     if (it == next->end()) return false;
     next->erase(it);
-    r.Types = std::move(next);
+    retired = std::exchange(r.Types, std::move(next));
+    lock.unlock();
     return true;
 }
 

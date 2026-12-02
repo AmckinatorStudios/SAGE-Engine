@@ -1,6 +1,7 @@
 #pragma once
 #include <string>
 #include <vector>
+namespace sage::rhi { class GraphicsDevice; }
 
 // ---------------------------------------------------------------------------
 // Профилировщик кадра: сколько времени занял каждый проход на CPU и на GPU.
@@ -46,6 +47,9 @@ struct Entry {
 // Профилирование выключено по умолчанию: метки времени GPU не бесплатны, и
 // платить за них в игре у игрока незачем.
 void SetEnabled(bool enabled);
+// Owner-thread session teardown, outside an active profiling scope, while the
+// device used for this session is still alive. Clears CPU history as well.
+void Shutdown(sage::rhi::GraphicsDevice& device);
 bool Enabled();
 
 // Сколько памяти процесс занимает СЕЙЧАС, в байтах (resident set). 0 — система

@@ -28,6 +28,9 @@ void BleedTransparentColor(std::vector<unsigned char>& rgba, int w, int h, int p
     // растекался бы в сторону обхода дальше, чем в остальные.
     std::vector<size_t> grown;
     std::vector<unsigned char> grownColor;
+    // Fixed upper bound on scratch storage; avoid geometric vector growth.
+    grown.reserve(count);
+    grownColor.reserve(count * 3);
     for (int pass = 0; pass < passes; ++pass) {
         grown.clear();
         grownColor.clear();

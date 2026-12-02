@@ -50,6 +50,8 @@ struct ClipAsset {
         AnimInterp Interp = AnimInterp::Linear;
         std::vector<float> Times;
         std::vector<glm::vec4> Values;
+        std::vector<glm::vec4> InTangents;
+        std::vector<glm::vec4> OutTangents;
     };
     std::vector<Channel> Channels;
     // СВОЙ клип: создан в редакторе (или «сделан своим» копией) и правится.

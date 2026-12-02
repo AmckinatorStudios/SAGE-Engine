@@ -52,10 +52,46 @@ void Animator::SetRig(const Skeleton* skeleton, const std::vector<AnimationClip>
     m_playing = false;
     m_fadeFromClip = -1;
     m_fadeDuration = 0.0f;
+    m_fadeFromSnapshot = false;
+    m_overrides = nullptr;
+    m_external = nullptr;
+    m_layers = nullptr;
+    m_externalRootDelta = glm::vec3(0.0f);
+    m_rootDelta = glm::vec3(0.0f);
 
     int n = skeleton ? skeleton->Count() : 0;
     m_bones.assign(n, glm::mat4(1.0f));
     m_globals.assign(n, glm::mat4(1.0f));
+    m_parents.assign(n, -1);
+    m_jointOrder.clear();
+    m_jointOrder.reserve(n);
+    m_rootJoint = -1;
+    std::vector<unsigned char> state(n, 0);
+    std::vector<int> path;
+    for (int i = 0; i < n; ++i) {
+        int joint = i;
+        while (joint >= 0 && joint < n && state[joint] == 0) {
+            state[joint] = 1;
+            path.push_back(joint);
+            joint = skeleton->Joints[joint].Parent;
+        }
+        while (!path.empty()) {
+            const int child = path.back();
+            path.pop_back();
+            const int parent = skeleton->Joints[child].Parent;
+            // Родитель должен быть уже обработан. Битая ссылка или цикл
+            // обрываются на первой кости цепочки.
+            if (parent >= 0 && parent < n && state[parent] == 2)
+                m_parents[child] = parent;
+            state[child] = 2;
+            m_jointOrder.push_back(child);
+        }
+        if (m_rootJoint < 0 && skeleton->Joints[i].Parent == -1) m_rootJoint = i;
+    }
+    if (m_rootJoint < 0 && n > 0) m_rootJoint = m_jointOrder.front();
+
+    if (!skeleton) m_pose.Resize(0);
+
     // Начальная поза — дефолтная (bind): палитра из TRS дефолтов.
     ComputePoseBlended(1.0f);
 }
@@ -63,13 +99,18 @@ void Animator::SetRig(const Skeleton* skeleton, const std::vector<AnimationClip>
 void Animator::Play(int clipIndex, bool loop) {
     m_fadeFromClip = -1; // мгновенное переключение отменяет активный кросс-фейд
     m_fadeDuration = 0.0f;
+    m_fadeFromSnapshot = false;
+    m_externalRootDelta = glm::vec3(0.0f);
+    m_rootDelta = glm::vec3(0.0f);
     if (!m_clips || clipIndex < 0 || clipIndex >= (int)m_clips->size()) {
         m_playing = false;
         m_clip = -1;
+        m_time = 0.0f;
         return;
     }
     m_clip = clipIndex;
-    m_time = 0.0f;
+    const float duration = (*m_clips)[clipIndex].Duration;
+    m_time = !loop && m_speed < 0.0f && std::isfinite(duration) ? std::max(duration, 0.0f) : 0.0f;
     m_loop = loop;
     m_playing = true;
 }
@@ -85,8 +126,21 @@ bool Animator::Play(const std::string& clipName, bool loop) {
 void Animator::CrossFade(int clipIndex, float fadeDuration, bool loop) {
     if (!m_clips || clipIndex < 0 || clipIndex >= (int)m_clips->size()) return;
     // Нечего смешивать (ничего не играет) или нулевой переход — обычный Play.
-    if (m_clip < 0 || fadeDuration <= 0.0f) { Play(clipIndex, loop); return; }
-    if (clipIndex == m_clip && m_fadeFromClip < 0) return; // уже он и без перехода
+    if (m_clip < 0 || !std::isfinite(fadeDuration) || fadeDuration <= 0.0f) { Play(clipIndex, loop); return; }
+    if (clipIndex == m_clip && m_playing) {
+        m_loop = loop;
+        return;
+    }
+
+    if (Fading() && m_skeleton) {
+        SamplePose(m_clip, m_time, m_interruptedPose);
+        if (!m_fadeFromSnapshot) SamplePose(m_fadeFromClip, m_fadeFromTime, m_fadePose);
+        BlendPoses(m_fadePose, m_interruptedPose, FadeWeight(), m_interruptedPose);
+        std::swap(m_fadePose, m_interruptedPose);
+        m_fadeFromSnapshot = true;
+    } else {
+        m_fadeFromSnapshot = false;
+    }
 
     m_fadeFromClip = m_clip;    // текущий становится затухающим
     m_fadeFromTime = m_time;
@@ -95,7 +149,8 @@ void Animator::CrossFade(int clipIndex, float fadeDuration, bool loop) {
     m_fadeDuration = fadeDuration;
 
     m_clip = clipIndex;         // новый — проявляющийся
-    m_time = 0.0f;
+    const float duration = (*m_clips)[clipIndex].Duration;
+    m_time = !loop && m_speed < 0.0f && std::isfinite(duration) ? std::max(duration, 0.0f) : 0.0f;
     m_loop = loop;
     m_playing = true;
 }
@@ -120,24 +175,31 @@ const std::string& Animator::ClipName(int i) const {
     return (*m_clips)[i].Name;
 }
 
-namespace {
 // Продвигает время клипа с учётом лупа/окончания. Возвращает false, если
 // НЕзацикленный клип доиграл (вызывающий останавливает).
-bool AdvanceClipTime(const AnimationClip& clip, float& time, float dt, bool loop) {
-    time += dt;
-    if (clip.Duration <= 0.0f) return true;
+bool AdvanceClipTime(const AnimationClip& clip, float& time, double step, bool loop, double& cycles) {
+    cycles = 0.0;
+    const double duration = clip.Duration;
+    if (!(duration > 0.0) || !std::isfinite(duration)) {
+        time = 0.0f;
+        return loop;
+    }
+    const double next = time + (std::isfinite(step) ? step : 0.0);
     if (loop) {
-        time = std::fmod(time, clip.Duration);
-        if (time < 0.0f) time += clip.Duration;
+        double phase = std::fmod(next, duration);
+        cycles = std::floor(next / duration);
+        if (phase < 0.0) phase += duration;
+        time = static_cast<float>(phase);
         return true;
     }
-    if (time >= clip.Duration) { time = clip.Duration; return false; }
-    return true;
+    time = static_cast<float>(std::clamp(next, 0.0, duration));
+    return step < 0.0 ? next > 0.0 : next < duration;
 }
-} // namespace
 
 void Animator::Seek(float time) {
-    if (!m_skeleton) return;
+    if (!m_skeleton || !std::isfinite(time)) return;
+    m_externalRootDelta = glm::vec3(0.0f);
+    m_rootDelta = glm::vec3(0.0f);
     // Кросс-фейд — это состояние ПЕРЕХОДА, накопленное во времени; при явной
     // перемотке его нечем восстановить, поэтому переход схлопывается в целевой
     // клип (он и так был бы результатом через долю секунды).
@@ -147,7 +209,7 @@ void Animator::Seek(float time) {
 
     if (m_clips && m_clip >= 0 && m_clip < (int)m_clips->size()) {
         float duration = (*m_clips)[m_clip].Duration;
-        if (duration > 0.0f) {
+        if (duration > 0.0f && std::isfinite(duration)) {
             if (m_loop) {
                 time = std::fmod(time, duration);
                 if (time < 0.0f) time += duration;
@@ -162,23 +224,71 @@ void Animator::Seek(float time) {
     ComputePoseBlended(1.0f);
 }
 
+void Animator::SetRootMotion(bool enabled) {
+    if (m_rootMotion == enabled) return;
+    m_rootMotion = enabled;
+    m_externalRootDelta = glm::vec3(0.0f);
+    m_rootDelta = glm::vec3(0.0f);
+}
+
+glm::vec3 ClipTranslationDelta(const AnimationClip& clip, int joint, float from, float to, double cycles) {
+    if (from == to && cycles == 0.0) return glm::vec3(0.0f);
+    for (const AnimChannel& channel : clip.Channels) {
+        if (channel.Joint != joint || channel.Target != AnimPath::Translation) continue;
+        glm::vec3 start, end;
+        glm::quat unused;
+        if (!channel.Sample(from, start, unused) || !channel.Sample(to, end, unused)) break;
+        glm::dvec3 delta = glm::dvec3(end) - glm::dvec3(start);
+        if (cycles != 0.0 && channel.Sample(0.0f, start, unused) &&
+            channel.Sample(clip.Duration, end, unused))
+            delta += cycles * (glm::dvec3(end) - glm::dvec3(start));
+        return glm::vec3(delta);
+    }
+    return glm::vec3(0.0f);
+}
+
 void Animator::Update(float dt) {
     if (!m_skeleton) return;
-    float step = dt * m_speed;
-
-    if (m_playing && m_clip >= 0 && m_clips) {
-        if (!AdvanceClipTime((*m_clips)[m_clip], m_time, step, m_loop)) m_playing = false;
-    }
-    // Затухающий клип кросс-фейда тоже тикает (иначе «замер» кадр смешивался бы).
-    if (m_fadeFromClip >= 0 && m_clips) {
-        AdvanceClipTime((*m_clips)[m_fadeFromClip], m_fadeFromTime, step, m_fadeFromLoop);
-        m_fadeElapsed += (step < 0.0f ? -step : step); // прогресс перехода не зависит от знака скорости
-        if (m_fadeDuration <= 0.0f || m_fadeElapsed >= m_fadeDuration) {
-            m_fadeFromClip = -1; // переход завершён — остаётся только новый клип
-            m_fadeDuration = 0.0f;
+    const double step = std::isfinite(dt) && std::isfinite(m_speed) ? double(dt) * m_speed : 0.0;
+    const size_t joints = m_skeleton->Joints.size();
+    const bool external = m_external && m_external->T.size() == joints &&
+                          m_external->R.size() == joints && m_external->S.size() == joints;
+    const bool extractClipMotion = m_rootMotion && !external && m_rootJoint >= 0;
+    const float previousWeight = FadeWeight();
+    glm::vec3 motion(0.0f), outgoingMotion(0.0f);
+    if (!external && step != 0.0 && m_clips) {
+        if (m_playing && m_clip >= 0 && m_clip < ClipCount()) {
+            const float from = m_time;
+            double cycles = 0.0;
+            m_playing = AdvanceClipTime((*m_clips)[m_clip], m_time, step, m_loop, cycles);
+            if (extractClipMotion) motion = ClipTranslationDelta((*m_clips)[m_clip], m_rootJoint, from, m_time, cycles);
+        }
+        if (Fading()) {
+            if (!m_fadeFromSnapshot && m_fadeFromClip < ClipCount()) {
+                const float from = m_fadeFromTime;
+                double cycles = 0.0;
+                AdvanceClipTime((*m_clips)[m_fadeFromClip], m_fadeFromTime, step, m_fadeFromLoop, cycles);
+                if (extractClipMotion)
+                    outgoingMotion = ClipTranslationDelta((*m_clips)[m_fadeFromClip], m_rootJoint,
+                                                          from, m_fadeFromTime, cycles);
+            }
+            // Если кадр пересёк конец перехода, его остаток целиком от нового клипа.
+            const double fadeStep = std::min(std::abs(step), double(m_fadeDuration - m_fadeElapsed));
+            m_fadeElapsed += static_cast<float>(fadeStep);
+            const float weight = FadeWeight();
+            const float frameWeight = 1.0f - (1.0f - (previousWeight + weight) * 0.5f) *
+                                                    static_cast<float>(fadeStep / std::abs(step));
+            motion = glm::mix(outgoingMotion, motion, frameWeight);
+            if (weight >= 1.0f) m_fadeFromClip = -1;
         }
     }
-
+    if (m_rootMotion && m_rootJoint >= 0) {
+        const glm::vec3 localDelta = external ? m_externalRootDelta : motion;
+        const glm::vec3 delta = glm::mat3(m_skeleton->Root) * localDelta;
+        if (std::isfinite(delta.x) && std::isfinite(delta.y) && std::isfinite(delta.z))
+            m_rootDelta += delta;
+    }
+    m_externalRootDelta = glm::vec3(0.0f);
     ComputePoseBlended(FadeWeight());
 }
 
@@ -195,7 +305,7 @@ void SampleClipPose(const Skeleton& skeleton, const AnimationClip* clip, float t
     for (const AnimChannel& ch : clip->Channels) {
         if (ch.Joint < 0 || ch.Joint >= n) continue;
         glm::vec3 v; glm::quat q;
-        ch.Sample(time, v, q);
+        if (!ch.Sample(time, v, q)) continue;
         switch (ch.Target) {
             case AnimPath::Translation: out.T[ch.Joint] = v; break;
             case AnimPath::Rotation:    out.R[ch.Joint] = q; break;
@@ -216,16 +326,16 @@ void BlendPoses(const LocalPose& a, const LocalPose& b, float w, LocalPose& out)
 }
 
 void ApplyLayer(const AnimLayerPose& layer, LocalPose& pose) {
-    if (!layer.Clip || layer.Weight <= 0.0f) return;
+    if (!layer.Clip || !std::isfinite(layer.Weight) || layer.Weight <= 0.0f) return;
     const int n = pose.Size();
     const float base = std::min(layer.Weight, 1.0f);
     for (const AnimChannel& ch : layer.Clip->Channels) {
         if (ch.Joint < 0 || ch.Joint >= n) continue;
         float w = base;
         if (layer.JointWeights) w *= (ch.Joint < (int)layer.JointWeights->size()) ? (*layer.JointWeights)[ch.Joint] : 0.0f;
-        if (w <= 0.0f) continue;
+        if (!std::isfinite(w) || w <= 0.0f) continue;
         glm::vec3 v; glm::quat q;
-        ch.Sample(layer.Time, v, q);
+        if (!ch.Sample(layer.Time, v, q)) continue;
         switch (ch.Target) {
             case AnimPath::Translation: pose.T[ch.Joint] = glm::mix(pose.T[ch.Joint], v, w); break;
             case AnimPath::Rotation:    pose.R[ch.Joint] = glm::slerp(pose.R[ch.Joint], q, w); break;
@@ -250,7 +360,8 @@ std::vector<float> MaskWeights(const Skeleton& skeleton, const std::vector<std::
     // «от плеча», и пальцы руки обязаны идти вместе с ней.
     std::vector<float> out((size_t)n, 0.0f);
     for (int i = 0; i < n; ++i) {
-        for (int j = i; j >= 0 && j < n; j = skeleton.Joints[(size_t)j].Parent) {
+        for (int j = i, depth = 0; j >= 0 && j < n && depth < n;
+             j = skeleton.Joints[(size_t)j].Parent, ++depth) {
             if (picked[(size_t)j]) { out[(size_t)i] = 1.0f; break; }
         }
     }
@@ -273,13 +384,14 @@ void Animator::ComputePoseBlended(float weight) {
     //    ПРОСТРАНСТВЕ TRS (lerp T/S, slerp R), а не матриц — так суставы идут по
     //    кратчайшей дуге без «схлопывания» масштаба.
     LocalPose& pose = m_pose;
-    if (m_external && m_external->Size() == n) {
+    if (m_external && m_external->Size() == n && m_external->R.size() == (size_t)n &&
+        m_external->S.size() == (size_t)n) {
         // Позу построил граф анимации — клипы аниматора не участвуют.
         pose = *m_external;
     } else {
         SamplePose(m_clip, m_time, pose);
         if (m_fadeFromClip >= 0 && weight < 1.0f) {
-            SamplePose(m_fadeFromClip, m_fadeFromTime, m_fadePose);
+            if (!m_fadeFromSnapshot) SamplePose(m_fadeFromClip, m_fadeFromTime, m_fadePose);
             BlendPoses(m_fadePose, pose, weight, pose);
         }
     }
@@ -291,27 +403,8 @@ void Animator::ComputePoseBlended(float weight) {
     std::vector<glm::quat>& r = pose.R;
     std::vector<glm::vec3>& s = pose.S;
 
-    // 1.5 Корневое движение: снимаем перемещение с позы и копим его отдельно.
-    //
-    // Считается по РАЗНОСТИ кадров, а не по абсолютной позиции: клип может
-    // начинаться где угодно, а игре нужно «на сколько продвинулись». На стыке
-    // цикла позиция скачком возвращается к началу — этот скачок отбрасываем,
-    // иначе персонаж раз в цикл прыгал бы назад на всю пройденную дистанцию.
-    if (m_rootMotion && n > 0) {
-        const glm::vec3 root = t[0];
-        if (m_hasPrevRoot) {
-            const glm::vec3 d = root - m_prevRoot;
-            // Порог: настоящий шаг за кадр — сантиметры, а откат цикла — метры.
-            // Половина длины скелета сюда не попадает ни при каком темпе.
-            const float jump = glm::length(d);
-            if (jump < 1.0f) m_rootDelta += d;
-        }
-        m_prevRoot = root;
-        m_hasPrevRoot = true;
-        t[0] = joints[0].Translation; // поза остаётся на месте — двигают сущность
-    } else if (m_hasPrevRoot) {
-        m_hasPrevRoot = false; // выключили — следующий кадр начнёт отсчёт заново
-    }
+    if (m_rootMotion && m_rootJoint >= 0)
+        t[m_rootJoint] = joints[m_rootJoint].Translation;
 
     // 2. Переопределения позы поверх клипа — то, что аниматор поставил руками.
     //    Именно ЗДЕСЬ, после смешивания: правка кости должна выигрывать у клипа
@@ -336,19 +429,10 @@ void Animator::ComputePoseBlended(float weight) {
                    glm::scale(glm::mat4(1.0f), s[i]);
     }
 
-    // 4. Глобальные матрицы: поднимаемся по цепочке родителей (любой порядок
-    // костей), а сверху — трансформ НАД скелетом (Skeleton::Root). Без него
-    // кость считалась бы в своей системе координат, а обратная bind-матрица —
-    // в системе корня сцены, и вся модель выходила бы повёрнутой (см.
-    // комментарий у Skeleton::Root).
-    for (int i = 0; i < n; ++i) {
-        glm::mat4 global = local[i];
-        int p = joints[i].Parent;
-        while (p >= 0) {
-            global = local[p] * global;
-            p = joints[p].Parent;
-        }
-        m_globals[i] = m_skeleton->Root * global;
+    // Родители уже рассчитаны в порядке, собранном при привязке скелета.
+    for (int i : m_jointOrder) {
+        const int p = m_parents[i];
+        m_globals[i] = (p >= 0 ? m_globals[p] : m_skeleton->Root) * local[i];
     }
 
     // 5. Палитра костей: global * inverseBind.

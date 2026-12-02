@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -121,6 +122,11 @@ class Scene {
 public:
     explicit Scene(std::string name = "Untitled") : m_name(std::move(name)) {
         m_registry.ctx().emplace<SceneLifetime>(SceneLifetime{m_alive});
+        TrackHierarchyComponent<IdComponent>();
+        TrackHierarchyComponent<NameComponent>();
+        TrackHierarchyComponent<HierarchyComponent>();
+        TrackHierarchyComponent<sage::ui::InterfaceComponent>();
+        TrackHierarchyComponent<sage::ui::Element>();
     }
 
     // Дескрипторы GameObject хранят СЫРОЙ указатель на m_registry — поэтому
@@ -137,6 +143,11 @@ public:
 
     entt::registry& Registry() { return m_registry; }
     const entt::registry& Registry() const { return m_registry; }
+
+    // Версия структуры для кэшей дерева. Прямые правки HierarchyComponent
+    // через Registry должны завершаться patch<HierarchyComponent>(), чтобы
+    // читатели увидели смену родителя/порядка. SetParent/MoveObjects делают это сами.
+    uint64_t HierarchyRevision() const { return m_hierarchyRevision; }
 
     // Создаёт сущность с базовым набором компонентов (Id/Name/Transform/
     // MeshRenderer) и авто-присвоенным последовательным id.
@@ -178,11 +189,12 @@ public:
     }
 
     // Выключен ли объект — С УЧЁТОМ РОДИТЕЛЕЙ. Проверка идёт вверх по цепочке:
-    // выключенная папка обязана погасить всё, что в ней лежит. Глубина иерархии
-    // сцены — единицы уровней, так что это дешевле любого кэша, который пришлось
-    // бы поддерживать в согласии при каждом переносе ветки.
+    // выключенная папка обязана погасить всё, что в ней лежит, на любой глубине.
+    // Число сущностей ограничивает обход только при повреждённой циклической
+    // связи; в корректном дереве цепочка не может быть длиннее этого числа.
     bool IsHidden(entt::entity e) const {
-        for (int guard = 0; guard < 64 && e != entt::null && m_registry.valid(e); ++guard) {
+        size_t remaining = m_registry.storage<entt::entity>()->size();
+        for (; remaining > 0 && e != entt::null && m_registry.valid(e); --remaining) {
             if (m_registry.all_of<HiddenComponent>(e)) return true;
             const auto* h = m_registry.try_get<HierarchyComponent>(e);
             if (!h) return false;
@@ -236,6 +248,7 @@ public:
             if (std::find(ph.Children.begin(), ph.Children.end(), child) == ph.Children.end())
                 ph.Children.push_back(child);
         }
+        m_registry.patch<HierarchyComponent>(child);
     }
     void SetParentById(int childId, int parentId) {
         entt::entity c = Resolve(childId), p = Resolve(parentId);
@@ -447,6 +460,15 @@ public:
     std::vector<std::string> Layers;
 
 private:
+    void HierarchyChanged(entt::registry&, entt::entity) { ++m_hierarchyRevision; }
+
+    template <typename T>
+    void TrackHierarchyComponent() {
+        m_registry.on_construct<T>().template connect<&Scene::HierarchyChanged>(*this);
+        m_registry.on_destroy<T>().template connect<&Scene::HierarchyChanged>(*this);
+        m_registry.on_update<T>().template connect<&Scene::HierarchyChanged>(*this);
+    }
+
     entt::entity Resolve(int id) const {
         auto it = m_idToEntity.find(id);
         return it == m_idToEntity.end() ? entt::null : it->second;
@@ -514,6 +536,7 @@ private:
     }
 
     std::string m_name;
+    uint64_t m_hierarchyRevision = 0;
     entt::registry m_registry;
     std::unordered_map<int, entt::entity> m_idToEntity;
     int m_nextId = 1;

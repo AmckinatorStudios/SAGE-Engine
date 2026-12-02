@@ -8,19 +8,14 @@
 #include "sage/render/RenderTexture.h"
 #include "sage/render/ResourceManager.h"
 
-#include <stdexcept>
-
 namespace sage {
 
-EngineContext* EngineContext::s_current = nullptr;
-
-// Порядок создания — это и есть объявленный порядок зависимостей: настройки и
-// пул задач ни от кого не зависят, кэш ресурсов и наборы GPU-объектов идут
-// последними, потому что разрушать их надо ПЕРВЫМИ (см. деструктор).
+// Порядок полей в EngineContext.h обеспечивает зависимости и при исключении
+// конструктора: база ассетов создаётся до использующего её кэша ресурсов.
 EngineContext::EngineContext()
-    : m_resources(std::make_unique<ResourceManager>()),
-      m_assets(std::make_unique<AssetDatabase>()),
-      m_jobs(std::make_unique<JobSystem>()),
+    : m_assets(std::make_unique<AssetDatabase>()),
+      m_resources(std::make_unique<ResourceManager>(*m_assets)),
+      m_jobs(std::make_unique<JobSystem>(this)),
       m_config(std::make_unique<EngineConfig>()),
       m_postEffects(std::make_unique<render::PostEffectCatalog>()),
       m_renderTextures(std::make_unique<render::RenderTextureRegistry>()),
@@ -35,6 +30,16 @@ void EngineContext::ReleaseGpuResources() {
     if (m_resources) m_resources->Clear();
 }
 
+void EngineContext::Quiesce() {
+    if (m_jobs) m_jobs->Quiesce();
+    if (m_resources) m_resources->Quiesce();
+}
+
+void EngineContext::BeginApplicationSession() {
+    m_jobs->m_acceptingWork = true;
+    m_resources->m_acceptingAsyncWork = true;
+}
+
 EngineContext::~EngineContext() {
     // На время сноса текущим делается ЭТОТ контекст: подсистемы, которые при
     // разрушении спрашивают EngineContext::Current() (кэш ресурсов, воркеры),
@@ -46,10 +51,7 @@ EngineContext::~EngineContext() {
     //    подсистемы, и чистить кэш под работающей задачей нельзя. Выключаем
     //    пул, чтобы ParallelFor из чьего-нибудь деструктора не поднял его
     //    заново ленивой инициализацией.
-    if (m_jobs) {
-        m_jobs->Shutdown();
-        m_jobs->SetEnabled(false);
-    }
+    Quiesce();
     // 2. GPU-объекты (идемпотентно: Application обычно уже освободил их).
     ReleaseGpuResources();
 
@@ -61,25 +63,11 @@ EngineContext::~EngineContext() {
     m_postEffects.reset();
     m_config.reset();
     m_jobs.reset();
-    m_assets.reset();
     m_resources.reset();
+    m_assets.reset();
     m_device = nullptr;
 
     s_current = (previous == this) ? nullptr : previous;
-}
-
-EngineContext& EngineContext::Current() {
-    if (!s_current)
-        throw std::runtime_error(
-            "EngineContext::Current: подсистема запрошена вне контекста движка "
-            "(нет активного Application или ScopedEngineContext)");
-    return *s_current;
-}
-
-EngineContext* EngineContext::SetCurrent(EngineContext* context) {
-    EngineContext* previous = s_current;
-    s_current = context;
-    return previous;
 }
 
 } // namespace sage

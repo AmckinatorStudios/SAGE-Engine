@@ -73,22 +73,29 @@ rhi::Backend ChooseBackend(const std::string& requested) {
 
 Application* Application::s_instance = nullptr;
 
-Application::Application(const AppConfig& config) : m_config(config) {
+Application::Application(const AppConfig& config)
+    : Application(EngineContext::CurrentOrNull(), config) {}
+
+Application::Application(EngineContext& context, const AppConfig& config)
+    : Application(&context, config) {}
+
+Application::Application(EngineContext* context, const AppConfig& config) : m_config(config) {
     if (s_instance) {
         throw std::runtime_error("Application: уже существует экземпляр (Application — синглтон)");
     }
-    s_instance = this;
 
     // Подсистемы движка. Обычно контекст уже поднят точкой входа (SAGE_MAIN):
     // игра настраивает EngineConfig до создания окна, то есть до этого
     // конструктора. Своим контекстом приложение обзаводится только если его
     // собрали в обход SAGE_MAIN — чтобы такой вызов не падал на пустом месте.
-    m_context = EngineContext::CurrentOrNull();
+    m_context = context;
     if (!m_context) {
         m_ownedContext = std::make_unique<EngineContext>();
         m_context = m_ownedContext.get();
-        EngineContext::SetCurrent(m_context);
     }
+    if (m_context->Device())
+        throw std::logic_error("Application: контекст уже привязан к устройству");
+    m_contextBinding = std::make_unique<EngineContextBinding>(m_context);
 
     // Окно создаёт графический контекст (но НЕ трогает GL). Затем поднимаем
     // графическое устройство выбранного бэкенда: оно грузит драйвер и выставляет
@@ -120,25 +127,38 @@ Application::Application(const AppConfig& config) : m_config(config) {
     // Реальный размер окна может отличаться от запрошенного (fullscreen/borderless
     // берут разрешение монитора) — берём фактический.
     m_device->SetViewport(0, 0, m_window->Width(), m_window->Height());
-    rhi::GraphicsDevice::SetCurrent(m_device.get());
-    m_context->SetDevice(m_device.get());
 
-    // Пул задач: фоновые воркеры под параллельную подготовку кадра (отсечение/
-    // батчи). Поднимается один раз на процесс; слои затем зовут ParallelFor.
+    // Пул контекста: фоновые воркеры под параллельную подготовку кадра
+    // (отсечение/батчи); слои затем зовут ParallelFor.
+    m_context->BeginApplicationSession();
     m_context->Jobs().Initialize(config.WorkerThreads);
     m_context->Jobs().SetEnabled(config.MultithreadedRender);
 
     // Состав и версии подсистем — в лог любой сборки (игра/редактор/рантайм).
     LogEngineSystems();
     LOG_INFO("Engine") << "Запуск: движок готов, передаю управление слоям";
+    // Публикуем приложение и устройство только после всех бросающих шагов.
+    // У неуспешного конструктора нет ~Application, поэтому ранняя публикация
+    // оставляла бы singleton и внешний контекст с висячими указателями.
+    rhi::GraphicsDevice::SetCurrent(m_device.get());
+    m_context->SetDevice(m_device.get());
+    s_instance = this;
 }
 
 Application::~Application() {
+    EngineContextBinding binding(m_context);
+    // Задачи могут обращаться к данным слоёв: завершить их до OnDetach.
+    m_context->Quiesce();
     // Слои отсоединяются в конструкторно-обратном порядке, пока окно (и, значит,
     // GL-контекст) ещё живо — иначе GPU-ресурсы слоёв удалялись бы уже без
     // контекста. Само окно разрушится ниже, после того как стек слоёв пуст.
     for (auto it = m_layers.rbegin(); it != m_layers.rend(); ++it) {
-        (*it)->OnDetach();
+        try { (*it)->OnDetach(); }
+        catch (...) {
+            // Ошибка расширения не должна оборвать освобождение остальных слоёв.
+            try { LOG_ERROR("Engine") << "Исключение OnDetach слоя '" << (*it)->Name() << "'"; }
+            catch (...) {}
+        }
     }
     m_layers.clear();
 
@@ -164,35 +184,37 @@ Application::~Application() {
     // ресурсов и данные слоёв, а чистить кэш под работающей задачей — гонка.
     // Пул выключается, чтобы ленивая инициализация ParallelFor не подняла его
     // снова. Джойн гарантирует чистое завершение.
-    m_context->Jobs().Shutdown();
-    m_context->Jobs().SetEnabled(false);
     m_context->ReleaseGpuResources();
+    profile::Shutdown(*m_device);
     m_context->SetDevice(nullptr);
     rhi::GraphicsDevice::SetCurrent(nullptr);
     m_device.reset();
     m_window.reset();
-    // Свой контекст (если он свой) уходит последним — после окна и устройства,
-    // но разрушать в нём уже нечего: GPU-объекты закрыты выше.
-    // Разрушается, оставаясь текущим (~EngineContext сам снимает себя), —
-    // подсистемы при сносе видят свой контекст, а не «контекста нет».
-    if (m_ownedContext) {
-        m_ownedContext.reset();
-        m_context = nullptr;
-    }
+    // Поля уничтожаются после локальной привязки: устройство уже закрыто,
+    // затем m_contextBinding вернёт предыдущий контекст до сноса своего.
     s_instance = nullptr;
 }
 
 Layer* Application::PushLayer(std::unique_ptr<Layer> layer) {
+    if (!layer) throw std::invalid_argument("Application::PushLayer: пустой слой");
+    EngineContextBinding binding(m_context);
     Layer* raw = layer.get();
     const std::string name = raw->Name();
-    m_layers.push_back(std::move(layer));
+    m_layers.reserve(m_layers.size() + 1);
     // Отметки вокруг OnAttach: именно там живёт самая долгая и самая хрупкая
     // часть запуска (шейдеры, шрифты, проект, ассеты). Если лог обрывается
     // между этими двумя строками — известно и КТО упал, и что это случилось не
     // в движке, а в слое.
     LOG_INFO("Engine") << "Запуск слоя '" << name << "'";
-    raw->OnAttach();
-    LOG_INFO("Engine") << "Слой '" << name << "' запущен";
+    try {
+        raw->OnAttach();
+        LOG_INFO("Engine") << "Слой '" << name << "' запущен";
+        m_layers.push_back(std::move(layer));
+    } catch (...) {
+        // OnDetach обязан допускать частичный OnAttach. Сохраняем исходную ошибку.
+        try { raw->OnDetach(); } catch (...) {}
+        throw;
+    }
     return raw;
 }
 
@@ -201,6 +223,7 @@ void Application::Close() {
 }
 
 void Application::Run() {
+    EngineContextBinding binding(m_context);
     float lastFrame = (float)glfwGetTime();
     float fpsTimer = 0.0f;
     int fpsFrames = 0;
@@ -254,7 +277,7 @@ void Application::Run() {
         profile::BeginFrame();
         {
             SAGE_PROFILE("Загрузка ресурсов");
-            ResourceManager::Instance().PumpAsyncUploads();
+            m_context->Resources().PumpAsyncUploads();
         }
 
         {

@@ -156,9 +156,9 @@ int ParticleEmitter::FrameCount(const ParticleEffect& fx) {
 }
 
 void ParticleEmitter::SpawnOne(const ParticleEffect& fx, const glm::mat4& world, float preAge,
-                               const glm::vec4& tint, const glm::vec3& addVelocity) {
+                               const glm::vec4& tint, const glm::vec3& addVelocity, size_t* remaining) {
     const size_t cap = std::min((size_t)std::max(fx.MaxParticles, 0), kHardCap);
-    if (m_particles.size() >= cap) return;
+    if (m_particles.size() >= cap || (remaining && *remaining == 0)) return;
 
     glm::vec3 pos, dir;
     SampleShape(fx, pos, dir);
@@ -207,27 +207,29 @@ void ParticleEmitter::SpawnOne(const ParticleEffect& fx, const glm::mat4& world,
         break;
     }
     m_particles.push_back(std::move(p));
+    if (remaining) --*remaining;
 }
 
 void ParticleEmitter::Emit(const ParticleEffect& fx, const glm::mat4& emitterWorld, int count,
-                           const glm::vec4& tint, const glm::vec3& addVelocity) {
+                           const glm::vec4& tint, const glm::vec3& addVelocity, size_t* remaining) {
     if (!m_hasLast) {
         m_world = emitterWorld;
         m_lastPos = glm::vec3(emitterWorld[3]);
         m_hasLast = true;
     }
     count = std::clamp(count, 0, (int)kHardCap);
-    for (int i = 0; i < count; ++i) SpawnOne(fx, emitterWorld, 0.0f, tint, addVelocity);
+    if (remaining) count = std::min(count, static_cast<int>(*remaining));
+    for (int i = 0; i < count; ++i) SpawnOne(fx, emitterWorld, 0.0f, tint, addVelocity, remaining);
 }
 
-void ParticleEmitter::EmitExplicit(const ParticleEffect& fx, const glm::mat4& emitterWorld, const ParticleInit& init) {
+void ParticleEmitter::EmitExplicit(const ParticleEffect& fx, const glm::mat4& emitterWorld, const ParticleInit& init, size_t* remaining) {
     if (!m_hasLast) {
         m_world = emitterWorld;
         m_lastPos = glm::vec3(emitterWorld[3]);
         m_hasLast = true;
     }
     const size_t before = m_particles.size();
-    SpawnOne(fx, emitterWorld, 0.0f);
+    SpawnOne(fx, emitterWorld, 0.0f, glm::vec4(1.0f), glm::vec3(0.0f), remaining);
     if (m_particles.size() == before) return;   // потолок эффекта
     Particle& p = m_particles.back();
     const bool local = fx.Space == SimulationSpace::Local;
@@ -262,7 +264,7 @@ bool ParticleEmitter::Alive() const {
 // --- Шаг -------------------------------------------------------------------------
 
 void ParticleEmitter::Step(const ParticleEffect& fx, const glm::mat4& emitterWorld, float dt,
-                           const CollisionQuery* world) {
+                           const CollisionQuery* world, size_t* remaining) {
     m_events.clear();
     dt *= std::max(fx.SimulationSpeed, 0.0f);
     if (!(dt > 0.0f)) return;
@@ -284,10 +286,10 @@ void ParticleEmitter::Step(const ParticleEffect& fx, const glm::mat4& emitterWor
             m_lastPos = pos;
             const float step = 1.0f / 30.0f;
             for (float t = 0.0f; t < fx.Duration; t += step) {
-                Simulate(fx, step, nullptr);
+                Simulate(fx, step, nullptr, remaining);
                 m_rateAccum += fx.RateOverTime * step;
                 while (m_rateAccum >= 1.0f) {
-                    SpawnOne(fx, emitterWorld, 0.0f);
+                    SpawnOne(fx, emitterWorld, 0.0f, glm::vec4(1.0f), glm::vec3(0.0f), remaining);
                     m_rateAccum -= 1.0f;
                 }
                 m_total += step;
@@ -296,7 +298,7 @@ void ParticleEmitter::Step(const ParticleEffect& fx, const glm::mat4& emitterWor
         }
     }
 
-    Simulate(fx, dt, world);
+    Simulate(fx, dt, world, remaining);
 
     if (m_playing && !m_finished) {
         float emitDt = dt;
@@ -311,7 +313,8 @@ void ParticleEmitter::Step(const ParticleEffect& fx, const glm::mat4& emitterWor
             m_rateAccum = std::min(m_rateAccum, (float)kHardCap);
             const int n = (int)m_rateAccum;
             m_rateAccum -= (float)n;
-            for (int i = 0; i < n; ++i) SpawnOne(fx, emitterWorld, emitDt * (n - i - 0.5f) / (float)n);
+            for (int i = 0; i < n; ++i) SpawnOne(fx, emitterWorld, emitDt * (n - i - 0.5f) / (float)n,
+                                                      glm::vec4(1.0f), glm::vec3(0.0f), remaining);
 
             // По пройденному пути — вдоль пути, а не кучкой в конце: след за
             // бегущим персонажем при низкой частоте кадров иначе рвётся.
@@ -323,7 +326,7 @@ void ParticleEmitter::Step(const ParticleEffect& fx, const glm::mat4& emitterWor
                 for (int i = 0; i < m; ++i) {
                     glm::mat4 at = emitterWorld;
                     at[3] = glm::vec4(glm::mix(lastPos, pos, (i + 0.5f) / (float)m), 1.0f);
-                    SpawnOne(fx, at, 0.0f);
+                    SpawnOne(fx, at, 0.0f, glm::vec4(1.0f), glm::vec3(0.0f), remaining);
                 }
             }
 
@@ -339,7 +342,7 @@ void ParticleEmitter::Step(const ParticleEffect& fx, const glm::mat4& emitterWor
                     const int lo = std::min(burst.CountMin, burst.CountMax);
                     const int hi = std::max(burst.CountMin, burst.CountMax);
                     const int count = lo + (int)(Rand() * (float)(hi - lo + 1));
-                    for (int i = 0; i < std::min(count, hi); ++i) SpawnOne(fx, emitterWorld, 0.0f);
+                    for (int i = 0; i < std::min(count, hi); ++i) SpawnOne(fx, emitterWorld, 0.0f, glm::vec4(1.0f), glm::vec3(0.0f), remaining);
                     ++m_burstDone[b];
                     if (burst.Cycles <= 0 && burst.Time + m_burstDone[b] * interval >= fx.Duration) break;
                 }
@@ -362,7 +365,7 @@ void ParticleEmitter::Step(const ParticleEffect& fx, const glm::mat4& emitterWor
     m_hasLast = true;
 }
 
-void ParticleEmitter::Simulate(const ParticleEffect& fx, float dt, const CollisionQuery* worldQuery) {
+void ParticleEmitter::Simulate(const ParticleEffect& fx, float dt, const CollisionQuery* worldQuery, size_t* remaining) {
     const bool local = fx.Space == SimulationSpace::Local;
     const glm::mat3 rot = RotationOf(m_world);
     const glm::mat3 inv = glm::transpose(rot);
@@ -493,6 +496,7 @@ void ParticleEmitter::Simulate(const ParticleEffect& fx, float dt, const Collisi
         if (alive != i) m_particles[alive] = std::move(p);
         ++alive;
     }
+    if (remaining) *remaining += m_particles.size() - alive;
     m_particles.resize(alive);
 }
 

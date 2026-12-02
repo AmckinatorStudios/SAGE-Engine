@@ -1050,7 +1050,6 @@ static const char* const kKnownGlobals[] = {
     "DayNightCycle",
     "Debug",
     "DebugViews",
-    "DecalComponent",
     "Degrees",
     "DeleteSave",
     "DestroyObject",

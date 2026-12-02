@@ -59,7 +59,7 @@ RenderStats RenderBatch::RenderColor(Scene& scene, const glm::mat4& view, const 
         sh.Use();
         sh.SetMat4("uView", view);
         sh.SetMat4("uProjection", proj);
-        sh.SetVec3("uViewPos", viewPos);
+        UploadLightingView(sh, view, proj, viewPos);
         sh.SetInt("uShadingMode", shadingMode);
         UploadLighting(sh, env);
         m_clusters.Upload(sh);

@@ -14,7 +14,7 @@ namespace sage { class AssetDatabase; class EngineContext; }
 #include "sage/render/TextureStreamer.h"
 #include "sage/render/VRAMBudgetManager.h"
 #include "sage/core/Log.h"
-#include "sage/scene/Components.h" // MeshRef::Type для GetPrimitive
+#include "sage/ecs/RenderComponents.h" // MeshRef::Type для GetPrimitive
 #include <unordered_map>
 #include <memory>
 #include <string>
