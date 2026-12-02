@@ -1,45 +1,22 @@
 #!/usr/bin/env python3
-"""Сторож слоёв движка: модуль включает только модули своего слоя и ниже.
+"""Check module layers and SCC cycles against an exact include baseline.
 
-ЗАЧЕМ. Модули движка (engine/src/sage/<модуль>) включали друг друга как
-придётся, и это было видно по последствиям, а не по коду: базовый слой core
-зависел от скриптов, физики и звука — то есть «поправить лог» значило
-пересобрать и перепроверить весь движок, а игре, которой не нужна физика, её
-было не отцепить. Граница RHI держится потому, что её сторожит скрипт
-(check_rhi_boundary.py); здесь то же самое для всех модулей.
-
-ПРАВИЛО. Слои снизу вверх (LAYERS). Включать можно свой слой и любой ниже.
-Включение ВВЕРХ — нарушение. Внутри одного слоя модули видят друг друга
-(слой «мир» пока связан плотно — это известный долг, см. docs/architecture.md).
-
-УЖЕ СУЩЕСТВУЮЩИЕ нарушения записаны в scripts/layer_baseline.json — со счётом.
-Новое нарушение (новая пара или больше включений, чем в базе) — провал.
-Исправили — скрипт попросит уменьшить базу (--update перепишет её): база
-обязана только уменьшаться.
-
-ЦИКЛЫ ВНУТРИ СЛОЯ. Модули одного слоя видят друг друга, но взаимное
-включение (A включает B, B включает A) — это уже не слой, а один модуль в двух
-папках: ни один из них не вынести и не проверить отдельно. Цикл записывается
-в базу как «A <-> B» со счётом включений в более редкую сторону (обратное
-ребро). Новый цикл или рост обратного ребра — провал.
-
-РЕАЛИЗАЦИИ ВНЕ sage/ (engine/src/physics, engine/src/rhi — бэкенды Jolt,
-OpenGL и т. п.) тоже сканируются, у каждой свой слой (IMPLS). Их заголовки
-включает только сборка программы (app), редактор и плеер: модуль движка,
-который знает конкретный бэкенд, делает этот бэкенд незаменимым.
-
-Переходные заголовки-мосты (пометка SAGE_FORWARD_HEADER в файле) не
-считаются: они указывают на НОВОЕ место переехавшего файла ради
-совместимости игр и сами ничего не делают.
+Tracks both directions of every edge inside a strongly connected component,
+including cycles longer than two modules and cycles across layers. Baseline
+identities are source file + resolved header + reason, never aggregate counts.
+--update can only remove debt; adding debt requires an explicit reviewed edit.
+Forwarding headers are followed to their destinations, not an escape hatch.
+This is a lexical include graph (all #if branches), not compiler preprocessing.
 """
+import argparse
+from collections import Counter
 import json
-import os
+from pathlib import Path
 import re
 import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SAGE = os.path.join(ROOT, "engine", "src", "sage")
-BASELINE = os.path.join(ROOT, "scripts", "layer_baseline.json")
+ROOT = Path(__file__).resolve().parent.parent
+BASELINE = ROOT / "scripts/layer_baseline.json"
 
 # Снизу вверх. Каждый модуль engine/src/sage/* обязан быть в одном из слоёв —
 # новый модуль без слоя тоже провал: иначе он оказался бы вне правил.
@@ -59,121 +36,161 @@ LAYERS = [
 IMPLS = {"physics": "мир", "rhi": "основа"}
 IMPL_USERS = {"app"}  # кому из модулей sage можно включать заголовки реализаций
 
-INCLUDE = re.compile(r'^\s*#\s*include\s+"sage/([a-z_]+)/')
-IMPL_INCLUDE = re.compile(r'^\s*#\s*include\s+"(' + "|".join(IMPLS) + r')/')
+
+INCLUDE = re.compile(r'^\s*#\s*include\s*["<]([^">]+)[">]', re.MULTILINE)
+COMMENTS = re.compile(r'/\*.*?\*/|//[^\n]*', re.DOTALL)
+EXTENSIONS = {".h", ".hpp", ".cpp", ".inl"}
 
 
-def layer_of():
-    out = {}
-    for i, (_, mods) in enumerate(LAYERS):
-        for m in mods:
-            out[m] = i
-    return out
+def strongly_connected(graph):
+    """Tarjan SCC, with deterministic output for diagnostics and tests."""
+    indices, low, stack, active, result = {}, {}, [], set(), []
+
+    def visit(node):
+        indices[node] = low[node] = len(indices)
+        stack.append(node)
+        active.add(node)
+        for target in sorted(graph.get(node, ())):
+            if target not in indices:
+                visit(target)
+                low[node] = min(low[node], low[target])
+            elif target in active:
+                low[node] = min(low[node], indices[target])
+        if low[node] == indices[node]:
+            component = []
+            while True:
+                member = stack.pop()
+                active.remove(member)
+                component.append(member)
+                if member == node:
+                    break
+            result.append(tuple(sorted(component)))
+
+    for node in sorted(graph):
+        if node not in indices:
+            visit(node)
+    return sorted(result)
 
 
-def impl_name(d):
-    return f"{d}(реализация)"
+def scan(root=ROOT):
+    src = Path(root) / "engine/src"
+    level = {module: i for i, (_, modules) in enumerate(LAYERS) for module in modules}
+    names = [name for name, _ in LAYERS]
+    for directory, layer in IMPLS.items():
+        level[directory + "(реализация)"] = names.index(layer)
+    unknown = sorted(p.name for p in (src / "sage").iterdir()
+                     if p.is_dir() and p.name not in level)
+    texts = {p.resolve(): p.read_text(encoding="utf-8")
+             for top in [src / "sage", *(src / d for d in IMPLS)]
+             for p in sorted(top.rglob("*")) if p.suffix in EXTENSIONS}
 
+    def owner(path):
+        parts = path.relative_to(src.resolve()).parts
+        return parts[1] if parts[0] == "sage" else parts[0] + "(реализация)"
 
-def sources(top):
-    for dp, _, files in os.walk(top):
-        for f in files:
-            if f.endswith((".h", ".hpp", ".cpp", ".inl")):
-                path = os.path.join(dp, f)
-                with open(path, encoding="utf-8", errors="ignore") as fh:
-                    text = fh.read()
-                if "SAGE_FORWARD_HEADER" not in text:
-                    yield path, text
+    def resolve(path, include):
+        for candidate in (path.parent / include, src / include):
+            candidate = candidate.resolve()
+            if candidate in texts:
+                return candidate
+        return None
 
+    forwards = {path for path, text in texts.items() if "SAGE_FORWARD_HEADER" in text}
+    for path in sorted(forwards):
+        code = COMMENTS.sub("", texts[path])
+        body = INCLUDE.sub("", code)
+        body = re.sub(r'^\s*#\s*pragma\s+once\s*$', "", body, flags=re.MULTILINE)
+        if path.suffix not in {".h", ".hpp", ".inl"} or body.strip() or len(INCLUDE.findall(code)) != 1:
+            raise ValueError("forwarding header must contain only pragma once and one include: " + str(path))
 
-def scan():
-    level = layer_of()
-    names = [n for n, _ in LAYERS]
-    mods = sorted(d for d in os.listdir(SAGE) if os.path.isdir(os.path.join(SAGE, d)))
-    unknown = [m for m in mods if m not in level]
-    tops = [(m, os.path.join(SAGE, m)) for m in mods]
-    for d, layer in IMPLS.items():
-        level[impl_name(d)] = names.index(layer)
-        tops.append((impl_name(d), os.path.join(ROOT, "engine", "src", d)))
-    edges = {}    # "a -> b": включений вверх по слоям
-    same = {}     # (a, b): включений внутри слоя — для поиска циклов
-    where = {}
-    for m, top in tops:
-        if m not in level:
+    def destinations(path, visited=frozenset()):
+        if path in visited:
+            raise ValueError("forwarding header cycle: " + str(path))
+        if "SAGE_FORWARD_HEADER" not in texts[path]:
+            return {path}
+        targets = set()
+        for include in INCLUDE.findall(COMMENTS.sub("", texts[path])):
+            target = resolve(path, include)
+            if target:
+                targets.update(destinations(target, visited | {path}))
+        if not targets:
+            raise ValueError("forwarding header has no engine destination: " + str(path))
+        return targets
+
+    for path in sorted(forwards):
+        destinations(path)  # validate even unreferenced bridges
+    graph, includes = {}, []
+    for path, text in texts.items():
+        if "SAGE_FORWARD_HEADER" in text:
             continue
-        for path, text in sources(top):
-            rel = os.path.relpath(path, ROOT)
-            for line in text.splitlines():
-                im = IMPL_INCLUDE.match(line)
-                if im and not m.endswith("(реализация)") and m not in IMPL_USERS:
-                    key = f"{m} -> {impl_name(im.group(1))}"
-                    edges[key] = edges.get(key, 0) + 1
-                    where.setdefault(key, []).append(rel)
+        module = owner(path)
+        if module not in level:
+            continue
+        graph.setdefault(module, set())
+        for include in INCLUDE.findall(COMMENTS.sub("", text)):
+            target = resolve(path, include)
+            if not target:
+                continue
+            for target in sorted(destinations(target)):
+                dest = owner(target)
+                if dest == module or dest not in level:
                     continue
-                mm = INCLUDE.match(line)
-                if not mm:
-                    continue
-                dst = mm.group(1)
-                if dst == m or dst not in level:
-                    continue
-                if level[dst] > level[m]:
-                    key = f"{m} -> {dst}"
-                    edges[key] = edges.get(key, 0) + 1
-                    where.setdefault(key, []).append(rel)
-                elif level[dst] == level[m]:
-                    same[(m, dst)] = same.get((m, dst), 0) + 1
-                    where.setdefault((m, dst), []).append(rel)
-    # Цикл внутри слоя: счёт — включения в более редкую сторону (её и рвать).
-    for (a, b), n in list(same.items()):
-        back = same.get((b, a), 0)
-        if a < b and back:
-            key = f"{a} <-> {b}"
-            edges[key] = min(n, back)
-            rare = (a, b) if n <= back else (b, a)
-            where[key] = [f"{rare[0]} -> {rare[1]}: {p}" for p in where[rare]]
-    return unknown, edges, where
+                graph[module].add(dest)
+                includes.append((module, dest, path.relative_to(Path(root).resolve()).as_posix(),
+                                 target.relative_to(Path(root).resolve()).as_posix()))
+    cycles = [scc for scc in strongly_connected(graph) if len(scc) > 1]
+    membership = {module: i for i, scc in enumerate(cycles) for module in scc}
+    debt = Counter()
+    for module, dest, source, target in includes:
+        reasons = []
+        if level[dest] > level[module]:
+            reasons.append("upward")
+        if dest.endswith("(реализация)") and not module.endswith("(реализация)") and module not in IMPL_USERS:
+            reasons.append("implementation")
+        if module in membership and membership.get(dest) == membership[module]:
+            reasons.append("cycle")
+        for reason in reasons:
+            debt[f"{reason}: {source} -> {target}"] += 1
+    return unknown, dict(sorted(debt.items())), cycles
 
 
-def main():
-    unknown, edges, where = scan()
-    if "--update" in sys.argv:
-        with open(BASELINE, "w", encoding="utf-8") as fh:
-            json.dump(dict(sorted(edges.items())), fh, ensure_ascii=False, indent=2)
-            fh.write("\n")
-        print(f"база слоёв переписана: {len(edges)} пар, {sum(edges.values())} включений")
-        return 0
-    baseline = {}
-    if os.path.exists(BASELINE):
-        with open(BASELINE, encoding="utf-8") as fh:
-            baseline = json.load(fh)
-    failed = False
-    if unknown:
-        failed = True
-        print("МОДУЛИ БЕЗ СЛОЯ (впишите их в LAYERS в scripts/check_layers.py):")
-        for m in unknown:
-            print(f"    {m}")
-    grown = {k: v for k, v in edges.items() if v > baseline.get(k, 0)}
-    if grown:
-        failed = True
-        print("НАРУШЕНИЕ СЛОЁВ (включение вверх, заголовок реализации или цикл внутри слоя):")
-        for k, v in sorted(grown.items()):
-            print(f"    {k}: {v} (в базе {baseline.get(k, 0)})")
-            for p in where[k][:6]:
-                print(f"        {p}")
-        print("Нужное нижнему слою — объявить в нём (интерфейс, функция-крючок), а")
-        print("реализацию держать наверху. Цикл «A <-> B» рвут по более редкой")
-        print("стороне тем же приёмом. См. docs/architecture.md, «Слои движка».")
-    shrunk = {k: v for k, v in baseline.items() if edges.get(k, 0) < v}
-    if shrunk and not failed:
-        print("Нарушений стало меньше — уменьшите базу: python3 scripts/check_layers.py --update")
-        for k, v in sorted(shrunk.items()):
-            print(f"    {k}: было {v}, стало {edges.get(k, 0)}")
-        failed = True
-    if failed:
+def compare(current, baseline):
+    added = {key: n for key, n in current.items() if n > baseline.get(key, 0)}
+    removed = {key: n for key, n in baseline.items() if n > current.get(key, 0)}
+    return added, removed
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--update", action="store_true", help="prune resolved debt only")
+    args = parser.parse_args(argv)
+    try:
+        unknown, debt, cycles = scan()
+    except ValueError as error:
+        print("INVALID INCLUDE GRAPH: " + str(error))
         return 1
-    core = {k: v for k, v in edges.items() if k.split(" ")[0] in ("core", "rhi")}
-    print(f"слои держатся: модулей {sum(len(m) for _, m in LAYERS)} (+{len(IMPLS)} реализации), известных нарушений "
-          f"{len(edges)} пар ({sum(edges.values())} включений), основа чиста: {'да' if not core else 'нет'}")
+    baseline = json.loads(BASELINE.read_text(encoding="utf-8"))
+    if baseline.get("version") != 2:
+        print("Exact baseline v2 required; aggregate counts cannot authorize dependencies.")
+        return 1
+    added, removed = compare(debt, baseline["includes"])
+    for scc in cycles:
+        print("SCC: " + ", ".join(scc))
+    for module in unknown:
+        print("MODULE WITHOUT LAYER: " + module)
+    for key, count in added.items():
+        print(f"NEW DEPENDENCY: {key} ({count}, baseline {baseline['includes'].get(key, 0)})")
+    if unknown or added:
+        return 1
+    if args.update:
+        BASELINE.write_text(json.dumps({"version": 2, "includes": debt}, ensure_ascii=False, indent=2) + "\n",
+                            encoding="utf-8")
+    elif removed:
+        print("Resolved debt; run python scripts/check_layers.py --update:")
+        for key in removed:
+            print("  " + key)
+        return 1
+    print(f"Layers checked: {len(debt)} exact include records, {len(cycles)} SCCs")
     return 0
 
 

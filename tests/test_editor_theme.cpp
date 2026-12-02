@@ -1,6 +1,3 @@
-// Темы оформления редактора и окно «Настройки»: в поставке ровно три темы,
-// выключенный переключатель виден в каждой из них, Premium Gold — тёплая и
-// читаемая. Плюс правило «туман и небо из настроек качества» движка.
 #include "TestFramework.h"
 
 #include <algorithm>
@@ -27,61 +24,35 @@ struct ImGuiScope {
     ~ImGuiScope() { ImGui::DestroyContext(Ctx); }
 };
 
-// Относительная яркость и контраст по WCAG — тот же счёт, каким проверяют
-// читаемость интерфейсов.
-double Lum(const ImVec4& c) {
-    auto ch = [](double v) { return v <= 0.03928 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4); };
-    return 0.2126 * ch(c.x) + 0.7152 * ch(c.y) + 0.0722 * ch(c.z);
-}
-double Contrast(const ImVec4& a, const ImVec4& b) {
-    const double la = Lum(a), lb = Lum(b);
-    return (std::max(la, lb) + 0.05) / (std::min(la, lb) + 0.05);
-}
-
 } // namespace
 
-TEST(editor_ships_dark_light_and_premium_gold_only) {
+TEST(editor_uses_native_imgui_dark_palette) {
     ImGuiScope scope;
-    std::set<std::string> ids;
-    for (const EditorTheme::Theme& t : EditorTheme::Themes()) ids.insert(t.Id);
-    // Внешние темы из themes/ рядом с тестом не лежат — список ровно встроенный.
-    CHECK_TRUE(ids.count("modern-dark") && ids.count("modern-light") && ids.count("premium-gold"));
-    CHECK_FALSE(ids.count("midnight") || ids.count("classic"));
-    CHECK_EQ(ids.size(), (size_t)3);
-}
-
-TEST(settings_toggle_track_is_visible_on_every_theme) {
-    ImGuiScope scope;
-    namespace ui = sage::editor::settingsui;
-    for (const EditorTheme::Theme& t : EditorTheme::Themes()) {
-        // Карточка группы — SurfaceAlt. Дорожка выключенного переключателя
-        // рисовалась цветом поля ввода и сливалась с ней (контраст ~1.0):
-        // на экране оставалась одинокая белая точка.
-        const ImVec4 card = t.Colors[(int)EditorTheme::Role::SurfaceAlt];
-        const ImVec4 off = t.Colors[(int)ui::ToggleTrackRole(false)];
-        const ImVec4 on = t.Colors[(int)ui::ToggleTrackRole(true)];
-        CHECK_TRUE(Contrast(off, card) >= 1.4);
-        CHECK_TRUE(Contrast(on, card) >= 1.8);
+    ImGuiStyle native;
+    ImGui::StyleColorsDark(&native);
+    for (int i = 0; i < ImGuiCol_COUNT; ++i) {
+        const ImVec4 actual = ImGui::GetStyle().Colors[i];
+        const ImVec4 expected = native.Colors[i];
+        CHECK_NEAR(actual.x, expected.x, 1e-6f);
+        CHECK_NEAR(actual.y, expected.y, 1e-6f);
+        CHECK_NEAR(actual.z, expected.z, 1e-6f);
+        CHECK_NEAR(actual.w, expected.w, 1e-6f);
     }
+    CHECK_NEAR(ImGui::GetStyle().CheckboxScale, 1.0f, 1e-6f);
 }
 
-TEST(premium_gold_is_warm_and_readable) {
+TEST(editor_style_scaling_does_not_accumulate) {
     ImGuiScope scope;
-    const EditorTheme::Theme* gold = nullptr;
-    for (const EditorTheme::Theme& t : EditorTheme::Themes())
-        if (t.Id == "premium-gold") gold = &t;
-    CHECK_TRUE(gold != nullptr);
-    if (!gold) return;
-    using R = EditorTheme::Role;
-    const ImVec4 accent = gold->Colors[(int)R::Accent];
-    const ImVec4 bg = gold->Colors[(int)R::Surface];
-    // Золото — красный > зелёный > синий заметно; фон тёплый (красный не ниже синего).
-    CHECK_TRUE(accent.x > accent.y && accent.y > accent.z + 0.3f);
-    CHECK_TRUE(bg.x >= bg.z);
-    // Читаемость: текст на фоне, второстепенный текст и подпись на золоте.
-    CHECK_TRUE(Contrast(gold->Colors[(int)R::Text], bg) >= 12.0);
-    CHECK_TRUE(Contrast(gold->Colors[(int)R::TextDim], bg) >= 4.5);
-    CHECK_TRUE(Contrast(gold->Colors[(int)R::TextOnAccent], accent) >= 4.5);
+    const float previousScale = EditorTheme::UiScale();
+    ImGuiStyle native;
+    EditorTheme::SetUiScale(1.25f);
+    EditorTheme::Apply();
+    EditorTheme::Apply();
+    const float scale = EditorTheme::EffectiveScale();
+    CHECK_NEAR(ImGui::GetStyle().FramePadding.x, native.FramePadding.x * scale, 1e-6f);
+    CHECK_NEAR(ImGui::GetStyle().WindowPadding.y, native.WindowPadding.y * scale, 1e-6f);
+    CHECK_NEAR(ImGui::GetStyle().FontScaleMain, scale, 1e-6f);
+    EditorTheme::SetUiScale(previousScale);
 }
 
 TEST(quality_flags_turn_off_fog_and_sky_but_keep_sky_light) {

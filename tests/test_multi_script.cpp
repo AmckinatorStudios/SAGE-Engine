@@ -216,6 +216,27 @@ TEST(MultiScript_add_component_adds_and_spawning_in_start_is_safe) {
     CHECK_EQ((int)w.sys->Runtime().FindAll(o.Entity()).size(), 0);
 }
 
+TEST(MultiScript_reload_does_not_restart_instances_spawned_by_start) {
+    World w;
+    const std::string path = w.File("reload_spawn", "function Start() end\n");
+    GameObject root = w.scene.CreateObject("Root");
+    w.scene.Registry().emplace<ScriptComponent>(root.Entity(), path);
+    CHECK_EQ(w.sys->AttachScene(w.scene), 1);
+    {
+        std::ofstream file(path);
+        file << "function Start()\n"
+                "  journal[#journal + 1] = self.gameObject.name\n"
+                "  if self.gameObject.name == 'Root' then\n"
+                "    Scene.Create('Child'):AddComponent('Script', {path = '" << path << "'})\n"
+                "  end\n"
+                "end\n";
+    }
+    CHECK_EQ(w.sys->Runtime().Reload(path), 1);
+    CHECK_TRUE(w.errors.empty());
+    CHECK_EQ(w.sys->Runtime().Count(), size_t(2));
+    CHECK_EQ(w.Eval<int>("return #journal"), 2);
+}
+
 // Сохранение: один скрипт без групп — прежние ключи; иначе список с
 // группами и значениями. Загрузка восстанавливает всё.
 TEST(MultiScript_scene_round_trip_and_formats) {

@@ -15,6 +15,7 @@
 #include <cmath>
 #include <cstdio>
 #include <fstream>
+#include <iterator>
 #include <string>
 
 using namespace sage::assets;
@@ -907,4 +908,36 @@ TEST(polygon_triangulation_keeps_concave_faces_inside_their_outline) {
     const std::vector<uint32_t> quad =
         sage::assets::TriangulatePolygon({{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0}});
     CHECK_TRUE(quad == (std::vector<uint32_t>{0, 1, 2, 0, 2, 3}));
+}
+
+TEST(Gltf_skinned_import_rejects_cyclic_nodes) {
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / "sage_skin_cycle";
+    const std::string path = sage_test::WriteTwoSkinGltf(dir, "cycle");
+    CHECK_FALSE(path.empty());
+    if (path.empty()) return;
+    std::string model;
+    {
+        std::ifstream in(path);
+        model.assign(std::istreambuf_iterator<char>(in), {});
+    }
+    const std::string lastNode = "{\"name\":\"boneE\"}";
+    const size_t node = model.find(lastNode);
+    CHECK_TRUE(node != std::string::npos);
+    if (node != std::string::npos) {
+        model.replace(node, lastNode.size(), "{\"name\":\"boneE\",\"children\":[2]}");
+        {
+            std::ofstream out(path);
+            out << model;
+        }
+        bool rejected = false;
+        try {
+            (void)sage::render::ParseSkinnedModelFile(path);
+        } catch (const std::runtime_error& error) {
+            rejected = std::string(error.what()).find("цикл") != std::string::npos;
+        }
+        CHECK_TRUE(rejected);
+    }
+    std::error_code ec;
+    fs::remove_all(dir, ec);
 }

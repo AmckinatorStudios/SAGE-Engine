@@ -178,6 +178,42 @@ TEST(EditorHistory_a_new_change_cuts_the_redo_branch) {
     CHECK_FALSE(history.CanRedo());
 }
 
+TEST(EditorHistory_rejected_and_unchanged_operations_preserve_redo) {
+    FakeScene scene;
+    EditorHistory history = scene.MakeHistory();
+    history.Push(); scene.State = "B";
+    CHECK_TRUE(history.Undo());
+    const size_t bytes = history.MemoryBytes();
+    CHECK_FALSE(history.Apply([] { return false; }));
+    CHECK_FALSE(history.Apply([] { return true; }));
+    CHECK_EQ(history.UndoDepth(), (size_t)0);
+    CHECK_EQ(history.MemoryBytes(), bytes);
+    CHECK_TRUE(history.Redo());
+    CHECK_TRUE(scene.State == "B");
+}
+
+TEST(EditorHistory_successful_operation_records_before_state_and_cuts_redo) {
+    FakeScene scene;
+    EditorHistory history = scene.MakeHistory();
+    history.Push(); scene.State = "B";
+    CHECK_TRUE(history.Undo());
+    CHECK_TRUE(history.Apply([&] { scene.State = "C"; return true; }));
+    CHECK_FALSE(history.CanRedo());
+    CHECK_TRUE(history.Undo());
+    CHECK_TRUE(scene.State == "A");
+    CHECK_TRUE(history.Redo());
+    CHECK_TRUE(scene.State == "C");
+}
+
+TEST(EditorHistory_disabled_operation_still_changes_scene) {
+    FakeScene scene;
+    EditorHistory history = scene.MakeHistory();
+    history.SetEnabled(false);
+    CHECK_FALSE(history.Apply([&] { scene.State = "B"; return true; }));
+    CHECK_TRUE(scene.State == "B");
+    CHECK_FALSE(history.CanUndo());
+}
+
 TEST(EditorHistory_a_failed_restore_does_not_break_the_stacks) {
     // Откат может не удаться — снимок битый, сцена не собралась. Тогда история
     // обязана остаться ровно такой, какой была: иначе один сбой съедает шаг
@@ -257,4 +293,115 @@ TEST(EditorHistory_clear_forgets_a_previous_scene) {
     history.Clear();
     CHECK_FALSE(history.CanUndo());
     CHECK_FALSE(history.CanRedo());
+}
+
+namespace {
+EditorHistory BudgetHistory(FakeScene& scene, size_t budget) {
+    return EditorHistory([&scene] { return scene.State; }, [&scene](const std::string& s) {
+        if (!scene.RestoreWorks) return false;
+        scene.State = s;
+        return true;
+    }, budget);
+}
+}
+
+TEST(EditorHistory_byte_budget_keeps_recent_steps_and_bounds_both_stacks) {
+    FakeScene scene;
+    const size_t cost = std::string(100, 'a').capacity() + 1;
+    auto history = BudgetHistory(scene, 3 * cost);
+    for (int i = 0; i < 10; ++i) {
+        scene.State = std::string(100, char('a' + i));
+        history.Push();
+        CHECK_TRUE(history.MemoryBytes() <= 3 * cost);
+    }
+    scene.State = std::string(100, 'z');
+    for (char expected : {'j', 'i', 'h'}) {
+        CHECK_TRUE(history.Undo());
+        CHECK_TRUE(scene.State == std::string(100, expected));
+        CHECK_TRUE(history.MemoryBytes() <= 3 * cost);
+    }
+    CHECK_FALSE(history.CanUndo());
+    for (int i = 0; i < 3; ++i) {
+        CHECK_TRUE(history.Redo());
+        CHECK_TRUE(history.MemoryBytes() <= 3 * cost);
+    }
+    CHECK_TRUE(scene.State == std::string(100, 'z'));
+    history.Clear();
+    CHECK_EQ(history.MemoryBytes(), size_t(0));
+}
+
+TEST(EditorHistory_pending_shares_budget_and_releases_storage_after_commit) {
+    FakeScene scene;
+    const size_t cost = std::string(100, 'a').capacity() + 1;
+    auto history = BudgetHistory(scene, 2 * cost);
+    scene.State = std::string(100, 'a'); history.Push();
+    scene.State = std::string(100, 'b'); history.Push();
+    scene.State = std::string(100, 'c'); history.CapturePending();
+    CHECK_TRUE(history.MemoryBytes() <= 2 * cost);
+    CHECK_EQ(history.UndoDepth(), size_t(1));
+    scene.State = std::string(100, 'd');
+    CHECK_TRUE(history.CommitPending());
+    CHECK_EQ(history.MemoryBytes(), 2 * cost);
+    CHECK_TRUE(history.Undo());
+    CHECK_TRUE(scene.State == std::string(100, 'c'));
+}
+
+TEST(EditorHistory_oversized_edit_cuts_history_but_still_reports_dirty) {
+    FakeScene scene;
+    auto history = BudgetHistory(scene, 256);
+    history.Push(); scene.State = "B"; history.Undo();
+    scene.State = std::string(1024, 'x');
+    CHECK_TRUE(history.Push());
+    CHECK_FALSE(history.CanUndo());
+    CHECK_FALSE(history.CanRedo());
+    CHECK_EQ(history.MemoryBytes(), size_t(0));
+    history.CapturePending();
+    scene.State = "small again";
+    CHECK_TRUE(history.CommitPending());
+    CHECK_FALSE(history.CanUndo());
+    CHECK_FALSE(history.CommitPending());
+    CHECK_EQ(history.MemoryBytes(), size_t(0));
+}
+
+TEST(EditorHistory_budget_counts_reserved_storage_not_just_json_length) {
+    std::string state = "A";
+    EditorHistory history([&state] {
+        std::string s = state;
+        s.reserve(1024);
+        return s;
+    }, [](const std::string&) { return true; }, 256);
+    CHECK_TRUE(history.Push());
+    CHECK_FALSE(history.CanUndo());
+    CHECK_EQ(history.MemoryBytes(), size_t(0));
+}
+
+TEST(EditorHistory_oversized_reverse_step_leaves_scene_and_history_unchanged) {
+    FakeScene scene;
+    auto history = BudgetHistory(scene, 256);
+    history.Push(); scene.State = std::string(1024, 'x');
+    const size_t bytes = history.MemoryBytes();
+    CHECK_FALSE(history.Undo());
+    CHECK_EQ(scene.State.size(), size_t(1024));
+    CHECK_EQ(history.MemoryBytes(), bytes);
+    scene.State = "B";
+    CHECK_TRUE(history.Undo());
+    scene.State = std::string(1024, 'y');
+    CHECK_FALSE(history.Redo());
+    CHECK_TRUE(history.CanRedo());
+}
+
+TEST(EditorHistory_failed_restore_preserves_budget_accounting) {
+    FakeScene scene;
+    auto history = BudgetHistory(scene, 256);
+    history.Push(); scene.State = "B";
+    const size_t bytes = history.MemoryBytes();
+    scene.RestoreWorks = false;
+    CHECK_FALSE(history.Undo());
+    CHECK_EQ(history.MemoryBytes(), bytes);
+    scene.RestoreWorks = true;
+    CHECK_TRUE(history.Undo());
+    const size_t redoBytes = history.MemoryBytes();
+    scene.RestoreWorks = false;
+    CHECK_FALSE(history.Redo());
+    CHECK_EQ(history.MemoryBytes(), redoBytes);
 }

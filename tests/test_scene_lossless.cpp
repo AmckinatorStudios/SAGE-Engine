@@ -55,7 +55,6 @@ std::unique_ptr<Scene> EverythingScene() {
     GameObject all = scene->CreateObject("All");
     const entt::entity e = all.Entity();
     reg.emplace_or_replace<MeshRendererComponent>(e);
-    reg.emplace_or_replace<DecalComponent>(e);
     reg.emplace_or_replace<GIStaticComponent>(e);
     reg.emplace_or_replace<CameraComponent>(e);
     reg.emplace_or_replace<LightComponent>(e);
@@ -72,7 +71,6 @@ std::unique_ptr<Scene> EverythingScene() {
     reg.emplace_or_replace<sage::render::PostProcessComponent>(e);
     reg.emplace_or_replace<ScriptComponent>(e, ScriptComponent{"assets/scripts/x.lua"});
     reg.emplace_or_replace<TagComponent>(e, TagComponent{"Player"});
-    reg.emplace_or_replace<DecalComponent>(e).AngleLimitDeg = 33.0f;
     reg.emplace_or_replace<PropertyAnimatorComponent>(e).ClipPath = "assets/anim/door.sageclip";
     reg.emplace_or_replace<sage::render::LodComponent>(e);
     reg.emplace_or_replace<NetReplicatedComponent>(e);
@@ -220,7 +218,6 @@ TEST(Scene_every_component_survives_save_and_load) {
     struct Has { const char* Name; bool Present; };
     const Has has[] = {
         {"MeshRenderer", r.all_of<MeshRendererComponent>(e)},
-        {"Decal", r.all_of<DecalComponent>(e)},
         {"GIStatic", r.all_of<GIStaticComponent>(e)},
         {"Camera", r.all_of<CameraComponent>(e)},
         {"Light", r.all_of<LightComponent>(e)},
@@ -253,7 +250,7 @@ TEST(Scene_every_component_survives_save_and_load) {
 
 // КОПИЯ ОБЪЕКТА — ПОЛНАЯ: дублирование (Ctrl+D), префаб, вставка и перенос
 // между сценами идут через CopySubtree. Его список компонентов был написан
-// руками и устарел: копия теряла тег, звук, твины, наклейку, LOD,
+// руками и устарел: копия теряла тег, звук, твины, LOD,
 // пост-обработку, сеть — молча, файл префаба выглядел нормальным.
 TEST(Scene_copied_object_keeps_every_component) {
     auto scene = EverythingScene();

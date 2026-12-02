@@ -27,6 +27,7 @@
 // ============================================================================
 #include <atomic>
 #include <memory>
+#include <stdexcept>
 
 #include "sage/app/Application.h"
 #include "sage/app/GameModule.h"
@@ -36,6 +37,44 @@
 #include "sage/render/ResourceManager.h"
 
 namespace {
+
+struct LifecycleState {
+    int Detached = 0;
+    int Destroyed = 0;
+    bool WorkersStopped = true;
+    std::string Order;
+};
+
+class LifecycleLayer final : public sage::Layer {
+public:
+    LifecycleLayer(LifecycleState& state, std::string id, bool failAttach, bool failDetach)
+        : Layer(std::move(id)), m_state(state), m_failAttach(failAttach), m_failDetach(failDetach) {}
+    ~LifecycleLayer() override { ++m_state.Destroyed; }
+    void OnAttach() override {
+        if (m_failAttach) throw std::runtime_error("attach-failure");
+    }
+    void OnDetach() override {
+        ++m_state.Detached;
+        m_state.Order += Name();
+        // Откат OnAttach идёт при живом пуле; штатная остановка — после join.
+        if (!m_failAttach) {
+            m_state.WorkersStopped &= sage::JobSystem::Get().WorkerCount() == 0;
+            auto& context = sage::EngineContext::Current();
+            if (context.Jobs().AcceptingWork() || context.Resources().AcceptingAsyncWork() ||
+                context.Resources().GetStats().PendingAsync != 0)
+                m_state.WorkersStopped = false;
+            bool rejected = false;
+            try { context.Jobs().Dispatch({[&] { m_state.WorkersStopped = false; }}); }
+            catch (const std::logic_error&) { rejected = true; }
+            m_state.WorkersStopped &= rejected;
+        }
+        if (m_failDetach) throw std::runtime_error("detach-failure");
+    }
+private:
+    LifecycleState& m_state;
+    bool m_failAttach;
+    bool m_failDetach;
+};
 
 class ExitProbeLayer : public sage::Layer {
 public:
@@ -86,9 +125,57 @@ sage::Application* sage::CreateApplication(int, char**) {
     config.Height = 240;
     config.VSync = false;
 
-    auto* app = new sage::Application(config);
+    // GLFW отвергает неположительную ширину. После этого отказа тот же
+    // процесс обязан создать приложение: singleton не должен пережить ctor.
+    sage::AppConfig invalid = config;
+    invalid.Width = 0;
+    invalid.Mode = sage::WindowMode::Windowed;
+    bool rejected = false;
+    try { sage::Application failed(invalid); }
+    catch (const std::runtime_error&) { rejected = true; }
+    if (!rejected) throw std::runtime_error("Application accepted invalid window size");
+    if (sage::EngineContext::Current().Device())
+        throw std::runtime_error("Failed Application published its device");
+
+    // Явный внешний контекст и его привязка живут только на время приложения.
+    auto* previous = sage::EngineContext::CurrentOrNull();
+    {
+        sage::EngineContext context;
+        LifecycleState partial, shutdown;
+        bool contextRejected = false;
+        try { sage::Application failed(context, invalid); }
+        catch (const std::runtime_error&) { contextRejected = true; }
+        if (!contextRejected || context.Device() || sage::EngineContext::CurrentOrNull() != previous)
+            throw std::runtime_error("Failed Application did not restore explicit context");
+        {
+            sage::Application probe(context, config);
+            bool caught = false;
+            try { probe.PushLayer(std::make_unique<LifecycleLayer>(partial, "P", true, true)); }
+            catch (const std::runtime_error& error) {
+                caught = std::string(error.what()) == "attach-failure";
+            }
+            if (!caught || partial.Detached != 1 || partial.Destroyed != 1)
+                throw std::runtime_error("Layer attach rollback failed");
+            probe.PushLayer(std::make_unique<LifecycleLayer>(shutdown, "1", false, false));
+            probe.PushLayer(std::make_unique<LifecycleLayer>(shutdown, "2", false, true));
+        }
+        if (shutdown.Order != "21" || shutdown.Destroyed != 2 || !shutdown.WorkersStopped)
+            throw std::runtime_error("Layer shutdown order failed");
+        if (context.Device() || sage::EngineContext::CurrentOrNull() != previous)
+            throw std::runtime_error("Application did not restore its context binding");
+        // A later Application can reuse the explicit context; only composition
+        // reopens admission, never a layer callback during detach.
+        {
+            sage::Application next(context, config);
+            if (!context.Jobs().AcceptingWork() || !context.Resources().AcceptingAsyncWork())
+                throw std::runtime_error("Sequential Application did not reopen admission");
+            context.Jobs().Dispatch({[] {}});
+        }
+    }
+
+    auto app = std::make_unique<sage::Application>(config);
     app->PushLayer(std::make_unique<ExitProbeLayer>());
-    return app;
+    return app.release();
 }
 
 SAGE_MAIN()

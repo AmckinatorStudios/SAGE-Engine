@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <filesystem>
 
 #include <glm/glm.hpp>
 
@@ -324,7 +325,7 @@ TEST(gi_rebuild_after_load_restores_pages) {
     s.SampleCount = 8;
     auto baked = Bake(CollectBakeInput(scene, s, sage::ecs::CollectLighting(scene)));
     CHECK_TRUE(baked->Baked);
-    SavePages(*baked, scenePath);
+    const std::string generation = SavePages(*baked, scenePath);
 
     // «Загрузка»: та же сцена структурно, GI-состояние — как из файла сцены
     // (настройки + отпечаток + флаг baked, без страниц/сущностей).
@@ -334,7 +335,7 @@ TEST(gi_rebuild_after_load_restores_pages) {
     loaded.GI->Settings = s;
     loaded.GI->GeometryHash = baked->GeometryHash;
     loaded.GI->Baked = true;
-    RebuildAfterLoad(loaded, scenePath);
+    RebuildAfterLoad(loaded, scenePath, generation);
 
     CHECK_TRUE(loaded.GI->Baked);
     CHECK_EQ(loaded.GI->Entities.size(), baked->Entities.size());
@@ -349,6 +350,23 @@ TEST(gi_rebuild_after_load_restores_pages) {
         maxDiff = std::max(maxDiff, (double)std::abs(pa.Texels[i].r - pb.Texels[i].r));
     CHECK_TRUE(maxDiff < 0.05);
 
+    // Legacy scenes without pageGeneration still load the old adjacent path.
+    const std::string legacyPath = "test_gi_scene_gi_page0.hdr";
+    std::filesystem::copy_file(std::filesystem::path(generation) / "page0.hdr", legacyPath,
+                              std::filesystem::copy_options::overwrite_existing);
+    // A broken referenced generation must never silently fall back to legacy.
+    std::filesystem::rename(std::filesystem::path(generation) / "page0.hdr",
+                            std::filesystem::path(generation) / "page0.saved");
+    RebuildAfterLoad(loaded, scenePath, generation);
+    CHECK_FALSE(loaded.GI->Baked);
+    std::filesystem::rename(std::filesystem::path(generation) / "page0.saved",
+                            std::filesystem::path(generation) / "page0.hdr");
+    loaded.GI->Baked = true;
+    RebuildAfterLoad(loaded, scenePath);
+    CHECK_TRUE(loaded.GI->Baked);
+    CHECK_EQ(loaded.GI->Pages.size(), baked->Pages.size());
+    std::filesystem::remove(legacyPath);
+
     // Геометрия изменилась после бейка -> лайтмапы обязаны сброситься.
     Scene changed("gi_io");
     BuildBakeScene(changed);
@@ -357,10 +375,10 @@ TEST(gi_rebuild_after_load_restores_pages) {
     changed.GI->Settings = s;
     changed.GI->GeometryHash = baked->GeometryHash;
     changed.GI->Baked = true;
-    RebuildAfterLoad(changed, scenePath);
+    RebuildAfterLoad(changed, scenePath, generation);
     CHECK_FALSE(changed.GI->Baked);
 
-    std::remove("test_gi_scene_gi_page0.hdr");
+    std::filesystem::remove_all(generation);
 }
 
 TEST(gi_transplant_matches_hash) {

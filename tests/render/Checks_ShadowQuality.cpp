@@ -82,7 +82,8 @@ struct Shot {
 // Кадр с тенями из shadows (уже подогнанной) или тот же кадр без теней.
 // Проход теней — общий движковый (RenderShadowDepth): статика, инстансы и
 // скелетные модели рисуются в карту тем же кодом, что и в игре.
-Image RenderSun(FrameRenderer& r, Scene& scene, ShadowMap& shadows, const Shot& shot, bool enabled) {
+Image RenderSun(FrameRenderer& r, Scene& scene, ShadowMap& shadows, const Shot& shot, bool enabled,
+                int debugView = 0) {
     const LightingEnvironment env = sage::ecs::CollectLighting(scene);
     if (enabled) sage::render::RenderShadowDepth(shadows, scene, r.Batch, kW, kH);
     Framebuffer fbo(kW, kH);
@@ -92,7 +93,7 @@ Image RenderSun(FrameRenderer& r, Scene& scene, ShadowMap& shadows, const Shot& 
     device.Clear(true, true);
     const glm::mat4 view = glm::lookAt(shot.Eye, shot.Target, glm::vec3(0.0f, 1.0f, 0.0f));
     const glm::mat4 proj = glm::perspective(glm::radians(45.0f), (float)kW / (float)kH, 0.05f, 300.0f);
-    r.Batch.RenderColor(scene, view, proj, shot.Eye, env, ShadowBinding(shadows, enabled), 0);
+    r.Batch.RenderColor(scene, view, proj, shot.Eye, env, ShadowBinding(shadows, enabled), debugView);
     fbo.Resolve();
     fbo.Bind();
     return Capture(kW, kH);
@@ -121,6 +122,37 @@ ShadowMap::CameraView ViewOf(const Shot& shot, float distance) {
 
 void MaybeDump(const char* name, const Image& image) {
     if (std::getenv("SAGE_DUMP_SHADOWS")) SavePng(name, image);
+}
+
+void TestMagnifiedShadowEdge(FrameRenderer& r) {
+    // A close camera makes individual shadow texels visible. The caster sits
+    // behind the camera so the scanline crosses only its shadow on the floor.
+    const glm::vec3 sun(0.0f, -1.0f, 0.0f);
+    std::unique_ptr<Scene> scene = SunScene(sun);
+    scene->Lighting.Shadows.SunAngle = 0.0f;
+    AddPrimitive(*scene, "Overhang", MeshRef::Type::Cube, {0.0f, 4.0f, 0.0f}, {1.0f, 0.2f, 4.0f});
+    const Shot shot{{0.0f, 2.0f, 0.8f}, {0.0f, 0.0f, 0.0f}};
+    ShadowMap sm(2048, 1);
+    sm.SetLightMatrix(sun, glm::vec3(0.0f), 64.0f);
+    const Image image = RenderSun(r, *scene, sm, shot, true, /*debugView=*/8);
+    MaybeDump("shadow_magnified_edge.png", image);
+
+    const int y = image.Height / 2;
+    auto valueAt = [&](int x) { return image.Pixels[(size_t)(y * image.Width + x) * 3]; };
+    int edgePixels = 0;
+    for (int x = image.Width / 2; x < image.Width; ++x) {
+        const int value = valueAt(x);
+        if (value >= 13 && value <= 242) ++edgePixels; // 5–95% transition
+    }
+    const float metresAcross = 2.0f * glm::length(shot.Eye - shot.Target) *
+                               std::tan(glm::radians(22.5f)) * image.Width / image.Height;
+    const float texelPixels = sm.CascadeTexelSize(0) * image.Width / metresAcross;
+    std::printf("    magnified 2K shadow edge: %d px (%.2f shadow texels)\n",
+                edgePixels, edgePixels / texelPixels);
+    Check(valueAt(image.Width / 2) <= 13 && valueAt(image.Width - 1) >= 242,
+          "magnified test crosses from full shadow to light");
+    Check(edgePixels > texelPixels && edgePixels < texelPixels * 2.2f,
+          "magnified 2K shadow edge is antialiased without a wide blur");
 }
 
 // --- 1. Отрыв тени (peter panning) -------------------------------------------
@@ -432,6 +464,7 @@ void MeasureShadowPassCost(FrameRenderer& r) {
 } // namespace
 
 void RunShadowQualityChecks(FrameRenderer& r) {
+    TestMagnifiedShadowEdge(r);
     TestThinCasterContact(r);
     TestNoSelfShadowing(r);
     TestPenumbraIsNotGrainy(r);

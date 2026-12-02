@@ -1261,3 +1261,145 @@ TEST(skeleton_and_clips_from_import_data_keep_every_field) {
     out.Sample(0.5f, v, q);
     CHECK_NEAR(v.x, 1.0f, 1e-4f);
 }
+
+TEST(Animation_step_changes_at_interior_key_and_invalid_channels_keep_rest_pose) {
+    Skeleton sk;
+    sk.Joints.resize(1);
+    sk.Joints[0].Scale = glm::vec3(2.0f);
+    const glm::quat rest = glm::angleAxis(0.5f, glm::vec3(1, 0, 0));
+    sk.Joints[0].Rotation = rest;
+    AnimChannel step;
+    step.Joint = 0;
+    step.Interp = AnimInterp::Step;
+    step.Times = {0.0f, 1.0f, 2.0f};
+    step.Values = {glm::vec4(0), glm::vec4(5), glm::vec4(8)};
+    AnimChannel scale;
+    scale.Joint = 0;
+    scale.Target = AnimPath::Scale;
+    scale.Times = {0.0f};
+    AnimChannel rotation = scale;
+    rotation.Target = AnimPath::Rotation;
+    rotation.Values = {glm::vec4(0)};
+    AnimationClip clip;
+    clip.Channels = {step, scale, rotation};
+    LocalPose pose;
+    SampleClipPose(sk, &clip, 0.999f, pose);
+    CHECK_EQ(pose.T[0].x, 0.0f);
+    SampleClipPose(sk, &clip, 1.0f, pose);
+    CHECK_EQ(pose.T[0].x, 5.0f);
+    CHECK_EQ(pose.S[0], glm::vec3(2.0f));
+    CHECK_EQ(pose.R[0], rest);
+}
+
+TEST(Animator_root_motion_counts_large_steps_reverse_loops_and_transformed_roots) {
+    Skeleton sk;
+    sk.Root = glm::scale(glm::mat4(1.0f), glm::vec3(2.0f));
+    sk.Joints.resize(2);
+    sk.Joints[0].Parent = 1;
+    AnimChannel track;
+    track.Joint = 1;
+    track.Times = {0.0f, 1.0f};
+    track.Values = {glm::vec4(0), glm::vec4(4, 0, 0, 0)};
+    const std::vector<AnimationClip> clips{{"Walk", 1.0f, {track}}};
+    Animator anim;
+    anim.SetRig(&sk, &clips);
+    anim.SetRootMotion(true);
+    anim.Play(0);
+    anim.Update(2.25f);
+    CHECK_NEAR(anim.ConsumeRootDelta().x, 18.0f, 1e-5);
+    CHECK_NEAR(anim.GlobalMatrices()[1][3].x, 0.0f, 1e-5);
+    anim.SetSpeed(-1.0f);
+    anim.Update(0.5f);
+    CHECK_NEAR(anim.Time(), 0.75f, 1e-5);
+    CHECK_NEAR(anim.ConsumeRootDelta().x, -4.0f, 1e-5);
+    anim.Seek(0.5f);
+    anim.RefreshPose();
+    CHECK_EQ(anim.ConsumeRootDelta().x, 0.0f);
+    anim.SetRig(nullptr, nullptr);
+    CHECK_EQ(anim.BoneCount(), 0);
+    CHECK_EQ(anim.ClipCount(), 0);
+}
+
+TEST(Animator_non_looping_reverse_play_reaches_start_and_stops) {
+    Skeleton sk;
+    sk.Joints.resize(1);
+    const std::vector<AnimationClip> clips{{"Reverse", 1.0f, {}}};
+    Animator anim;
+    anim.SetRig(&sk, &clips);
+    anim.SetSpeed(-1.0f);
+    anim.Play(0, false);
+    anim.Update(0.25f);
+    CHECK_NEAR(anim.Time(), 0.75f, 1e-5);
+    CHECK_TRUE(anim.Playing());
+    anim.Update(2.0f);
+    CHECK_EQ(anim.Time(), 0.0f);
+    CHECK_FALSE(anim.Playing());
+}
+
+TEST(Animator_interrupted_crossfade_starts_at_current_blended_pose) {
+    Skeleton sk;
+    sk.Joints.resize(1);
+    std::vector<AnimationClip> clips;
+    for (float x : {0.0f, 8.0f, 16.0f}) {
+        AnimChannel track;
+        track.Joint = 0;
+        track.Times = {0.0f};
+        track.Values = {glm::vec4(x, 0, 0, 0)};
+        clips.push_back({"Pose", 1.0f, {track}});
+    }
+    Animator anim;
+    anim.SetRig(&sk, &clips);
+    anim.Play(0);
+    anim.CrossFade(1, 1.0f);
+    anim.Update(0.25f);
+    CHECK_NEAR(anim.GlobalMatrices()[0][3].x, 2.0f, 1e-5);
+    anim.CrossFade(2, 1.0f);
+    anim.Update(0.0f);
+    CHECK_NEAR(anim.GlobalMatrices()[0][3].x, 2.0f, 1e-5);
+    anim.Update(0.5f);
+    CHECK_NEAR(anim.GlobalMatrices()[0][3].x, 9.0f, 1e-5);
+}
+
+TEST(Animator_and_IK_handle_invalid_skeleton_parent_chains) {
+    Skeleton sk;
+    sk.Joints.resize(3);
+    sk.Joints[0].Parent = 1;
+    sk.Joints[1].Parent = 0;
+    sk.Joints[2].Parent = 500;
+    for (Joint& joint : sk.Joints) joint.Translation.x = 1.0f;
+    Animator anim;
+    anim.SetRig(&sk, nullptr);
+    CHECK_NEAR(anim.GlobalMatrices()[0][3].x, 2.0f, 1e-5);
+    CHECK_NEAR(anim.GlobalMatrices()[1][3].x, 1.0f, 1e-5);
+    CHECK_NEAR(anim.GlobalMatrices()[2][3].x, 1.0f, 1e-5);
+    CHECK_TRUE(ChainFromEnd(sk, 0, 3).empty());
+    CHECK_TRUE(ChainFromEnd(sk, 2, 2).empty());
+    CHECK_EQ(MaskWeights(sk, {"missing"}), std::vector<float>(3, 0.0f));
+}
+
+TEST(Retarget_preserves_cubic_root_translation_and_rotation_tangents) {
+    Skeleton source = MakeTwoBoneRig();
+    Skeleton target = MakeTwoBoneRig();
+    source.Joints[0].Name = target.Joints[0].Name = "Root";
+    source.Joints[1].Name = target.Joints[1].Name = "Spine";
+    target.Joints[1].Translation = 2.0f * source.Joints[1].Translation;
+    target.Joints[0].Rotation = glm::angleAxis(0.75f, glm::vec3(0, 0, 1));
+    AnimChannel translation;
+    translation.Joint = 0;
+    translation.Interp = AnimInterp::CubicSpline;
+    translation.Times = {0.0f, 1.0f};
+    translation.Values = {glm::vec4(0), glm::vec4(1, 0, 0, 0)};
+    translation.InTangents = {glm::vec4(0), glm::vec4(0)};
+    translation.OutTangents = {glm::vec4(3, 0, 0, 0), glm::vec4(0)};
+    AnimChannel rotation = translation;
+    rotation.Target = AnimPath::Rotation;
+    rotation.Values = {glm::vec4(0, 0, 0, 1), glm::vec4(0, 0, 0, 1)};
+    rotation.OutTangents[0] = glm::vec4(2, 0, 0, 0);
+    const AnimationClip clip{"Curve", 1.0f, {translation, rotation}};
+    const AnimationClip converted = Retarget(clip, source, target);
+    LocalPose original, mapped;
+    SampleClipPose(source, &clip, 0.5f, original);
+    SampleClipPose(target, &converted, 0.5f, mapped);
+    CHECK_NEAR(mapped.T[0].x, original.T[0].x * 2.0f, 1e-5);
+    CHECK_NEAR(std::abs(glm::dot(mapped.R[0], target.Joints[0].Rotation * original.R[0])), 1.0f, 1e-5);
+}

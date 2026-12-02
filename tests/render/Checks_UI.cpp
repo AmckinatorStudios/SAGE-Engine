@@ -305,7 +305,7 @@ void CheckLabelUsesItsOwnFontFile(UIRenderer& ui) {
     // им передают tests/render/references): рядом с этим бинарником движковых
     // ассетов нет, а тест обязан работать на настоящем файле, а не на том, что
     // найдётся случайно.
-    const std::string path = "engine/assets/fonts/sage-default.ttf";
+    const std::string path = SAGE_TEST_ROOT "/engine/assets/fonts/sage-default.ttf";
     auto draw = [&](const std::string& font, float bake) {
         Scene scene("font");
         GameObject e = Screen(scene, "Caption", {(float)kUiW, 40.0f});
@@ -535,7 +535,7 @@ void CheckSharpFontStillFollowsTheSize(UIRenderer& ui) {
         sage::ui::Label label;
         label.Text = "HHHH";
         label.Scale = size;
-        label.Font = "engine/assets/fonts/sage-default.ttf";
+        label.Font = SAGE_TEST_ROOT "/engine/assets/fonts/sage-default.ttf";
         label.FontPixelHeight = 32.0f;
         label.FontFiltering = sage::ui::TextureFiltering::Nearest;
         label.FontSnapPixels = snap;

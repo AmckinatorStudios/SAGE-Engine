@@ -8,6 +8,7 @@
 // (dragset).
 #include "TestFramework.h"
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -16,6 +17,7 @@
 #include "sage/scene/SceneSerializer.h"
 
 #include "../editor/src/DragSet.h"
+#include "../editor/src/EditorHistory.h"
 
 namespace {
 
@@ -30,6 +32,29 @@ std::vector<std::string> RootNames(const Scene& scene) { return Names(scene, sce
 using V = std::vector<std::string>;
 
 } // namespace
+
+TEST(Order_rejected_drop_after_undo_preserves_redo) {
+    auto scene = std::make_unique<Scene>();
+    const int parent = scene->CreateObject("Parent").Id();
+    const int child = scene->CreateObject("Child").Id();
+    scene->SetParentById(child, parent);
+    EditorHistory history([&] { return SceneSerializer::SaveToString(*scene); },
+                          [&](const std::string& text) {
+                              auto restored = SceneSerializer::LoadFromString(text);
+                              if (!restored) return false;
+                              scene = std::move(restored);
+                              return true;
+                          });
+    history.Push();
+    scene->CreateObject("Later");
+    CHECK_TRUE(history.Undo());
+    const std::string before = SceneSerializer::SaveToString(*scene);
+    CHECK_FALSE(history.Apply([&] { return scene->MoveObjects({parent}, child) > 0; }));
+    CHECK_TRUE(SceneSerializer::SaveToString(*scene) == before);
+    CHECK_EQ(history.UndoDepth(), (size_t)0);
+    CHECK_TRUE(history.Redo());
+    CHECK_EQ(scene->Count(), (size_t)3);
+}
 
 TEST(Order_new_scene_keeps_creation_order) {
     Scene s;

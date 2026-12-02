@@ -474,3 +474,32 @@ end
     // Прежде ВСЕ функции раздела Time пропадали (метатаблица глотала запись).
     CHECK_TRUE(w.Global<bool>(o, "has_delta"));
 }
+
+TEST(Lua_animation_component_keeps_named_clip_selected_and_resumes_after_pause) {
+    const sage::anim::Skeleton skeleton;
+    const std::vector<sage::anim::AnimationClip> clips{{"Idle", 1.0f, {}}, {"Walk", 1.0f, {}}};
+    World world;
+    const GameObject object = world.Spawn("Character", "animation_pause", R"(
+        function Start()
+            local animation = self:GetComponent("Animation")
+            assert(animation:Play("Walk", false))
+            assert(animation:GetCurrentAnimation() == "Walk")
+            assert(not animation:Play("missing", true))
+            animation:Stop()
+            assert(not animation:IsPlaying())
+            animation:Resume()
+            assert(animation:IsPlaying("Walk"))
+        end
+    )");
+    AnimationComponent& component = world.scene.Registry().emplace<AnimationComponent>(object.Entity());
+    component.Anim.SetRig(&skeleton, &clips);
+    component.Anim.Play(0);
+    world.Start();
+    world.Frame();
+    CHECK_TRUE(world.errors.empty());
+    CHECK_EQ(component.Clip, 1);
+    CHECK_FALSE(component.Loop);
+    CHECK_TRUE(component.Playing && component.Anim.Playing());
+    component.Anim.Update(0.25f);
+    CHECK_NEAR(component.Anim.Time(), 0.25f, 1e-5);
+}

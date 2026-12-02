@@ -182,11 +182,13 @@ void RunImageEffectChecks() {
         Check(r[0] > r[1] + 60 && std::abs(r[1] - r[2]) < 8, "Negative: красное остаётся красным по оттенку");
     }
     {
-        const unsigned char* r = Px(Run("grayscale", {{"intensity", 1.0f}}), red, y);
+        const Image img = Run("grayscale", {{"intensity", 1.0f}});
+        const unsigned char* r = Px(img, red, y);
         Check(std::abs(r[0] - r[1]) < 4 && std::abs(r[1] - r[2]) < 4, "Grayscale: каналы равны");
     }
     {
-        const unsigned char* g = Px(Run("sepia", {{"intensity", 1.0f}}), gray, y);
+        const Image img = Run("sepia", {{"intensity", 1.0f}});
+        const unsigned char* g = Px(img, gray, y);
         Check(g[0] > g[2] + 8, "Sepia: серое тёплое (красного больше синего)");
     }
     {   // Posterize на 2 уровня: только 0 и 1 (серое ~0.48 -> 0).

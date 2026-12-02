@@ -9,6 +9,8 @@ if (WIN32)
     enable_language(RC)
 endif()
 
+# Engine sources use C++17; this directory-local default leaves the parent
+# standard untouched. Consumers inherit only the cxx_std_17 minimum.
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -25,20 +27,16 @@ if (WIN32)
     add_compile_definitions(NOMINMAX)
 endif()
 
-# Рантайм MSVC — динамический (/MD), ЯВНО и для всех целей сразу.
-#
-# Смешивать /MT и /MD в одной программе нельзя: у статического и динамического
-# рантайма своя куча и своё состояние локали, поэтому компоновщик отказывается
-# сводить их вместе. Оставлять это «по умолчанию» — значит зависеть от того, что
-# ни одна зависимость не переопределит настройку у себя; ровно так Jolt и ломал
-# сборку игры под Windows (см. ниже, USE_STATIC_MSVC_RUNTIME_LIBRARY).
-set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
+# MSVC runtime defaults to /MD; an embedding parent may select /MT instead.
+if (NOT DEFINED CMAKE_MSVC_RUNTIME_LIBRARY)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
+endif()
 
 # Одноконфигурационные генераторы (Makefiles/Ninja) БЕЗ явного CMAKE_BUILD_TYPE
 # собирают без оптимизаций (-O0) — на слабых машинах это в разы медленнее и
 # легко получить случайно, просто набрав `cmake -B build`. Дефолт — Release;
 # явный выбор пользователя (в т.ч. Debug) уважается.
-if (NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+if (CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR AND NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING
         "Тип сборки (Release по умолчанию: без явного выбора получилась бы -O0)" FORCE)
     message(STATUS "SAGE: CMAKE_BUILD_TYPE не задан — использую Release")
@@ -47,8 +45,26 @@ endif()
 # Корень репозитория движка. НЕ CMAKE_SOURCE_DIR: движок умеет подключаться в
 # чужой проект через add_subdirectory (см. Director 3D) — тогда CMAKE_SOURCE_DIR
 # указывает на корень ТОГО проекта, и все пути к ассетам/заголовкам движка
-# уехали бы. CACHE INTERNAL — значение видно вложенным каталогам и хелперам.
-set(SAGE_ENGINE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}" CACHE INTERNAL "Корень репозитория SAGE Engine")
+# уехали бы. Значение локально каталогу SAGE, без записи в cache parent.
+set(SAGE_ENGINE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}")
+set(SAGE_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
+
+set(SAGE_STANDALONE OFF)
+if (CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    set(SAGE_STANDALONE ON)
+endif()
+option(SAGE_BUILD_RUNTIME "Build SagePlayer" ${SAGE_STANDALONE})
+option(SAGE_BUILD_EDITOR "Build SageEditor" ${SAGE_STANDALONE})
+option(SAGE_BUILD_TESTS "Build engine tests" ${SAGE_STANDALONE})
+option(SAGE_BUILD_TOOLS "Build sage_api and sage_build" ${SAGE_STANDALONE})
+set(SAGE_EDITOR_UI_DEFAULT OFF)
+if (SAGE_BUILD_EDITOR OR SAGE_BUILD_TESTS)
+    set(SAGE_EDITOR_UI_DEFAULT ON)
+endif()
+option(SAGE_BUILD_EDITOR_UI "Build ImGui and ImGuizmo libraries" ${SAGE_EDITOR_UI_DEFAULT})
+if ((SAGE_BUILD_EDITOR OR SAGE_BUILD_TESTS) AND NOT SAGE_BUILD_EDITOR_UI)
+    message(FATAL_ERROR "SAGE_BUILD_EDITOR and SAGE_BUILD_TESTS require SAGE_BUILD_EDITOR_UI")
+endif()
 
 # Хелперы сборки (sage_add_game и т.п.)
 list(APPEND CMAKE_MODULE_PATH ${SAGE_ENGINE_ROOT}/cmake)
@@ -71,10 +87,16 @@ file(READ "${SAGE_ENGINE_ROOT}/VERSION" SAGE_ENGINE_VERSION)
 string(STRIP "${SAGE_ENGINE_VERSION}" SAGE_ENGINE_VERSION)
 configure_file(
     ${SAGE_ENGINE_ROOT}/engine/src/sage/core/Version.h.in
-    ${CMAKE_BINARY_DIR}/generated/sage/core/Version.h
+    ${SAGE_GENERATED_DIR}/sage/core/Version.h
     @ONLY
 )
 
+# Dependency options are normal variables in a private scope. CMP0077 makes
+# third-party option() calls honor them without overwriting the parent's cache.
+function(sage_configure_dependencies)
+cmake_policy(SET CMP0077 NEW)
+set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
+set(BUILD_SHARED_LIBS OFF)
 include(FetchContent)
 
 # ---------- GLFW (окно, ввод) ----------
@@ -83,13 +105,17 @@ FetchContent_Declare(
   GIT_REPOSITORY https://github.com/glfw/glfw.git
   GIT_TAG 3.4
 )
-set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
-set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(GLFW_BUILD_DOCS OFF)
+set(GLFW_BUILD_TESTS OFF)
+set(GLFW_BUILD_EXAMPLES OFF)
 if (UNIX AND NOT APPLE)
-    set(GLFW_BUILD_WAYLAND OFF CACHE BOOL "" FORCE)
+    set(GLFW_BUILD_WAYLAND OFF)
 endif()
 FetchContent_MakeAvailable(glfw)
+if (WIN32 AND GLFW_BUILD_WIN32)
+    include(cmake/SageGlfwWin32.cmake)
+    sage_patch_glfw_win32()
+endif()
 
 # GLFW не должен сам подтягивать заголовок OpenGL: единственный поставщик
 # GL-символов в проекте — glad. Без этого порядок включения (glad раньше GLFW)
@@ -154,7 +180,7 @@ FetchContent_MakeAvailable(miniz_src)
 # miniz.h включает miniz_export.h, который обычно генерирует CMake самого miniz
 # (GenerateExportHeader). Для СТАТИЧЕСКОЙ сборки в нём нет ничего, кроме пустого
 # MINIZ_EXPORT: экспортировать из статической библиотеки нечего.
-set(MINIZ_GENERATED_DIR ${CMAKE_BINARY_DIR}/generated/miniz)
+set(MINIZ_GENERATED_DIR ${SAGE_GENERATED_DIR}/miniz)
 file(WRITE ${MINIZ_GENERATED_DIR}/miniz_export.h
 "#ifndef MINIZ_EXPORT_H\n#define MINIZ_EXPORT_H\n#define MINIZ_EXPORT\n#endif\n")
 add_library(miniz STATIC
@@ -173,7 +199,7 @@ FetchContent_Declare(
   GIT_REPOSITORY https://github.com/nlohmann/json.git
   GIT_TAG v3.11.3
 )
-set(JSON_BuildTests OFF CACHE INTERNAL "")
+set(JSON_BuildTests OFF)
 FetchContent_MakeAvailable(json)
 
 # ---------- Lua (язык скриптов) ----------
@@ -270,6 +296,7 @@ target_include_directories(miniaudio INTERFACE external/miniaudio)
 # Собирается как статическая библиотека; линкуется редактором (и движковым
 # ImGuiLayer). Использует собственный GL-загрузчик бэкенда opengl3, поэтому не
 # зависит от нашего glad.
+if (SAGE_BUILD_EDITOR_UI)
 add_library(imgui STATIC
     external/imgui/imgui.cpp
     external/imgui/imgui_draw.cpp
@@ -303,6 +330,7 @@ endif()
 add_library(imguizmo STATIC external/imguizmo/ImGuizmo.cpp)
 target_include_directories(imguizmo PUBLIC external/imguizmo)
 target_link_libraries(imguizmo PUBLIC imgui)
+endif()
 
 # ---------- Vulkan (второй графический бэкенд) ----------
 #
@@ -331,7 +359,7 @@ if (SAGE_VULKAN)
     # генератор «Unix Makefiles» модулей не поддерживает: на раннере с новой
     # CMake конфигурация падала ещё до первой строки кода («Vulkan-Module has
     # C++ sources that may use modules»).
-    set(VULKAN_HEADERS_ENABLE_MODULE OFF CACHE BOOL "" FORCE)
+    set(VULKAN_HEADERS_ENABLE_MODULE OFF)
     FetchContent_MakeAvailable(vulkan_headers)
 
     # volk — загрузчик точек входа Vulkan (MIT, два файла). Берём только
@@ -379,12 +407,12 @@ if (SAGE_VULKAN)
     # оптимизатора SPIRV-Tools. Оптимизатор — самая долгая часть сборки, а
     # выигрыш от него на наших шейдерах меньше, чем стоимость его присутствия в
     # каждом прогоне CI.
-    set(ENABLE_GLSLANG_BINARIES OFF CACHE BOOL "" FORCE)
-    set(ENABLE_HLSL OFF CACHE BOOL "" FORCE)
-    set(ENABLE_OPT OFF CACHE BOOL "" FORCE)
-    set(GLSLANG_TESTS OFF CACHE BOOL "" FORCE)
-    set(GLSLANG_ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
-    set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
+    set(ENABLE_GLSLANG_BINARIES OFF)
+    set(ENABLE_HLSL OFF)
+    set(ENABLE_OPT OFF)
+    set(GLSLANG_TESTS OFF)
+    set(GLSLANG_ENABLE_INSTALL OFF)
+    set(BUILD_TESTING OFF)
     FetchContent_Declare(
       glslang
       GIT_REPOSITORY https://github.com/KhronosGroup/glslang.git
@@ -397,8 +425,12 @@ if (SAGE_VULKAN)
     # для C++ и только целям glslang — править скачанные исходники незачем.
     foreach(_glslang_target SPIRV glslang MachineIndependent GenericCodeGen)
         if (TARGET ${_glslang_target})
-            target_compile_options(${_glslang_target} PRIVATE
-                $<$<COMPILE_LANGUAGE:CXX>:-include cstdint>)
+            if (MSVC)
+                target_compile_options(${_glslang_target} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/FIcstdint>)
+            else()
+                target_compile_options(${_glslang_target} PRIVATE
+                    $<$<COMPILE_LANGUAGE:CXX>:-include cstdint>)
+            endif()
         endif()
     endforeach()
 
@@ -428,31 +460,31 @@ if (SAGE_PHYSICS_JOLT)
       SOURCE_SUBDIR Build  # CMake-проект Jolt лежит в подкаталоге Build/
     )
     # Собираем ТОЛЬКО библиотеку — без сэмплов/тестов/вьюера/hello-world.
-    set(TARGET_UNIT_TESTS OFF CACHE BOOL "" FORCE)
-    set(TARGET_HELLO_WORLD OFF CACHE BOOL "" FORCE)
-    set(TARGET_PERFORMANCE_TEST OFF CACHE BOOL "" FORCE)
-    set(TARGET_SAMPLES OFF CACHE BOOL "" FORCE)
-    set(TARGET_VIEWER OFF CACHE BOOL "" FORCE)
+    set(TARGET_UNIT_TESTS OFF)
+    set(TARGET_HELLO_WORLD OFF)
+    set(TARGET_PERFORMANCE_TEST OFF)
+    set(TARGET_SAMPLES OFF)
+    set(TARGET_VIEWER OFF)
     # Не позволяем Jolt перезаписывать общие флаги компилятора всего проекта
     # (его Build/CMakeLists.txt по умолчанию правит CMAKE_CXX_FLAGS глобально).
-    set(OVERRIDE_CXX_FLAGS OFF CACHE BOOL "" FORCE)
-    set(CROSS_PLATFORM_DETERMINISTIC OFF CACHE BOOL "" FORCE)
-    set(INTERPROCEDURAL_OPTIMIZATION OFF CACHE BOOL "" FORCE)
+    set(OVERRIDE_CXX_FLAGS OFF)
+    set(CROSS_PLATFORM_DETERMINISTIC OFF)
+    set(INTERPROCEDURAL_OPTIMIZATION OFF)
     # Консервативный SIMD: без AVX/AVX2/AVX512 — код запустится и на CI-раннерах,
     # и в headless-окружениях без этих инструкций (иначе возможен SIGILL).
-    set(USE_AVX512 OFF CACHE BOOL "" FORCE)
-    set(USE_AVX2 OFF CACHE BOOL "" FORCE)
-    set(USE_AVX OFF CACHE BOOL "" FORCE)
-    set(USE_F16C OFF CACHE BOOL "" FORCE)
-    set(USE_FMADD OFF CACHE BOOL "" FORCE)
+    set(USE_AVX512 OFF)
+    set(USE_AVX2 OFF)
+    set(USE_AVX OFF)
+    set(USE_F16C OFF)
+    set(USE_FMADD OFF)
     # LZCNT и TZCNT (BMI1) — ТОЖЕ ВЫКЛЮЧЕНЫ. У Jolt они включены по
     # умолчанию, и его флаги (-mlzcnt -mbmi) расходятся по всему движку: на
     # процессорах с AVX, но без BMI1 (Sandy Bridge, Ivy Bridge, ранние AMD FX)
     # игра падала с «недопустимой инструкцией», а LZCNT исполнялся как BSR —
     # молча и с другим ответом. Базовый набор сборки — SSE4.2 + POPCNT
     # (sage/core/Cpu.h); сторожит тест Cpu_build_targets_old_processors.
-    set(USE_LZCNT OFF CACHE BOOL "" FORCE)
-    set(USE_TZCNT OFF CACHE BOOL "" FORCE)
+    set(USE_LZCNT OFF)
+    set(USE_TZCNT OFF)
     # Предупреждения Jolt НЕ должны быть ошибками.
     #
     # Jolt собирается с /W4 /WX (или -Wall -Werror), и это его право — но
@@ -464,21 +496,13 @@ if (SAGE_PHYSICS_JOLT)
     # SDK предупреждение исчезнет, — значит снова остаться без сборки в самый
     # неподходящий момент. Собственный код движка при этом продолжает собираться
     # со своими предупреждениями: это послабление касается ТОЛЬКО зависимости.
-    set(ENABLE_ALL_WARNINGS OFF CACHE BOOL "" FORCE)
-    # Рантайм MSVC — динамический, как у всего остального.
-    #
-    # Jolt по умолчанию включает USE_STATIC_MSVC_RUNTIME_LIBRARY и собирает СЕБЯ
-    # с /MT. Смешивать статический и динамический рантайм в одной программе
-    # нельзя: получаются две копии кучи и две копии состояния локали, а
-    # компоновщик честно отказывается — «mismatch detected for RuntimeLibrary»
-    # и десятки LNK2005 на дублирующихся символах. Именно на этом падала сборка
-    # игры под Windows, уже после того как весь код скомпилировался.
-    #
-    # Выравниваем на динамический, а не на статический: /MT у всех целей потянул
-    # бы за собой ту же несовместимость с любой другой зависимостью, собранной
-    # обычным способом, — а плагины редактора это ещё и .dll, которым отдельная
-    # копия кучи противопоказана.
-    set(USE_STATIC_MSVC_RUNTIME_LIBRARY OFF CACHE BOOL "" FORCE)
+    set(ENABLE_ALL_WARNINGS OFF)
+    # Keep Jolt runtime consistent with the engine and embedding parent.
+    if (CMAKE_MSVC_RUNTIME_LIBRARY MATCHES "DLL$")
+        set(USE_STATIC_MSVC_RUNTIME_LIBRARY OFF)
+    else()
+        set(USE_STATIC_MSVC_RUNTIME_LIBRARY ON)
+    endif()
     FetchContent_MakeAvailable(jolt)
     if (TARGET Jolt)
         message(STATUS "SAGE: физический бэкенд Jolt включён (v5.3.0)")
@@ -494,18 +518,15 @@ if (SAGE_PHYSICS_JOLT)
     endif()
 endif()
 
+endfunction()
+sage_configure_dependencies()
+
 # ============================================================================
 #  Модули проекта
 #
-#  Движок собирается ВСЕГДА; всё остальное (рантайм-плеер, редактор, тесты) — переключаемо. Дефолт ON: обычная сборка репозитория движка ничем
-#  не отличается от прежней. Выключение нужно СТОРОННЕМУ приложению, которое
-#  подключает движок к себе через add_subdirectory (например, инструмент
-#  анимации Director 3D) — ему нужна только библиотека sage::engine плюс
-#  общие зависимости (imgui/imguizmo/json), а не чужие исполняемые файлы.
+#  Standalone builds enable applications, tests and tools by default.
+#  Embedded builds default to sage::engine only (options declared above).
 # ============================================================================
-option(SAGE_BUILD_RUNTIME "Собрать рантайм-плеер SagePlayer" ON)
-option(SAGE_BUILD_EDITOR  "Собрать редактор SageEditor" ON)
-option(SAGE_BUILD_TESTS   "Собрать модульные тесты движка" ON)
 # Интеграционное приложение TestGame (tests/integration/testgame) — проверка
 # подсистем на настоящем игровом цикле для smoke-теста. Часть тестовой
 # инфраструктуры: без SAGE_BUILD_TESTS не собирается; отдельным флагом — чтобы
@@ -515,6 +536,15 @@ cmake_dependent_option(SAGE_BUILD_INTEGRATION_TESTS
     "Собрать интеграционное приложение TestGame" ON "SAGE_BUILD_TESTS" OFF)
 
 add_subdirectory(engine)
+
+option(SAGE_BUILD_UPLOAD_BENCHMARK "Build Vulkan upload benchmark and readback checks" OFF)
+if (SAGE_BUILD_UPLOAD_BENCHMARK)
+    if (NOT TARGET volk)
+        message(FATAL_ERROR "SAGE_BUILD_UPLOAD_BENCHMARK requires SAGE_VULKAN")
+    endif()
+    enable_testing()
+    add_subdirectory(tests/uploads)
+endif()
 
 if (SAGE_BUILD_RUNTIME)
     add_subdirectory(runtime)
@@ -534,8 +564,10 @@ endif()
 # защита на случай частичного checkout, а не как признак опциональности.
 # Каталог API скриптов в файл (подсказки, таблица проверки типов): им пользуется
 # scripts/gen_script_api.py, поэтому собирается вместе с движком.
-add_subdirectory(tools/sage_api)
-add_subdirectory(tools/sage_build)
+if (SAGE_BUILD_TOOLS)
+    add_subdirectory(tools/sage_api)
+    add_subdirectory(tools/sage_build)
+endif()
 
 if (SAGE_BUILD_EDITOR AND EXISTS "${SAGE_ENGINE_ROOT}/editor/CMakeLists.txt")
     add_subdirectory(editor)

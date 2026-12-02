@@ -21,6 +21,7 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 #include "ParticleUi.h"
+#include "sage/assets/GridAtlas.h"
 #include "sage/render/ParticleCurves.h"
 #include "sage/render/ParticleEffect.h"
 #include "sage/render/ParticleEffectIO.h"
@@ -32,6 +33,38 @@
 #include "sage/scene/SceneSerializer.h"
 
 using namespace sage::fx;
+
+TEST(Particles_atlas_rejects_combined_dimensions_and_byte_budgets) {
+    sage::assets::GridAtlasLayout layout;
+    // Each frame fits an 8x8 GPU, but the four frames need an 10x6 atlas.
+    CHECK_FALSE(sage::assets::PlanGridAtlas(4, 5, 3, 8, 1024, layout));
+    CHECK_FALSE(sage::assets::PlanGridAtlas(4, 5, 3, 16, 239, layout));
+    CHECK_TRUE(sage::assets::PlanGridAtlas(4, 5, 3, 16, 240, layout));
+    CHECK_EQ(layout.Width, 10);
+    CHECK_EQ(layout.Height, 6);
+    CHECK_EQ(layout.Bytes, size_t(240));
+}
+
+TEST(Particles_rejects_out_of_range_flipbook_json_and_guards_native_frame_count) {
+    ParticleEffect effect;
+    effect.Texture = "old.png";
+    std::string error;
+    for (const char* invalid : {"0", "-1", "65", "65536", "4294967297", "1.5", "null"}) {
+        const std::string json = std::string("{\"texture\":\"sheet.png\",\"tilesX\":") +
+                                 invalid + ",\"tilesY\":64}";
+        CHECK_FALSE(EffectFromJson(json, effect, &error));
+        CHECK_TRUE(error.find("tilesX") != std::string::npos);
+        CHECK_EQ(effect.Texture, std::string("old.png"));
+    }
+    CHECK_TRUE(EffectFromJson(R"({"texture":"sheet.png","tilesX":64,"tilesY":64})", effect));
+    CHECK_EQ(ParticleEmitter::FrameCount(effect), 4096);
+    effect.TilesX = effect.TilesY = 65536;
+    CHECK_EQ(ParticleEmitter::FrameCount(effect), 1);
+    CHECK_TRUE(EffectFromJson(R"({"tilesX":0,"tilesY":0})", effect));
+    CHECK_EQ(effect.TilesX, 0);
+    CHECK_EQ(effect.TilesY, 0);
+    CHECK_EQ(ParticleEmitter::FrameCount(effect), 1);
+}
 
 namespace {
 
@@ -649,6 +682,77 @@ TEST(Particles_stream_spawn_and_world_collision) {
     CHECK_TRUE(queries > 0);
     CHECK_EQ((int)askedMask, 4);   // запрос идёт по слоям эффекта
 }
+
+
+// Global budget is shared by immediate bursts and subsequent emissions.
+TEST(Particles_global_budget_clamps_burst_to_remaining_capacity) {
+    ParticleSystem system;
+    auto effect = Quiet();
+    effect.MaxParticles = static_cast<int>(ParticleSystem::kMaxParticles);
+    system.Burst(effect, glm::vec3(0), effect.MaxParticles - 3);
+    system.Burst(effect, glm::vec3(0), 20);
+    CHECK_EQ(system.AliveCount(), ParticleSystem::kMaxParticles);
+    system.Burst(effect, glm::vec3(0), 20);
+    CHECK_EQ(system.AliveCount(), ParticleSystem::kMaxParticles);
+}
+
+TEST(Particles_global_budget_is_shared_by_streams_and_explicit_spawn) {
+    ParticleSystem system;
+    auto effect = Quiet();
+    effect.MaxParticles = static_cast<int>(ParticleSystem::kMaxParticles);
+    effect.RateOverTime = 200000;
+    for (const char* id : {"first", "second", "third"}) {
+        system.CreateStream(id, effect, glm::vec3(0));
+        system.SetStreamActive(id, true);
+    }
+    for (int i = 0; i < 3; ++i) {
+        system.Update(0.25f);
+        CHECK_TRUE(system.AliveCount() <= ParticleSystem::kMaxParticles);
+    }
+    CHECK_EQ(system.AliveCount(), ParticleSystem::kMaxParticles);
+    ParticleInit particle;
+    CHECK_EQ(system.Spawn("first", &particle, 1), 0);
+    for (const char* id : {"first", "second", "third"}) system.SetStreamActive(id, false);
+    for (int i = 0; i < 42; ++i) system.Update(0.25f);
+    CHECK_EQ(system.AliveCount(), size_t(0));
+    CHECK_EQ(system.Spawn("first", &particle, 1), 1);
+}
+
+TEST(Particles_global_budget_covers_pending_bursts_and_sub_emitters) {
+    ParticleSystem system;
+    auto effect = Quiet();
+    effect.MaxParticles = static_cast<int>(ParticleSystem::kMaxParticles);
+    system.Burst(effect, glm::vec3(0), effect.MaxParticles - 4);
+    effect.RateOverTime = 60;
+    effect.SubEmitters.push_back({SubEmitter::Trigger::Birth, "child.sagefx", 100});
+    system.SetEffectLoader([](const std::string&, ParticleEffect& child) {
+        child = Quiet();
+        return true;
+    });
+    system.SyncEmitter(1, effect, kIdentity, true);
+    system.EmitNow(1, 1);
+    system.Update(kDt);
+    CHECK_EQ(system.AliveCount(), ParticleSystem::kMaxParticles);
+    CHECK_EQ(system.FindEmitter(1)->Particles().size(), size_t(2));
+    system.ClearEmitter(1);
+    CHECK_EQ(system.AliveCount(), ParticleSystem::kMaxParticles - 4);
+}
+
+TEST(Particles_global_budget_also_bounds_prewarm) {
+    ParticleSystem system;
+    auto effect = Quiet();
+    effect.MaxParticles = static_cast<int>(ParticleSystem::kMaxParticles);
+    system.Burst(effect, glm::vec3(0), effect.MaxParticles - 2);
+    effect.Prewarm = true;
+    effect.Duration = 0.2f;
+    effect.RateOverTime = 1000;
+    system.CreateStream("prewarm", effect, glm::vec3(0));
+    system.SetStreamActive("prewarm", true);
+    system.Update(kDt);
+    CHECK_EQ(system.AliveCount(), ParticleSystem::kMaxParticles);
+    CHECK_EQ(system.StreamAlive("prewarm"), size_t(2));
+}
+
 
 TEST(Particles_sprite_refs_round_trip_in_effects_and_scenes) {
     using sage::assets::SpriteRef;

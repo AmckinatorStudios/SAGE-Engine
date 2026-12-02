@@ -457,3 +457,46 @@ TEST(AnimGraph_real_skinned_model) {
         maxNamed = std::max(maxNamed, glm::length(named.Pose().T[i] - p0.T[i]));
     CHECK_TRUE(maxNamed < 1e-3f);
 }
+
+TEST(AnimGraph_reuses_shared_pose_branches_per_frame) {
+    AnimGraph graph = NewAnimGraph();
+    int previous = graph.Add(AnimNodeKind::Clip);
+    graph.Find(previous)->ClipPath = "walk.sageanim";
+    // Каждый уровень дважды использует одну и ту же позу.
+    for (int i = 0; i < 24; ++i) {
+        const int next = graph.Add(AnimNodeKind::Blend);
+        graph.Find(next)->Weight = 0.5f;
+        CHECK_TRUE(graph.Connect(previous, next, kBlendPinA));
+        CHECK_TRUE(graph.Connect(previous, next, kBlendPinB));
+        previous = next;
+    }
+    CHECK_TRUE(graph.Connect(previous, graph.OutputNode(), 0));
+    const Skeleton sk = TwoBones();
+    AnimGraphInstance instance;
+    instance.Bind(std::make_shared<const AnimGraph>(graph), &sk, nullptr, MemoryLoader(IdleWalkFiles()));
+    instance.Update(0.25f);
+    CHECK_NEAR(instance.Pose().T[0].x, 2.5f, 1e-5);
+    instance.Update(0.25f);
+    CHECK_NEAR(instance.Pose().T[0].x, 5.0f, 1e-5);
+}
+
+TEST(AnimGraph_blends_root_deltas_across_loop_seams) {
+    const Skeleton sk = TwoBones();
+    const auto graph = std::make_shared<const AnimGraph>(IdleWalkGraph());
+    AnimGraphInstance instance;
+    instance.Bind(graph, &sk, nullptr, MemoryLoader(IdleWalkFiles()));
+    Animator animator;
+    animator.SetRig(&sk, nullptr);
+    animator.SetRootMotion(true);
+    instance.SetFloat("Speed", 0.5f);
+    instance.Update(2.25f, animator.RootMotionJoint());
+    animator.SetExternalPose(&instance.Pose(), instance.RootDelta());
+    animator.Update(2.25f);
+    CHECK_NEAR(animator.ConsumeRootDelta().x, 11.25f, 1e-5);
+    CHECK_EQ(animator.GlobalMatrices()[0][3].x, 0.0f);
+    animator.Update(0.0f);
+    CHECK_EQ(animator.ConsumeRootDelta().x, 0.0f);
+    instance.SetFloat("Speed", 1.0f);
+    instance.Update(0.0f, animator.RootMotionJoint());
+    CHECK_EQ(instance.RootDelta().x, 0.0f);
+}

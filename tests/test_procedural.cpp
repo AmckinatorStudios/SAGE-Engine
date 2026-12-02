@@ -353,11 +353,14 @@ TEST(script_texture_load_reads_pixels_bottom_up) {
 // и прежний код собирал строку из nullptr — игра со скином, которого нет,
 // падала целиком.
 #include <thread>
+#include "sage/core/EngineContext.h"
 #include "sage/render/Texture.h"
 TEST(missing_image_is_an_error_not_a_crash_in_a_fresh_thread) {
+    auto* context = sage::EngineContext::CurrentOrNull();
     bool scriptFailedCleanly = false;
     bool textureThrew = false;
     std::thread([&] {
+        sage::EngineContextBinding binding(context);
         ScriptEngine se;
         Scene scene("P");
         se.BindScene(scene);
@@ -369,6 +372,7 @@ TEST(missing_image_is_an_error_not_a_crash_in_a_fresh_thread) {
                               L["err"].get<std::string>().find("нет/такого/файла.png") != std::string::npos;
     }).join();
     std::thread([&] {
+        sage::EngineContextBinding binding(context);
         try {
             Texture t("нет/такой/текстуры.png");
         } catch (const std::exception& e) {

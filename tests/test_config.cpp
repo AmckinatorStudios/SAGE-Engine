@@ -23,6 +23,21 @@
 using sage::EngineConfig;
 using sage::QualityPreset;
 
+TEST(Config_rejects_wrong_field_types_without_applying_partial_overrides) {
+    const std::string path = "sage_config_wrong_type_test.cfg";
+    {
+        std::ofstream file(path);
+        file << R"({"window":{"width":1920},"graphics":{"shadows":"enabled"}})";
+    }
+    EngineConfig config;
+    config.Width = 1024;
+    config.Shadows = false;
+    CHECK_FALSE(config.LoadFile(path));
+    CHECK_EQ(config.Width, 1024);
+    CHECK_FALSE(config.Shadows);
+    std::remove(path.c_str());
+}
+
 // Ресурсы движка ищутся рядом с БИНАРНИКОМ, а не в текущей папке. Это тот самый
 // перекос, из-за которого SAGE Player нельзя было запустить откуда угодно:
 // шейдеры лежали рядом с ним, а искал он их от CWD — и падал насмерть, стоило

@@ -8,6 +8,7 @@
 #include "sage/core/JobSystem.h"
 
 #include <atomic>
+#include <limits>
 #include <numeric>
 #include <stdexcept>
 #include <vector>
@@ -29,6 +30,23 @@ TEST(JobSystem_parallel_for_covers_every_index_once) {
     for (std::size_t i = 0; i < N; ++i)
         if (visits[i] != 1) { allOnce = false; break; }
     CHECK_TRUE(allOnce);
+}
+
+TEST(JobSystem_parallel_for_partitions_the_largest_size_without_overflow) {
+    JobSystem& jobs = JobSystem::Get();
+    jobs.Initialize(2);
+    const size_t count = std::numeric_limits<size_t>::max();
+    const size_t per = count / 3;
+    std::atomic<int> visits{0};
+    std::atomic<int> exact{0};
+    jobs.ParallelFor(count, [&](size_t begin, size_t end) {
+        ++visits;
+        if ((begin == 0 && end == per) ||
+            (begin == per && end == 2 * per) ||
+            (begin == 2 * per && end == count)) ++exact;
+    }, 1);
+    CHECK_EQ(visits.load(), 3);
+    CHECK_EQ(exact.load(), 3);
 }
 
 TEST(JobSystem_parallel_for_result_matches_serial) {
@@ -105,6 +123,36 @@ TEST(JobSystem_dispatch_runs_all_tasks) {
     for (int i = 0; i < 8; ++i) tasks.push_back([&] { counter.fetch_add(1); });
     js.Dispatch(tasks);
     CHECK_EQ(counter.load(), 8);
+}
+
+TEST(JobSystem_nested_work_on_single_worker_completes) {
+    JobSystem js;
+    js.Initialize(1);
+    std::atomic<int> count{0};
+    // Второй callback гарантированно исполняется воркером. На старом коде
+    // вложенный Dispatch ожидает задачу, оставшуюся в очереди этого воркера.
+    js.Dispatch({[] {}, [&] {
+        js.Dispatch({[&] { ++count; }, [&] { ++count; }});
+        js.ParallelFor(10, [&](std::size_t b, std::size_t e) {
+            count.fetch_add(static_cast<int>(e - b));
+        }, 1);
+    }});
+    CHECK_EQ(count.load(), 12);
+}
+
+TEST(JobSystem_nested_exception_does_not_poison_pool) {
+    JobSystem js;
+    js.Initialize(1);
+    bool caught = false;
+    try {
+        js.Dispatch({[] {}, [&] {
+            js.Dispatch({[] { throw std::runtime_error("nested"); }, [] {}});
+        }});
+    } catch (const std::runtime_error&) { caught = true; }
+    CHECK_TRUE(caught);
+    std::atomic<int> count{0};
+    js.Dispatch({[&] { ++count; }, [&] { ++count; }});
+    CHECK_EQ(count.load(), 2);
 }
 
 // --- Планировщик систем -------------------------------------------------------
@@ -247,7 +295,7 @@ TEST(Profiler_builds_a_nested_breakdown_without_gpu_timers) {
     CHECK_FALSE(sage::profile::GpuTimersAvailable());
     CHECK_TRUE(sage::profile::FrameCpuMs() >= 0.0);
 
-    sage::profile::SetEnabled(false);
+    sage::profile::Shutdown(*device);
     sage::rhi::GraphicsDevice::SetCurrent(nullptr);
 }
 

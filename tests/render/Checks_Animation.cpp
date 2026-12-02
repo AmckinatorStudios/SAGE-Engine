@@ -27,7 +27,6 @@
 #include "sage/anim/AnimationSystem.h"
 #include "sage/render/SkinnedModelPass.h"
 #include "sage/assets/AssetCache.h"
-#include "sage/ecs/DecalSystem.h"
 #include "sage/ecs/LightSystem.h"
 #include "sage/ecs/RenderBatch.h"
 #include "sage/render/Framebuffer.h"
@@ -250,6 +249,24 @@ void TestInverseKinematicsECS() {
     live.Goals[0].Enabled = true;
     sage::anim::UpdateAnimators(*scene, 1.0f / 60.0f);
     Check(glm::length(endWorld() - target) < 0.02f, "включённая обратно цель снова держит");
+
+    live.Goals[0].Weight = 0.001f;
+    sage::anim::UpdateAnimators(*scene, 0.0f);
+    Check(glm::length(endWorld() - restWorld) < 0.01f,
+          "малый вес IK сохраняет почти всю исходную позу");
+    live.Goals[0].Weight = 1.0f;
+
+    const int root = live.Goals[0].RootJoint;
+    sage::anim::OverrideJointRotation(am.PoseOverrides, sk, root,
+                                      glm::angleAxis(0.25f, glm::vec3(1, 0, 0)));
+    const glm::quat manual = am.PoseOverrides[root].Rotation;
+    sage::anim::UpdateAnimators(*scene, 0.0f);
+    Check(am.PoseOverrides[root].HasRotation && am.PoseOverrides[root].Rotation == manual,
+          "IK сохраняет ручной поворот сустава");
+    scene->Registry().remove<IKComponent>(rig.Entity());
+    sage::anim::UpdateAnimators(*scene, 0.0f);
+    Check(glm::length(endWorld() - target) > 0.02f,
+          "после удаления IK остаётся только ручная поза");
 }
 
 
@@ -308,12 +325,27 @@ void TestAnimationUsesMeshModel(FrameRenderer& r) {
     device.BindDefaultFramebuffer();
     Check(stats.Total == 0, "статический проход не рисует анимированный объект второй раз");
 
+    Check(am.Anim.Time() == 0.0f, "пауза при загрузке держит первый кадр");
+    am.Playing = true;
+    sage::anim::UpdateAnimators(*scene, 0.01f);
+    Check(am.Anim.Time() > 0.0f, "клип, загруженный на паузе, возобновляется");
+
+    am.Source = AnimationComponent::SourceKind::Graph;
+    sage::anim::UpdateAnimators(*scene, 0.01f);
+    Check(am.Anim.CurrentClip() == -1 && !am.GraphProblem.empty(),
+          "неназначенный граф оставляет скелет в позе покоя");
+    am.Source = AnimationComponent::SourceKind::Clip;
+    sage::anim::UpdateAnimators(*scene, 0.01f);
+    Check(am.Anim.CurrentClip() >= 0, "возврат из графа восстанавливает клип модели");
+
     // Смена модели в Mesh обязана переехать в скелет: иначе клипы играли бы по
     // костям, которых у новой модели нет.
     mr.Ref.path.clear();
     mr.Ref.type = MeshRef::Type::None;
     sage::anim::UpdateAnimators(*scene, 0.0f);
     Check(am.ResolvedFrom.empty(), "смена модели в Mesh переинициализирует скелет");
+    Check(!am.Model && am.Anim.ClipCount() == 0 && am.Anim.BoneCount() == 0,
+          "удаление модели очищает палитру и ссылки на клипы");
 }
 
 // --- ПЕРСОНАЖ УЧАСТВУЕТ В ОТЛАДОЧНЫХ ВИДАХ КАДРА -----------------------------

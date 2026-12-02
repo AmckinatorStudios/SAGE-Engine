@@ -194,3 +194,29 @@ TEST(Clip_import_file_name_is_short_stable_and_unique) {
         if (((unsigned char)ru[i] & 0xC0) == 0x80) CHECK_TRUE(i > 0 && ((unsigned char)ru[i - 1] >= 0x80));
     CHECK_TRUE(ru.size() > 9 && ru.substr(ru.size() - 9) == ".sageanim");
 }
+
+TEST(Clip_cubic_spline_roundtrip_preserves_intermediate_pose) {
+    const fs::path dir = TempDir("sage_clip_cubic");
+    const std::string file = (dir / "cubic.sageanim").string();
+    const Skeleton sk = MakeSkeleton({"Root", "Spine"});
+    AnimationClip clip = MakeClip(1);
+    AnimChannel& channel = clip.Channels.front();
+    channel.Interp = AnimInterp::CubicSpline;
+    channel.InTangents = {glm::vec4(0), glm::vec4(0)};
+    channel.OutTangents = {glm::vec4(10, 0, 0, 0), glm::vec4(0)};
+    SaveClip(ToAsset(clip, sk), file);
+    const AnimationClip bound = Bind(LoadClip(file), sk);
+    CHECK_EQ(bound.Channels.size(), clip.Channels.size());
+    if (bound.Channels.empty()) return;
+    const AnimChannel& restored = bound.Channels.front();
+    CHECK_TRUE(restored.Interp == AnimInterp::CubicSpline);
+    CHECK_EQ(restored.InTangents, channel.InTangents);
+    CHECK_EQ(restored.OutTangents, channel.OutTangents);
+    glm::vec3 expected(0), actual(0);
+    glm::quat unused;
+    CHECK_TRUE(channel.Sample(0.5f, expected, unused));
+    CHECK_TRUE(restored.Sample(0.5f, actual, unused));
+    CHECK_NEAR(actual.x, expected.x, 1e-5);
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+}

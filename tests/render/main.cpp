@@ -25,7 +25,9 @@
 #include "Fixture.h"
 
 #include "sage/core/EngineContext.h"
+#include "sage/core/CrashHandler.h"
 #include "sage/core/Log.h"
+#include "sage/core/Profiler.h"
 #include "sage/core/Window.h"
 #include "sage/render/ResourceManager.h"
 #include "sage/rhi/GraphicsDevice.h"
@@ -33,6 +35,9 @@
 using namespace sage::rendertest;
 
 int main(int argc, char** argv) {
+    sage::CrashHandler::Config crash;
+    crash.AppName = "sage_render_tests";
+    sage::CrashHandler::Install(crash);
     // Подсистемы движка — на весь прогон: кадровые проверки грузят текстуры и
     // модели через кэш ресурсов, а закрывается он здесь, пока GL-контекст жив.
     sage::ScopedEngineContext engineContext;
@@ -103,6 +108,7 @@ int main(int argc, char** argv) {
     // съёмка, заведённая проверкой, иначе уничтожалась бы в деструкторе
     // контекста, уже без GL, и прогон падал на выходе.
     sage::EngineContext::Current().ReleaseGpuResources();
+    sage::profile::Shutdown(*device);
     sage::rhi::GraphicsDevice::SetCurrent(nullptr);
 
     std::printf("\n=============================\n");

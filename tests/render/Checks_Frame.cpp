@@ -24,7 +24,6 @@
 
 #include "sage/anim/AnimationSystem.h"
 #include "sage/assets/AssetCache.h"
-#include "sage/ecs/DecalSystem.h"
 #include "sage/ecs/LightSystem.h"
 #include "sage/ecs/RenderBatch.h"
 #include "sage/render/ScenePasses.h"
@@ -53,6 +52,44 @@ void TestScenePerspective(FrameRenderer& r, Scene& scene) {
     Report("scene_perspective", CompareWithReference(
                                     "scene_perspective",
                                     RenderFrame(r, scene, PerspectiveProj(), BaseChain(), kW, kH)));
+}
+
+void TestOrthoLightingUsesParallelView(FrameRenderer& r) {
+    Scene scene("OrthoLighting");
+    LightingEnvironment& env = scene.Lighting;
+    env.Sun.Direction = {0.0f, -1.0f, 0.0f};
+    env.Sun.Intensity = 1.0f;
+    env.Fog.Enabled = false;
+    GameObject floor = scene.CreateObject("Plane");
+    floor.GetTransform().Scale = glm::vec3(8.0f);
+    MeshRendererComponent& mesh = floor.Renderer();
+    mesh.Ref = MeshRef{MeshRef::Type::Plane};
+    mesh.MeshPtr = ResourceManager::Instance().GetPrimitive(MeshRef::Type::Plane);
+    mesh.Color = glm::vec3(0.4f);
+
+    Framebuffer target(kW, kH);
+    const glm::mat4 view = glm::lookAt(glm::vec3(0, 5, 0), glm::vec3(0), glm::vec3(0, 0, -1));
+    const glm::mat4 ortho = glm::ortho(-2.0f, 2.0f, -1.5f, 1.5f, 0.1f, 10.0f);
+    auto capture = [&](const glm::mat4& projection, glm::vec3 viewPos) {
+        target.Bind();
+        auto& device = sage::rhi::GraphicsDevice::Get();
+        device.SetClearColor(0, 0, 0, 1);
+        device.Clear(true, true);
+        r.Batch.RenderColor(scene, view, projection, viewPos, env, ShadowBinding{}, 0);
+        return Capture(kW, kH);
+    };
+    const glm::vec3 center(0.0f);
+    const glm::vec3 shifted(2.0f, 0.02f, 0.0f);
+    const Image orthoCenter = capture(ortho, center);
+    const Image perspectiveShifted = capture(PerspectiveProj(), shifted);
+    const Image perspectiveCenter = capture(PerspectiveProj(), center);
+    const Image orthoShifted = capture(ortho, shifted);
+    const size_t middle = (static_cast<size_t>(kH / 2) * kW + kW / 2) * 3;
+    Check(orthoCenter.Pixels[middle] > 25 && orthoCenter.Pixels == orthoShifted.Pixels,
+          "orthographic PBR stays lit when the view pivot crosses the surface");
+    Check(perspectiveCenter.Pixels != perspectiveShifted.Pixels,
+          "perspective PBR uses the eye again after an orthographic view");
+    sage::rhi::GraphicsDevice::Get().BindDefaultFramebuffer();
 }
 
 // Выключенные тени НЕ ДОЛЖНЫ означать чёрную сцену.
@@ -905,65 +942,6 @@ void TestEmissive(FrameRenderer& r, Scene& scene) {
     Check(halo > 0.5, "свечение даёт ореол вокруг объекта (bloom подхватывает)");
 }
 
-// --- Наклейки ---------------------------------------------------------------
-//
-// Проверяется то, ради чего наклейки существуют: положенная на пол картинка
-// ВИДНА в кадре и не дерётся с ним за глубину. Геометрия проекции проверена
-// юнит-тестами (tests/test_decals.cpp); здесь — что она доезжает до экрана.
-void TestDecals(FrameRenderer& r) {
-    auto build = [&](bool withDecal) {
-        Scene local;
-        // Свет — явной строкой: сцена сама собой больше не светится (см.
-        // LightingEnvironment::Sun), а наклейку надо чем-то осветить.
-        local.Lighting.Sun.Direction = glm::normalize(glm::vec3(-0.3f, -1.0f, -0.4f));
-        local.Lighting.Sun.Intensity = 1.6f;
-        GameObject floor = local.CreateObject("Floor");
-        MeshRendererComponent& fmr = floor.Renderer();
-        fmr.Ref = MeshRef{MeshRef::Type::Cube, ""};
-        fmr.MeshPtr = std::make_shared<Mesh>(sage::render::BuildCube().Vertices,
-                                             sage::render::BuildCube().Indices);
-        fmr.Color = glm::vec3(0.25f, 0.25f, 0.28f);
-        floor.GetTransform().Scale = glm::vec3(8.0f, 0.5f, 8.0f);
-
-        if (withDecal) {
-            GameObject d = local.CreateObject("Decal");
-            d.Renderer().Ref = MeshRef{MeshRef::Type::None, ""};
-            // Ярко-красная наклейка на верхней грани (она на y = +0.25).
-            d.Renderer().Color = glm::vec3(1.0f, 0.05f, 0.05f);
-            d.GetTransform().Position = glm::vec3(0.0f, 0.25f, 0.0f);
-            d.GetTransform().Rotation = glm::vec3(-90.0f, 0.0f, 0.0f);
-            d.GetTransform().Scale = glm::vec3(3.0f);
-            local.Registry().emplace<DecalComponent>(d.Entity());
-            const sage::ecs::DecalBuildStats st =
-                sage::ecs::BuildDecals(local, sage::ecs::MakeDecalMesh);
-            Check(st.Triangles > 0, "наклейка построила геометрию по сцене");
-        }
-        sage::render::PostChain fx = BaseChain();
-        RemoveEffect(fx, "bloom");  // ореол размыл бы границу, которую меряем
-        return RenderFrame(r, local, PerspectiveProj(), fx, kW, kH);
-    };
-
-    const Image plain = build(false);
-    const Image decaled = build(true);
-
-    // Красного в кадре с наклейкой обязано стать заметно больше. Считаем
-    // пиксели, где красный ЯВНО перевешивает остальные каналы: пол серый, и
-    // сам по себе таких пикселей не даёт.
-    auto redPixels = [](const Image& im) {
-        long long n = 0;
-        for (size_t i = 0; i + 2 < im.Pixels.size(); i += 3) {
-            const int rr = im.Pixels[i], gg = im.Pixels[i + 1], bb = im.Pixels[i + 2];
-            if (rr > 90 && rr > gg * 2 && rr > bb * 2) ++n;
-        }
-        return n;
-    };
-    const long long before = redPixels(plain);
-    const long long after = redPixels(decaled);
-    std::printf("       красных пикселей: без наклейки %lld, с наклейкой %lld\n", before, after);
-    Check(before < 50, "без наклейки красного в кадре практически нет");
-    Check(after > before + 500, "наклейка видна в кадре");
-}
-
 // --- Каркас на гранях модели не рябит -------------------------------------------
 //
 // Каркас коллайдера и рёбра Mesh Collider лежат РОВНО на гранях модели, и тест
@@ -1254,6 +1232,29 @@ sage::render::PostChain ToneOnly(float mode, float output) {
     SetParam(chain, "tonemap", "mode", mode);
     SetParam(chain, "tonemap", "output", output);
     return chain;
+}
+
+void TestDisplayOnlyTonemap(FrameRenderer& r) {
+    constexpr int size = 16;
+    Framebuffer scene(size, size), output(size, size);
+    auto& device = sage::rhi::GraphicsDevice::Get();
+    scene.Bind();
+    device.SetClearColor(1.6f, 0.8f, 0.12f, 1.0f);
+    device.Clear(true, true);
+
+    r.Fx.RenderDisplay(scene.ColorTexture(), output);
+    output.Bind();
+    const Image display = Capture(size, size);
+    const glm::mat4 identity(1.0f);
+    r.Fx.SetObjectLayers({}, nullptr);
+    r.Fx.Render(scene.ColorTexture(), {}, size, size, identity, identity, ToneOnly(4.0f, 0.0f),
+                &output, 0, 0, size, size);
+    output.Bind();
+    const Image reference = Capture(size, size);
+    Check(display.Pixels == reference.Pixels && display.Pixels[0] > display.Pixels[1] &&
+              display.Pixels[0] < 255 && display.Pixels[2] > 32,
+          "display-only path compresses HDR highlights and encodes sRGB");
+    device.BindDefaultFramebuffer();
 }
 
 void TestOutputEncodingAndCurves(FrameRenderer& r) {
@@ -1878,6 +1879,7 @@ void RunFrameChecks(FrameRenderer& r, Scene& scene) {
     TestShadedWithPostIsNotBlack(r, scene);
     TestPostSelfCheck(r);
     TestOutputEncodingAndCurves(r);
+    TestDisplayOnlyTonemap(r);
     TestAutoExposure(r);
     TestAutoExposureIgnoresVoid(r);
     TestHeightFog(r);
@@ -1885,6 +1887,7 @@ void RunFrameChecks(FrameRenderer& r, Scene& scene) {
     TestScreenSpaceGIUsesGBuffer(r);
     TestClusteredLights(r);
     TestSceneOrthographic(r, scene);
+    TestOrthoLightingUsesParallelView(r);
     TestNoPostFX(r, scene);
     TestDepthOfField(r, scene);
     TestDepthOfFieldNearSpreads(r);
@@ -1896,7 +1899,6 @@ void RunFrameChecks(FrameRenderer& r, Scene& scene) {
     TestGridKeepsGizmoLinesOnItsPlane(r);
     TestGizmoLinesOnSurfacesDoNotFlicker(r);
     TestSolidGizmoShading(r);
-    TestDecals(r);
     TestObjectMotionBlur(r);
     TestCameraMotionBlurOverSky(r);
     TestMsaa(r);

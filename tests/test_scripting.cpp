@@ -10,8 +10,8 @@
 #include <string>
 
 #include "sage/scripting/ScriptEngine.h"
-#include "sage/input/InputEvent.h"
 #include "sage/input/InputSystem.h"
+#include "sage/input/InputEvent.h"
 #include "sage/scene/Scene.h"
 #include "sage/scene/Components.h"
 #include "sage/core/Log.h"
@@ -1589,6 +1589,38 @@ TEST(Scripting_edited_file_is_picked_up_without_restart) {
     std::filesystem::remove(path);
 }
 
+TEST(Scripting_hot_reload_preserves_self_during_file_and_hook_execution) {
+    ScriptEngine engine;
+    Scene scene("S");
+    engine.BindScene(scene);
+    GameObject hero = scene.CreateObject("Hero");
+    const std::string path = WriteTempScript("hotreload_self", "local previous = true\n");
+    engine.AttachScript(hero, path);
+
+    {
+        std::ofstream file(path);
+        file << "_G.ReloadName = self.Name\n"
+                "function OnStart(entity) _G.ReloadSameObject = self == entity end\n";
+    }
+    TouchLater(path);
+    CHECK_EQ(engine.ReloadChangedScripts(), 1);
+    CHECK_EQ(engine.Lua()["ReloadName"].get_or(std::string()), std::string("Hero"));
+    CHECK_TRUE(engine.Lua()["ReloadSameObject"].get_or(false));
+    std::remove(path.c_str());
+}
+
+TEST(Scripting_message_depth_is_restored_after_a_throwing_sink) {
+    ScriptEngine engine;
+    int calls = 0;
+    engine.SetMessageSink([&](int, const std::string&, sol::object) {
+        ++calls;
+        throw std::runtime_error("message sink failed");
+    });
+    for (int i = 0; i < 20; ++i)
+        engine.Lua().safe_script("pcall(Broadcast, 'tick')", sol::script_pass_on_error);
+    CHECK_EQ(calls, 20);
+}
+
 TEST(Scripting_broken_edit_keeps_the_working_script) {
     ScriptEngine se;
     Scene scene("S");
@@ -1636,6 +1668,39 @@ TEST(Scripting_level_script_reloads_too) {
     CHECK_EQ(se.ReloadChangedScripts(), 1);
     CHECK_EQ(se.Lua()["RULE"].get<int>(), 7);
     std::filesystem::remove(path);
+}
+
+TEST(Particles_lua_validates_flipbook_axes_before_narrowing) {
+    ScriptEngine scripts;
+    const auto result = scripts.Lua().safe_script(R"(
+        local effect = ParticleEffect.new()
+        effect.TilesX = 64
+        effect.TilesY = 5
+        for _, value in ipairs({0, -1, 65, 65536, 4294967297, 1.5, "2"}) do
+            local ok, err = pcall(function() effect.TilesX = value end)
+            assert(not ok and tostring(err):find("TilesX/TilesY"))
+            assert(effect.TilesX == 64 and effect.TilesY == 5)
+        end
+    )", sol::script_pass_on_error);
+    CHECK_TRUE(result.valid());
+}
+
+TEST(Particles_lua_reports_invalid_sagefx_grid) {
+    namespace fs = std::filesystem;
+    const fs::path path = fs::absolute("sage_test_oversize_flipbook.sagefx");
+    std::ofstream(path) << R"({"texture":"sheet.png","tilesX":65536,"tilesY":65536})";
+    ScriptEngine scripts;
+    scripts.Lua()["effectPath"] = path.generic_string();
+    const auto result = scripts.Lua().safe_script(R"(
+        local ok, err = pcall(LoadParticleEffect, effectPath)
+        assert(not ok)
+        local msg = tostring(err)
+        assert(msg:find("sage_test_oversize_flipbook.sagefx", 1, true))
+        assert(msg:find("tilesX", 1, true))
+    )", sol::script_pass_on_error);
+    CHECK_TRUE(result.valid());
+    std::error_code ec;
+    fs::remove(path, ec);
 }
 
 // ============================================================================

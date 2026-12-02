@@ -25,6 +25,73 @@ namespace fs = std::filesystem;
 using sage::assets::PackReader;
 using sage::assets::PackWriter;
 
+TEST(PackReader_rejects_untrusted_sizes_and_honors_budgets) {
+    const fs::path dir = fs::temp_directory_path() / "sage_pack_validation";
+    fs::create_directories(dir);
+    const fs::path path = dir / "input.sagepak";
+    // Минимальный v1: один байт данных и запись без сжатия.
+    auto make = [](uint32_t count, uint64_t offset, uint64_t stored, uint64_t original) {
+        std::vector<uint8_t> b;
+        auto put = [&](uint64_t n, int bytes) {
+            for (int i = 0; i < bytes; ++i) b.push_back(uint8_t(n >> (8 * i)));
+        };
+        b.insert(b.end(), {'S', 'P', 'A', 'K'});
+        put(1, 4); put(count, 4); put(0, 4); put(25, 8);
+        b.push_back('x');
+        put(1, 4); b.push_back('a');
+        put(offset, 8); put(stored, 8); put(original, 8); put(0, 4);
+        return b;
+    };
+    auto write = [&](const std::vector<uint8_t>& b) {
+        std::ofstream f(path, std::ios::binary | std::ios::trunc);
+        f.write(reinterpret_cast<const char*>(b.data()), (std::streamsize)b.size());
+    };
+    PackReader reader;
+    write(make(UINT32_MAX, 24, 1, 1));
+    CHECK_FALSE(reader.Open(path));
+    write(make(1, 24, UINT64_MAX, 1));
+    CHECK_FALSE(reader.Open(path));
+    write(make(1, 0, 1, 1));
+    CHECK_FALSE(reader.Open(path));
+    write(make(1, 24, 1, 2));
+    CHECK_FALSE(reader.Open(path));
+    // Валидный deflate-поток для пустой строки, но заявлен гигабайт выхода.
+    // Размеры тела/индекса согласованы: отказ обязан случиться по бюджету.
+    auto bomb = make(1, 24, 2, 1024ull * 1024 * 1024);
+    bomb[16] = 26;
+    bomb[24] = 0x03;
+    bomb.insert(bomb.begin() + 25, 0x00);
+    bomb[bomb.size() - 4] = 1;
+    write(bomb);
+    CHECK_FALSE(reader.Open(path));
+    CHECK_FALSE(sage::assets::vfs::Mount(path));
+    CHECK_TRUE(reader.Open(path, PackReader::Limits::Unlimited()));
+    write(make(1, 24, 1, 1));
+    CHECK_TRUE(reader.Open(path));
+    PackReader::Limits limits;
+    limits.TotalOutputBytes = 0;
+    CHECK_FALSE(reader.Open(path, limits));
+    limits = {};
+    limits.IndexBytes = 32;
+    CHECK_FALSE(reader.Open(path, limits));
+    limits = {};
+    limits.Entries = 0;
+    CHECK_FALSE(reader.Open(path, limits));
+    limits = {};
+    limits.StoredBytes = 0;
+    CHECK_FALSE(reader.Open(path, limits));
+    limits = {};
+    limits.OutputBytes = 0;
+    CHECK_FALSE(reader.Open(path, limits));
+    limits = {};
+    CHECK_TRUE(reader.Open(path, limits));
+    std::vector<uint8_t> data;
+    CHECK_TRUE(reader.Read("a", data));
+    CHECK_EQ(data.size(), size_t(1));
+    fs::remove(path);
+    fs::remove(dir);
+}
+
 namespace {
 
 std::vector<uint8_t> Bytes(const std::string& s) {

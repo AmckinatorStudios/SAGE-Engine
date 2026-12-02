@@ -45,6 +45,7 @@ function(sage_strip_release target)
 endfunction()
 
 function(sage_windows_manifest target)
+    get_target_property(SAGE_ENGINE_ROOT sage::engine SAGE_SOURCE_ROOT)
     if (NOT WIN32)
         return()
     endif()
@@ -61,6 +62,7 @@ endfunction()
 # src как include root и, если указан ASSETS, копирует свои ассеты рядом с
 # бинарником после сборки.
 function(sage_add_game)
+    get_target_property(SAGE_ENGINE_ROOT sage::engine SAGE_SOURCE_ROOT)
     cmake_parse_arguments(GAME "" "NAME;ASSETS" "SOURCES" ${ARGN})
 
     if (NOT GAME_NAME)
@@ -116,6 +118,7 @@ endfunction()
 # туда же, где PluginManager её ищет по умолчанию (переопределяется
 # SAGE_PLUGINS_DIR).
 function(sage_add_editor_plugin)
+    get_target_property(SAGE_ENGINE_ROOT sage::engine SAGE_SOURCE_ROOT)
     cmake_parse_arguments(PLUGIN "" "NAME" "SOURCES" ${ARGN})
 
     if (NOT PLUGIN_NAME)

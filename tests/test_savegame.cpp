@@ -144,6 +144,22 @@ TEST(SaveGame_keeps_the_previous_save_as_a_backup) {
     fs::remove_all(sandbox);
 }
 
+TEST(SaveGame_replaces_slot_and_backup_despite_a_leftover_legacy_temp_path) {
+    const std::string sandbox = Sandbox("sage_save_old_temp");
+    CHECK_TRUE(sage::save::Write("main", R"({"day":1})", 1));
+    const fs::path oldTemp = fs::path(sage::save::Directory()) / "main.sagesave.tmp";
+    CHECK_TRUE(fs::create_directory(oldTemp));
+
+    CHECK_TRUE(sage::save::Write("main", R"({"day":2})", 1));
+    CHECK_TRUE(sage::save::Write("main", R"({"day":3})", 1));
+    CHECK_TRUE(sage::save::RestoreBackup("main"));
+    std::string payload;
+    CHECK_TRUE(sage::save::Read("main", payload));
+    CHECK_EQ(payload, std::string(R"({"day":2})"));
+    CHECK_TRUE(sage::save::HasBackup("main"));
+    fs::remove_all(sandbox);
+}
+
 TEST(SaveGame_backup_can_be_refused) {
     const std::string sandbox = Sandbox("sage_save_nobackup");
     sage::save::WriteOptions o;

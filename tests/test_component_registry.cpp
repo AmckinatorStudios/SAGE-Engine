@@ -402,7 +402,7 @@ TEST(component_copy_resets_instance_state_of_every_owner) {
 TEST(ComponentRegistry_builtin_components_are_registered_top_level) {
     for (const char* key : {"audio", "particles", "tweens", "propertyAnimator", "lod", "ik", "joint",
                             "character", "reflectionProbe", "shaderParams", "giStatic", "camera",
-                            "light", "rigidBody", "collider", "animation", "decal", "renderTexture",
+                            "light", "rigidBody", "collider", "animation", "renderTexture",
                             "interface", "postProcess", "tag", "folder", "netReplicated", "scripts",
                             "vars", "signalLinks"}) {
         sage::scene::ComponentTypePtr t = sage::scene::FindComponentType(key);

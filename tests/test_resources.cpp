@@ -452,6 +452,7 @@ TEST(profiler_records_nested_scopes) {
     auto device = sage::rhi::GraphicsDevice::Create(sage::rhi::Backend::Null);
     device->Init(nullptr);
     sage::rhi::GraphicsDevice::SetCurrent(device.get());
+    sage::profile::Shutdown(*device);
 
     // Выключенный профилировщик обязан молчать: ни одной записи, иначе за
     // измерения платили бы в игре у игрока.
@@ -507,7 +508,7 @@ TEST(profiler_records_nested_scopes) {
     sage::profile::Pop();
     sage::profile::Pop();
 
-    sage::profile::SetEnabled(false);
+    sage::profile::Shutdown(*device);
     sage::rhi::GraphicsDevice::SetCurrent(nullptr);
 }
 
@@ -797,8 +798,8 @@ TEST(AssetDatabase_finds_project_files_from_another_working_directory) {
     // обязана достроить его до полного.
     const std::string located = db.LocatePath("assets/models/hero.glb");
     CHECK_TRUE(afs::exists(located));
-    CHECK_TRUE(located == (p.Dir / "assets/models/hero.glb").string() ||
-               located == "assets/models/hero.glb");
+    // Compare the file identity, independent of Windows separator spelling.
+    CHECK_TRUE(afs::equivalent(located, p.Dir / "assets/models/hero.glb"));
 
     // Путь, который И ТАК открывается, не трогаем: подмена сломала бы игру,
     // запущенную из своего каталога.
@@ -930,6 +931,24 @@ TEST(Material_fingerprint_follows_live_edits_and_the_file) {
     CHECK_FALSE(back.HasUnsavedChanges());
     m.Albedo = glm::vec3(1.0f, 0.0f, 0.0f);
     CHECK_TRUE(m.HasUnsavedChanges());     // правка после записи — видна
+    std::remove(path.c_str());
+}
+
+TEST(Material_serialization_failure_preserves_previous_file_and_dirty_flag) {
+    const std::string path = "sage_material_invalid_utf8_test.sagemat";
+    Material material;
+    material.SaveToFile(path);
+    const auto saved = material.Fingerprint();
+    material.TexturePath = std::string(1, static_cast<char>(0xff));
+    bool failed = false;
+    try {
+        material.SaveToFile(path);
+    } catch (const std::exception&) {
+        failed = true;
+    }
+    CHECK_TRUE(failed);
+    CHECK_TRUE(material.HasUnsavedChanges());
+    CHECK_EQ(Material::LoadFromFile(path).Fingerprint(), saved);
     std::remove(path.c_str());
 }
 

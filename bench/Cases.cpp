@@ -13,6 +13,7 @@
 #include <cstdio>
 #include <fstream>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -33,6 +34,7 @@
 
 namespace sage::bench {
 namespace {
+volatile int cullingSink = 0;
 
 // --- Сцены под замер ---------------------------------------------------------
 
@@ -138,7 +140,7 @@ void RegisterCullingCases() {
             }
             // Результат обязан быть использован, иначе оптимизатор имеет полное
             // право выбросить весь цикл — и замер покажет ноль наносекунд.
-            if (visible < 0) std::printf("%d", visible);
+            cullingSink = visible;
         });
     }
 }
@@ -226,11 +228,19 @@ void RegisterScriptCases() {
                  "  t.Rotation.y = t.Rotation.y + dt * 30.0\n"
                  "end\n";
         }
-        for (int i = 0; i < 200; ++i)
-            se->AttachScript(scene->CreateObject("o"), "sage_bench_script.lua");
+        std::vector<GameObject> objects;
+        for (int i = 0; i < 200; ++i) {
+            objects.push_back(scene->CreateObject("o"));
+            se->AttachScript(objects.back(), "sage_bench_script.lua");
+        }
         std::remove("sage_bench_script.lua");
+        // Outside the timed body: do not silently benchmark missing callbacks.
+        se->UpdateAll(1.0f / 60.0f);
+        for (const auto& object : objects)
+            if (object.GetTransform().Position.x <= 0.0f)
+                throw std::runtime_error("Lua benchmark did not update its scene");
 
-        Register("script: 200 OnUpdate x 200 кадров", "вызов", 200 * 200, [se] {
+        Register("script: 200 OnUpdate x 200 кадров", "вызов", 200 * 200, [scene, se] {
             for (int i = 0; i < 200; ++i) se->UpdateAll(1.0f / 60.0f);
         });
     }

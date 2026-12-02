@@ -22,7 +22,6 @@
 
 #include "sage/anim/AnimationSystem.h"
 #include "sage/assets/AssetCache.h"
-#include "sage/ecs/DecalSystem.h"
 #include "sage/ecs/LightSystem.h"
 #include "sage/ecs/RenderBatch.h"
 #include "sage/render/Framebuffer.h"
@@ -711,7 +710,7 @@ Image RenderFlareFrame(FrameRenderer& r, bool flareOn, bool blocker, bool behind
     Image img = Capture(w, h);
 
     double sum = 0.0;
-    for (size_t i = 0; i + 2 < img.Pixels.size(); i += 4)
+    for (size_t i = 0; i + 2 < img.Pixels.size(); i += 3)
         sum += 0.2126 * img.Pixels[i] + 0.7152 * img.Pixels[i + 1] + 0.0722 * img.Pixels[i + 2];
     outMeanLuma = (float)(sum / (double)(w * h));
     return img;

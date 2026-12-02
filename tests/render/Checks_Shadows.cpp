@@ -23,7 +23,6 @@
 
 #include "sage/anim/AnimationSystem.h"
 #include "sage/assets/AssetCache.h"
-#include "sage/ecs/DecalSystem.h"
 #include "sage/ecs/LightSystem.h"
 #include "sage/ecs/RenderBatch.h"
 #include "sage/render/Framebuffer.h"

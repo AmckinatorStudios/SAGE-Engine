@@ -31,7 +31,9 @@ jobs:
       # подсистемных). Известные старые нарушения — в scripts/layer_baseline.json,
       # и база может только уменьшаться.
       - name: Module layer check (no include upward)
-        run: python3 scripts/check_layers.py
+        run: |
+          python3 -m unittest discover -s scripts/tests -v
+          python3 scripts/check_layers.py
 
       # Локализация редактора: каждая подпись обёрнута в T(), каждой есть
       # перевод, спецификаторы формата у ключа и перевода совпадают. Тоже до
@@ -90,7 +92,7 @@ jobs:
         run: python3 scripts/check_file_size.py
 
       - name: Configure
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DSAGE_BUILD_UPLOAD_BENCHMARK=ON
 
       - name: Build
         run: cmake --build build -j"$(nproc)"
@@ -108,13 +110,13 @@ jobs:
       - name: Unit tests (math/serialization/animation)
         run: ctest --test-dir build --output-on-failure -E sage_render_tests
 
-      # Эталонные кадры: сцена рисуется в offscreen-буфер и сравнивается с
-      # закоммиченными PNG. Единственный тест, который проверяет КАРТИНКУ —
-      # ошибку в шейдере не видит больше ничто (см. tests/render).
-      - name: Reference frame tests (rendering)
+      # Тесты OpenGL проверяют эталонные кадры и загрузку текстур.
+      - name: OpenGL render tests
         run: |
           xvfb-run -a --server-args="-screen 0 800x600x24" \
             ./build/tests/render/sage_render_tests --references tests/render/references
+          xvfb-run -a --server-args="-screen 0 800x600x24" \
+            ctest --test-dir build --output-on-failure -R '^sage_render_tests_texture_upload$'
 
       # TestGame (tests/integration/testgame) прогоняет подсистемы на игровом
       # цикле; SageEditor гоняет свой self-test (проект + сцена + undo/redo +

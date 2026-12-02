@@ -4,9 +4,18 @@
 #  scripts/ci_smoke_test.sh). Линкует sage::engine, регистрируется в CTest.
 #  Собирается всегда; запуск — `ctest` или напрямую `./sage_tests`.
 # ============================================================================
+if (WIN32 AND GLFW_BUILD_WIN32)
+    add_executable(sage_glfw_win32_focus_test window/Win32GlfwFocus.cpp)
+    target_link_libraries(sage_glfw_win32_focus_test PRIVATE glfw)
+    add_test(NAME sage_glfw_win32_focus_test COMMAND sage_glfw_win32_focus_test)
+    set_tests_properties(sage_glfw_win32_focus_test PROPERTIES TIMEOUT 30 SKIP_RETURN_CODE 77)
+endif()
+
 add_executable(sage_tests
     main.cpp
     test_math.cpp
+    test_context_binding.cpp
+    test_context_resources.cpp
     test_blockbench_formats.cpp
     test_reset_default.cpp
     test_procedural.cpp
@@ -18,12 +27,14 @@ add_executable(sage_tests
     test_collider_edit.cpp
     test_display.cpp
     test_serialization.cpp
+    test_scene_save_transaction.cpp
     test_zip.cpp
     test_animation.cpp
     test_animgraph.cpp
     test_anim_layers.cpp
     test_pivot.cpp
     test_hierarchy.cpp
+    test_scene_visibility.cpp
     test_scripting.cpp
     test_robustness.cpp
     test_config.cpp
@@ -63,6 +74,7 @@ add_executable(sage_tests
     test_sagelua_engine.cpp
     test_scene_lossless.cpp
     test_drag_order.cpp
+    test_hierarchy_rows.cpp
     test_console_log.cpp
     test_scale_lock.cpp
     test_problems.cpp
@@ -80,7 +92,6 @@ add_executable(sage_tests
     test_physics.cpp
     test_physics_contact.cpp
     test_tween.cpp
-    test_decals.cpp
     test_gi.cpp
     test_picking.cpp
     test_assetformat.cpp
@@ -193,6 +204,14 @@ target_link_libraries(sage_tests PRIVATE sage::engine nlohmann_json::nlohmann_js
 target_compile_definitions(sage_tests PRIVATE SAGE_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
 add_test(NAME sage_tests COMMAND sage_tests)
+# Focused CPU lifecycle/resource contracts; no editor frontend or window.
+add_executable(sage_context_tests main.cpp test_context_binding.cpp
+    test_context_resources.cpp test_jobsystem.cpp test_resources.cpp)
+target_link_libraries(sage_context_tests PRIVATE sage::engine)
+add_test(NAME sage_context_tests COMMAND sage_context_tests)
+set_tests_properties(sage_context_tests PROPERTIES TIMEOUT 60)
+add_subdirectory(lifecycle)
+add_subdirectory(extensions)
 
 # ============================================================================
 #  crash_probe — программа, которая падает нарочно.
@@ -239,3 +258,15 @@ add_executable(sage_bench
 )
 target_include_directories(sage_bench PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../bench)
 target_link_libraries(sage_bench PRIVATE sage::engine nlohmann_json::nlohmann_json)
+
+# Проверка истории не требует сборки движка или графического контекста.
+add_executable(sage_editorstate_tests editorstate_main.cpp test_editorstate.cpp
+    ../editor/src/EditorHistory.cpp ../editor/src/EditorSelection.cpp)
+target_compile_features(sage_editorstate_tests PRIVATE cxx_std_17)
+add_test(NAME sage_editorstate_tests COMMAND sage_editorstate_tests)
+
+# Real ImGui popup frames, no editor executable or graphics context required.
+add_executable(sage_startup_prompt_tests editorstate_main.cpp test_startup_prompts.cpp)
+target_compile_features(sage_startup_prompt_tests PRIVATE cxx_std_17)
+target_link_libraries(sage_startup_prompt_tests PRIVATE imgui)
+add_test(NAME sage_startup_prompt_tests COMMAND sage_startup_prompt_tests)
