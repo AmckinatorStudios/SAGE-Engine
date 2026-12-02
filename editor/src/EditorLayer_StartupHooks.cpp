@@ -428,7 +428,6 @@ void EditorLayer::ApplyStartupHooks() {
         entt::registry& reg = m_scene->Registry();
         const entt::entity e = all.Entity();
         reg.emplace_or_replace<MeshRendererComponent>(e);
-        reg.emplace_or_replace<DecalComponent>(e);
         reg.emplace_or_replace<GIStaticComponent>(e);
         reg.emplace_or_replace<CameraComponent>(e);
         reg.emplace_or_replace<LightComponent>(e);

@@ -565,17 +565,7 @@ void SettingsPanel::DrawAppearance(EditorHost& host, ui::Ctx& ctx) {
         ui::RowOpts o;
         o.Keywords = "theme color dark light тема цвет тёмная светлая оформление";
         if (ui::Row(ctx, T("Color theme"), o)) {
-            // Название темы не переводится: по нему её находят в themes/*.json.
-            if (ImGui::BeginCombo("##theme", EditorTheme::Current().Name.c_str())) {
-                for (const EditorTheme::Theme& theme : EditorTheme::Themes()) {
-                    const bool active = theme.Id == EditorTheme::CurrentId();
-                    if (ImGui::Selectable(theme.Name.c_str(), active) && !active) {
-                        EditorTheme::SetTheme(theme.Id);
-                        host.SetStatusMessage(T("Theme changed"));
-                    }
-                }
-                ImGui::EndCombo();
-            }
+            ImGui::TextUnformatted(T("ImGui Dark"));
             ui::EndRow(ctx, o);
         }
     }
@@ -594,18 +584,6 @@ void SettingsPanel::DrawAppearance(EditorHost& host, ui::Ctx& ctx) {
                                         (int)std::lround(EditorTheme::SystemScale() * 100.0f));
             if (reset) EditorTheme::SetUiScale(1.0f);
             ui::EndRow(ctx, o);
-        }
-    }
-    // Выгрузка темы файлом — ради неё вся система тем: взять текущую за
-    // основу, поправить цвета в текстовом редакторе и положить в themes/.
-    if (ui::FreeBlock(ctx, T("Export theme to themes/..."), "export theme file выгрузить тему файл")) {
-        if (EditorIcons::Button("save", T("Export theme to themes/..."),
-                                T("Copy of the current theme as a file: edit its colors and put it back"))) {
-            const std::string path = EditorTheme::ThemesDir() + "/" + EditorTheme::Current().Id + "-copy.json";
-            if (EditorTheme::ExportTheme(EditorTheme::Current(), path))
-                host.SetStatusMessage(std::string(T("Theme saved:")) + " " + path);
-            else
-                host.SetStatusMessage(T("Could not write the theme file"));
         }
     }
     ui::EndGroup(ctx);

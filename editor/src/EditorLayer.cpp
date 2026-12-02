@@ -138,6 +138,8 @@ void EditorLayer::RegisterCommands() {
                     [this] { StartPlay(); }});
     m_commands.Add({"play.stop", T("Stop"), scene, "", "stop",
                     [this] { return InPlayMode() || m_externalRunning; }, [this] { StopPlay(); }});
+    m_commands.Add({"play.luaTests", T("Run Lua Tests"), scene, "", "script",
+                    [this] { return CanRunLuaTests(); }, [this] { RunLuaTests(); }});
 
     m_commands.Add({"object.duplicate", T("Duplicate"), object, "Ctrl+D", "cube",
                     hasSelection, [this] { DuplicateSelected(); }});
@@ -158,13 +160,6 @@ void EditorLayer::RegisterCommands() {
     m_commands.Add({"window.reset", T("Reset Layout"), window, "", "grid", {},
                     [this] { RequestDefaultLayout(); }});
 
-    // Оформление — командами тоже: тема меняется без похода в меню, и это тот
-    // случай, когда её меняют часто (свет в комнате не постоянен).
-    for (const EditorTheme::Theme& theme : EditorTheme::Themes()) {
-        const std::string id = theme.Id;
-        m_commands.Add({"theme." + id, std::string(T("Theme:")) + " " + theme.Name, view, "",
-                        "sun", {}, [id] { EditorTheme::SetTheme(id); }});
-    }
     m_commands.Add({"view.grid", T("Show Grid"), view, "", "grid", {},
                     [this] { m_tools.ShowGrid = !m_tools.ShowGrid; }});
 }
@@ -194,10 +189,9 @@ void EditorLayer::OnAttach() {
 
 void EditorLayer::OnDetach() {
     StopExternalGame(); // редактор закрывается — окно игры не должно его пережить
-    // Документ интерфейса: вопрос о несохранённом при выходе задаётся про
-    // уровень, и правки вёрстки иначе пропали бы молча — сохраняем их туда,
-    // откуда документ открыт (новый — в папку интерфейсов проекта).
-    CloseInterfaceDocument();
+    // Сохранение/отказ уже обработаны общей защитой выхода. Повторная запись
+    // здесь нарушила бы выбор «Не сохранять» и не позволила бы отменить выход.
+    CloseInterfaceDocument(/*save=*/false);
     // Список строк, которым не нашлось перевода. Без него новая панель молча
     // выходит по-английски, и узнаётся об этом от пользователя, а не от
     // проверки: SAGE_EDITOR_L10N_MISSING=<файл> выгружает их при выходе.
@@ -369,7 +363,7 @@ void EditorLayer::OnUpdate(float dt) {
     // dt = 0 тут не годится: OnUpdate скриптов при нулевом шаге всё равно
     // выполняется, и логика, не считающая время («каждый кадр прибавить
     // единицу»), продолжала бы идти. Пауза — это НЕ считать кадр вовсе.
-    if (!m_play.Paused()) {
+    if (!m_play.Paused() && !m_play.RestoreFailed()) {
         const float scale = m_play.Scripts() ? m_play.Scripts()->FrameTimeScale() : 1.0f;
         m_systems.Run(*m_scene, dt * scale);
     } else if (const float step = m_play.TakePendingStep(); step > 0.0f) {
@@ -442,6 +436,10 @@ void EditorLayer::PluginContextImpl::Log(const char* message) {
 }
 
 const char* EditorLayer::PluginContextImpl::SelectedEntityName() const {
+    if (!m_owner.m_scene) {
+        m_selectedNameBuf.clear();
+        return m_selectedNameBuf.c_str();
+    }
     GameObject obj = m_owner.m_scene->Get(m_owner.m_selection.Primary());
     m_selectedNameBuf = obj.Valid() ? obj.Name() : "";
     return m_selectedNameBuf.c_str();
@@ -496,12 +494,11 @@ std::function<void(const std::vector<std::string>&)> EditorLayer::s_dropSink;
 void EditorLayer::OnRender() {
     sage::Application& app = sage::Application::Get();
 
-    // Итоговое освещение кадра: окружение сцены + света-сущности; один
-    // shadow-проход на кадр, Viewport и Game сэмплируют общую карту.
+    // Окружение сцены и источники света. Атлас ламп общий для всех видов.
     LightingEnvironment env = sage::ecs::CollectLighting(*m_scene);
     const sage::EngineConfig& cfg = sage::EngineConfig::Get();
     m_renderer.PrepareReflections(*m_scene, env);      // карта окружения до всех проходов
-    m_renderer.RenderShadow(*m_scene, env, m_camera); // общая карта теней (Viewport + Game)
+    m_renderer.PrepareShadows(*m_scene, env);
     m_renderer.SetShowBounds(m_tools.ShowBounds);
     m_renderer.SetShowSkeleton(m_tools.ShowSkeleton);
     m_renderer.SetColliderGizmo(m_tools.ColliderGizmo);
@@ -585,7 +582,7 @@ void EditorLayer::OnRender() {
     if (m_play.Scripts()) {
         std::string shot;
         if (m_play.Scripts()->TakeScreenshotRequest(shot) && !m_renderer.SaveGameFrame(shot))
-            LOG_WARN("Editor") << "Снимок экрана не сохранён: игрового кадра нет";
+            LOG_WARN("Editor") << "Снимок экрана не сохранён: " << shot;
     }
 
     // Обложка СЦЕНЫ — здесь же и по той же причине: игровой кадр существует

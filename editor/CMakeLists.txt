@@ -284,6 +284,28 @@ if (WIN32)
     target_link_options(SageEditor PRIVATE -Wl,--export-all-symbols)
 endif()
 
+if (MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    set(mingw_runtime_script "${SAGE_ENGINE_ROOT}/cmake/windows/StageMinGWRuntime.cmake")
+    set_property(TARGET SageEditor APPEND PROPERTY LINK_DEPENDS "${mingw_runtime_script}")
+    add_custom_command(TARGET SageEditor POST_BUILD
+        COMMAND "${CMAKE_COMMAND}"
+                "-DEXECUTABLE=$<TARGET_FILE:SageEditor>"
+                "-DCOMPILER=${CMAKE_CXX_COMPILER}"
+                "-DOBJDUMP=${CMAKE_OBJDUMP}"
+                -P "${mingw_runtime_script}"
+        COMMENT "Staging MinGW runtime DLLs next to SageEditor"
+        VERBATIM)
+
+    if (SAGE_BUILD_TESTS AND NOT CMAKE_CROSSCOMPILING)
+        add_test(NAME sage_editor_mingw_startup
+            COMMAND "${CMAKE_COMMAND}"
+                    "-DEDITOR=$<TARGET_FILE:SageEditor>"
+                    "-DWORK_ROOT=${CMAKE_CURRENT_BINARY_DIR}/mingw-startup"
+                    -P "${SAGE_ENGINE_ROOT}/tests/cmake/EditorMinGWStartup.cmake")
+        set_tests_properties(sage_editor_mingw_startup PROPERTIES TIMEOUT 45)
+    endif()
+endif()
+
 # Ассеты редактора (его шейдеры превью) — рядом с бинарником.
 add_custom_command(TARGET SageEditor POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory

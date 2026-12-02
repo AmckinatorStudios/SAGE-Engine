@@ -212,49 +212,18 @@ void EndRow(Ctx& c, const RowOpts& o) {
     (void)c;
 }
 
-EditorTheme::Role ToggleTrackRole(bool on) { return on ? EditorTheme::Role::Accent : EditorTheme::Role::LineStrong; }
-
 bool Toggle(const char* id, bool* v, const char* caption) {
-    const float h = ImGui::GetFrameHeight() * 0.8f;
-    const float w = h * 1.8f;
-    ImVec2 p = ImGui::GetCursorScreenPos();
-    p.y += (ImGui::GetFrameHeight() - h) * 0.5f;
     ImGui::PushID(id);
-    const bool pressed = ImGui::InvisibleButton("##toggle", ImVec2(w, ImGui::GetFrameHeight()));
-    if (pressed) *v = !*v;
-    const bool hovered = ImGui::IsItemHovered();
-    const bool disabled = ImGui::GetItemFlags() & ImGuiItemFlags_Disabled;
-    ImDrawList* dl = ImGui::GetWindowDrawList();
-    // Выключенная дорожка — цветом заметной рамки, а не поля ввода: поле
-    // почти совпадает с фоном карточки, и выключенный переключатель выглядел
-    // одинокой белой точкой без «таблетки» вокруг.
-    ImVec4 bg = EditorTheme::Color(ToggleTrackRole(*v));
-    if (hovered && !disabled) bg = ImVec4(bg.x * 1.12f, bg.y * 1.12f, bg.z * 1.12f, bg.w);
-    if (disabled) bg.w *= 0.5f;
-    dl->AddRectFilled(p, ImVec2(p.x + w, p.y + h), ImGui::ColorConvertFloat4ToU32(bg), h * 0.5f);
-    const float r = h * 0.5f - 2.5f;
-    const float cx = *v ? p.x + w - h * 0.5f : p.x + h * 0.5f;
-    // Бегунок светлый; на тёмной теме выключенный — цвета текста, чуть
-    // глуше белого: так «выкл» отличается от «вкл» не только положением.
-    const bool dark = EditorTheme::Current().Dark;
-    ImVec4 knob = (*v || !dark) ? ImVec4(0.98f, 0.98f, 0.99f, 1.0f) : EditorTheme::Color(EditorTheme::Role::Text);
-    if (disabled) knob.w *= 0.55f;
-    dl->AddCircleFilled(ImVec2(std::floor(cx) + 0.5f, std::floor(p.y + h * 0.5f) + 0.5f), r,
-                        ImGui::ColorConvertFloat4ToU32(knob), 24);
-    if (ImGui::IsItemFocused())
-        dl->AddRect(ImVec2(p.x - 2, p.y - 2), ImVec2(p.x + w + 2, p.y + h + 2),
-                    EditorTheme::Color32(EditorTheme::Role::Accent), h * 0.5f + 2, 0, 1.5f);
+    const bool changed = ImGui::Checkbox("##value", v);
     ImGui::PopID();
     if (caption) {
-        ImGui::SameLine(0.0f, 10.0f);
+        ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
         ImGui::AlignTextToFramePadding();
-        // Перенос по ширине ячейки: длинная подпись иначе уезжает в соседнюю
-        // колонку и закрывает её переключатель.
         ImGui::PushTextWrapPos(0.0f);
-        Sage::UI::TextSecondary("%s", caption);
+        ImGui::TextDisabled("%s", caption);
         ImGui::PopTextWrapPos();
     }
-    return pressed;
+    return changed;
 }
 
 bool SliderFloat(const char* id, float* v, float lo, float hi, const char* fmt, float step) {

@@ -51,7 +51,7 @@ namespace {
 float TextGroupWidth(std::initializer_list<const char*> labels) {
     float seg = ImGui::GetFrameHeight();
     for (const char* l : labels)
-        seg = std::max(seg, std::floor(ImGui::CalcTextSize(l).x + EditorTheme::KitMetrics().ButtonPadXCompact * 2.0f));
+        seg = std::max(seg, std::floor(ImGui::CalcTextSize(l).x + ImGui::GetStyle().FramePadding.x * 2.0f));
     return seg * (float)labels.size();
 }
 
@@ -59,7 +59,7 @@ float TextGroupWidth(std::initializer_list<const char*> labels) {
 float SnapFieldWidth(const std::string& label) {
     const float h = ImGui::GetFrameHeight();
     return std::floor(ImGui::CalcTextSize(label.c_str()).x + ImGui::GetStyle().FramePadding.x * 2.0f +
-                      h * EditorTheme::KitMetrics().ChevronIcon + EditorTheme::KitMetrics().TagGap);
+                      h);
 }
 
 } // namespace
@@ -242,7 +242,7 @@ void ViewportPanel::DrawMoreMenu(EditorHost& host) {
     ImGui::EndPopup();
 }
 
-void ViewportPanel::DrawToolsOverlay(EditorHost& host, ImVec2 origin, float cellWidth) {
+void ViewportPanel::DrawToolsOverlay(EditorHost& host, ImVec2 origin, ImVec2 cellSize) {
     const float pad = Sage::UI::Get().SpacingSM;
     ImGui::SetCursorScreenPos(ImVec2(origin.x + pad, origin.y + pad));
     // Окно без подложки — только кнопки: им ловится мышь, и по нему считается
@@ -252,15 +252,20 @@ void ViewportPanel::DrawToolsOverlay(EditorHost& host, ImVec2 origin, float cell
     ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(EditorTheme::KitMetrics().TagGap, Sage::UI::Get().SpacingXS));
+    // Bound the auto-sized overlay to its own view; oversized groups remain
+    // reachable through scrolling instead of spilling into adjacent views.
+    const ImVec2 limit(std::max(1.0f, cellSize.x - pad * 2.0f),
+                       std::max(1.0f, cellSize.y - pad * 2.0f));
+    ImGui::SetNextWindowSizeConstraints(ImVec2(1, 1), limit);
     ImGui::BeginChild("##viewtools", ImVec2(0, 0), ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY,
-                      ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoNavFocus);
+                      ImGuiWindowFlags_HorizontalScrollbar | ImGuiWindowFlags_NoNavFocus);
 
     EditorTools& t = host.Tools();
     const float h = ImGui::GetFrameHeight();
     const float inner = EditorTheme::KitMetrics().TagGap;          // внутри группы
     const float groupGap = Sage::UI::Get().SpacingMD;               // между группами
     // Свободная ширина: вид минус отступы и угол гизмо ориентации справа.
-    const float maxWidth = std::max(h * 4.0f, cellWidth - pad * 2.0f - sage::editor::viewgizmo::Extent());
+    const float maxWidth = std::max(h * 4.0f, cellSize.x - pad * 2.0f - sage::editor::viewgizmo::Extent());
 
     // Правка коллайдера доступна, если у выделенного форма с ручками.
     const GameObject sel = host.SelectedObject();

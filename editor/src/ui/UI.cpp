@@ -8,6 +8,7 @@
 #include "imgui_internal.h"
 
 #include "EditorIcons.h"
+#include "InspectorControls.h"
 
 namespace Sage::UI {
 
@@ -17,59 +18,6 @@ namespace {
 
 // Цвет по роли — короткий псевдоним, чтобы код компонентов читался.
 ImVec4 C(Role r) { return EditorTheme::Color(r); }
-
-ImVec4 Shade(const ImVec4& c, float k) {
-    auto cl = [](float v) { return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v); };
-    return ImVec4(cl(c.x * k), cl(c.y * k), cl(c.z * k), c.w);
-}
-
-// Три цвета кнопки + цвет её текста по виду. Одно место, где решается, как
-// выглядит каждая кнопка редактора.
-struct ButtonPaint {
-    ImVec4 Bg, Hovered, Active, Text;
-    bool Border = false;
-};
-
-ButtonPaint PaintFor(ButtonStyle style) {
-    ButtonPaint p;
-    switch (style) {
-        case ButtonStyle::Primary:
-            p.Bg = C(Role::Accent);
-            p.Hovered = C(Role::AccentHover);
-            p.Active = C(Role::AccentActive);
-            p.Text = C(Role::TextOnAccent);
-            break;
-        case ButtonStyle::Danger:
-            p.Bg = C(Role::Danger);
-            p.Hovered = Shade(C(Role::Danger), 1.12f);
-            p.Active = Shade(C(Role::Danger), 0.86f);
-            p.Text = C(Role::TextOnAccent);
-            break;
-        case ButtonStyle::Success:
-            p.Bg = C(Role::Ok);
-            p.Hovered = Shade(C(Role::Ok), 1.12f);
-            p.Active = Shade(C(Role::Ok), 0.86f);
-            p.Text = C(Role::TextOnAccent);
-            break;
-        case ButtonStyle::Ghost:
-            // Без заливки в покое: действие «на полях» не должно спорить с
-            // главным. Появляется только под курсором.
-            p.Bg = ImVec4(0, 0, 0, 0);
-            p.Hovered = C(Role::Hover);
-            p.Active = C(Role::Elevated);
-            p.Text = C(Role::TextDim);
-            break;
-        case ButtonStyle::Secondary:
-        default:
-            p.Bg = C(Role::Input);
-            p.Hovered = C(Role::Elevated);
-            p.Active = C(Role::LineStrong);
-            p.Text = C(Role::Text);
-            p.Border = true;
-            break;
-    }
-    return p;
-}
 
 // Ширина колонки подписей в сетке свойств. Не константа: узкий инспектор
 // обязан отдавать значению больше места, чем подписи (см. BeginProperties).
@@ -81,38 +29,14 @@ float& LabelWidthRef() {
 } // namespace
 
 bool Button(const char* label, ButtonStyle style, const ImVec2& size) {
-    const Style& ui = Get();
-    const ButtonPaint p = PaintFor(style);
-    ImGui::PushStyleColor(ImGuiCol_Button, p.Bg);
-    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, p.Hovered);
-    ImGui::PushStyleColor(ImGuiCol_ButtonActive, p.Active);
-    ImGui::PushStyleColor(ImGuiCol_Text, p.Text);
-    ImGui::PushStyleColor(ImGuiCol_Border, p.Border ? C(Role::Line) : ImVec4(0, 0, 0, 0));
-    ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, p.Border ? ui.BorderWidth : 0.0f);
-    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,
-                        ImVec2(EditorTheme::KitMetrics().ButtonPadX, ui.PaddingControlY));
-    // Высота — ровно высота поля ImGui (как у EditorIcons::Button и ButtonGroup),
-    // а не отдельный токен: при масштабе округления двух чисел расходились, и
-    // соседние кнопки отличались на точку.
-    ImVec2 sz = size;
-    if (sz.y == 0.0f) sz.y = ImGui::GetFrameHeight();
-    const bool pressed = ImGui::Button(label, sz);
-    ImGui::PopStyleVar(2);
-    ImGui::PopStyleColor(5);
-    return pressed;
+    // Keep call sites compatible while retiring per-action button skins.
+    (void)style;
+    return ImGui::Button(label, size);
 }
 
 bool IconButton(const char* icon, const char* tooltip, bool active, const char* shortcut) {
-    const Style& ui = Get();
-    ImGui::PushStyleColor(ImGuiCol_Button, active ? C(Role::AccentMuted) : ImVec4(0, 0, 0, 0));
-    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, C(Role::Hover));
-    ImGui::PushStyleColor(ImGuiCol_ButtonActive, C(Role::Elevated));
-    ImGui::PushStyleColor(ImGuiCol_Text, active ? C(Role::Accent) : C(Role::TextDim));
-    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ui.PaddingControlY, ui.PaddingControlY));
-    // Квадратная: одинаковая ширина и высота держат ряд иконок ровным.
-    const bool pressed = EditorIcons::IconOnlyButton(icon, nullptr, active);
-    ImGui::PopStyleVar();
-    ImGui::PopStyleColor(4);
+    const bool pressed = sage::editor::ictl::Button(icon, nullptr, nullptr,
+                                                   sage::editor::ictl::ButtonLook::IconOnly, 0.0f, active);
     if (tooltip) Tooltip(tooltip, shortcut);
     return pressed;
 }

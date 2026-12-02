@@ -311,40 +311,13 @@ bool SliderNumber(EditorHost& host, const char* label, float* v, float min, floa
 }
 
 namespace {
-// «Таблетка» переключателя; true — нажали (значение меняет вызывающий:
-// Switch сперва снимает историю, Check — нет).
-bool SwitchCore(const char* label, bool v0, SwitchLook look) {
-    bool* v = &v0;
+// Edit a copy so Switch can record the previous scene state before committing.
+bool SwitchCore(const char* label, bool v, SwitchLook look) {
     ImGui::PushID(label);
     if (look == SwitchLook::Standard) Label(label);
-    const float fh = ImGui::GetFrameHeight();
-    const float h = std::floor(fh * K().SwitchHeight);
-    const float w = std::floor(h * K().SwitchWidth);
-    const ImVec2 p = ImGui::GetCursorScreenPos();
-    const float y = p.y + (fh - h) * 0.5f;
-    // Inline — подпись справа от «таблетки»; Standard — «Вкл/Выкл».
-    const char* end = label + std::strlen(label);
-    if (const char* hash = std::strstr(label, "##")) end = hash;
-    const std::string inlineText(label, end);
-    const char* text = look == SwitchLook::Inline ? inlineText.c_str() : (*v ? T("On") : T("Off"));
-    const float textW = ImGui::CalcTextSize(text).x;
-    const bool hit = ImGui::InvisibleButton("##sw", ImVec2(w + K().LabelGap + textW, fh));
-    const bool hovered = ImGui::IsItemHovered();
-    if (hit) *v = !*v;
-    ImDrawList* dl = ImGui::GetWindowDrawList();
-    const ImU32 track = *v ? EditorTheme::Color32(hovered ? EditorTheme::Role::AccentHover : EditorTheme::Role::Accent)
-                           : EditorTheme::ControlFill(hovered ? EditorTheme::State::Hover : EditorTheme::State::Normal);
-    dl->AddRectFilled(ImVec2(p.x, y), ImVec2(p.x + w, y + h), track, h * 0.5f);
-    const float k = h - 4.0f;
-    const float kx = *v ? p.x + w - 2.0f - k : p.x + 2.0f;
-    dl->AddCircleFilled(ImVec2(kx + k * 0.5f, y + h * 0.5f), k * 0.5f,
-                        EditorTheme::Color32(*v ? EditorTheme::Role::TextOnAccent : EditorTheme::Role::TextDim));
-    dl->AddText(ImVec2(p.x + w + K().LabelGap, p.y + ImGui::GetStyle().FramePadding.y),
-                EditorTheme::Color32(*v || look == SwitchLook::Inline ? EditorTheme::Role::Text
-                                                                      : EditorTheme::Role::TextDim),
-                text);
+    const bool changed = ImGui::Checkbox(look == SwitchLook::Inline ? label : "##value", &v);
     ImGui::PopID();
-    return hit;
+    return changed;
 }
 } // namespace
 

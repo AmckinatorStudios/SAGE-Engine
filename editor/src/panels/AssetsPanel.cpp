@@ -103,7 +103,7 @@ void AssetsPanel::OpenItem(EditorHost& host, const fs::path& path, bool isDir) {
     using sage::editor::assetopen::OpenAs;
     switch (sage::editor::assetopen::Of(path, isDir)) {
         case OpenAs::Folder: host.AssetsCwd() = path; break;
-        case OpenAs::Scene: host.LoadSceneFromFile(path); break;
+        case OpenAs::Scene: host.OpenSceneWithPrompt(path); break;
         case OpenAs::Prefab: host.InstantiatePrefab(path); break;   // инстанс в сцену
         // Клип открывается инструментом анимации — и свой, и вынутый из модели:
         // второй тоже надо уметь посмотреть и проиграть, просто править его

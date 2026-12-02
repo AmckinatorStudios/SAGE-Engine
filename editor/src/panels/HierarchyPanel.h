@@ -1,6 +1,6 @@
 #pragma once
 #include <string>
-#include "../ui/TreeLines.h"
+#include "../HierarchyRows.h"
 #include "imgui.h"
 
 #include <vector>
@@ -16,8 +16,7 @@ class Scene;
 // выбор, создание (ПКМ по пустому месту), Create Child / Duplicate / Unparent /
 // Delete (ПКМ по сущности), перетаскивание одной сущности на другую для смены
 // родителя (drag-drop) и перетаскивание в пустую зону — открепление в корень.
-// Своего состояния — только рамка выделения: она живёт между кадрами (ведут её
-// несколько кадров подряд), остальное берётся из EditorHost/Scene.
+// Раскрытые строки кэшируются до изменения структуры сцены или раскрытия узла.
 class HierarchyPanel {
 public:
     void Draw(EditorHost& host, bool* open, const std::string& windowId = "Hierarchy");
@@ -29,15 +28,10 @@ public:
     static const char* IconFor(entt::registry& reg, entt::entity e);
 
 private:
-    // Линии связи дерева рисуются сами (см. DrawTreeLines): у встроенных в
-    // ImGui горизонталь обрывается далеко от значка.
-    // Линии дерева — ОБЩИЙ модуль (см. ui/TreeLines.h): то же дерево рисует и
-    // панель элементов интерфейса, и вторая реализация связей разошлась бы с
-    // первой на первой же правке.
-    sage::editor::treelines::Lines m_lines;
-    int m_depth = 0;
-
-    void DrawNode(EditorHost& host, Scene& scene, entt::entity e);
+    sage::editor::HierarchyRows m_rows;
+    int m_pinnedId = -1; // активная строка/drag-source/меню остаётся поданной ImGui
+    void DrawNode(EditorHost& host, Scene& scene, const sage::editor::HierarchyRows::Row& row);
+    void DrawConnections(int index, const ImVec2& origin, float rowHeight);
 
     sage::editor::rectselect::State m_rect;
     // Кого рамка задела в ЭТОМ кадре. Собирается по ходу рисования дерева:
@@ -49,14 +43,9 @@ private:
     //
     // Порядок — тот, который человек видит: дерево, обойдённое сверху вниз, со
     // свёрнутыми ветками (их детей на экране нет, и в диапазон они не входят).
-    // Собирается по ходу рисования, поэтому сам щелчок только ЗАПОМИНАЕТСЯ:
-    // строки ниже к этому моменту ещё не нарисованы, и диапазон до них не
-    // посчитать. Разбирается он в конце кадра, когда список полон.
+    // Полный порядок для Shift/drag-drop лежит в m_rows; здесь только реально
+    // поданные строки и координаты для самопроверки.
     std::vector<int> m_visibleRows;
-    // Порядок строк ПРОШЛОГО кадра: перетаскивание начинается посреди
-    // отрисовки, когда нижние строки этого кадра ещё не нарисованы, а группе
-    // нужен порядок всех.
-    std::vector<int> m_prevVisibleRows;
     int m_pendingPick = -1;   // щелчок по выделенному в группе: решится на отпускании
     std::vector<ImVec2> m_rowCenters;   // где эти строки на экране (для самопроверки)
     int m_anchorId = -1;

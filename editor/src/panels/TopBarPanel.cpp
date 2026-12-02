@@ -192,8 +192,10 @@ void TopBarPanel::Draw(EditorHost& host, float height) {
             const char* icon = "play";
             const char* label = paused ? T("Resume") : T("Play");
             const char* tip = paused ? T("Resume") : T("Run the scene (it is restored on Stop)");
+            ImGui::BeginDisabled(state == EditorPlayState::RestoreFailed);
             const bool pressed = lv.playLabel ? EditorIcons::Button(icon, label, tip, playing || external)
                                               : EditorIcons::IconOnlyButton(icon, tip, playing || external);
+            ImGui::EndDisabled();
             if (pressed) {
                 if (paused) host.ResumePlay();
                 else if (!playing && !external) host.StartPlay();

@@ -27,6 +27,7 @@
 #include <cstdlib>
 #include <cstdio>
 #include <algorithm>
+#include <unordered_set>
 #include <cmath>
 #include <fstream>
 
@@ -154,6 +155,11 @@ void EditorLayer::MergeScriptVars(GameObject object) {
 void EditorLayer::PushUndoSnapshot() {
     m_history.SetEnabled(!InPlayMode()); // правки в Play эфемерны — Stop их откатит
     if (m_history.Push()) MarkSceneDirty();
+}
+
+void EditorLayer::ApplyUndoableChange(const std::function<bool()>& change) {
+    m_history.SetEnabled(!InPlayMode());
+    if (m_history.Apply(change)) MarkSceneDirty();
 }
 
 void EditorLayer::CommitPendingSnapshot() {
@@ -458,23 +464,6 @@ int EditorLayer::CreateCatalogObject(const std::string& id) {
     }
 
     // --- Эффекты ---
-    if (id == "fx.decal") {
-        PushUndoSnapshot();
-        // Наклейка ставится в СЕРЕДИНУ вида и смотрит туда же, куда камера:
-        // поставленная в начало координат, она чаще всего оказалась бы внутри
-        // пола или далеко за спиной, и первое, что пришлось бы делать, —
-        // искать её.
-        GameObject d = m_scene->CreateObject("Decal");
-        d.Renderer().Ref = MeshRef{MeshRef::Type::None, ""};
-        d.GetTransform().Position = m_camera.Position + m_camera.Front * 4.0f;
-        // Ось Z наклейки — навстречу камере: проекция идёт вдоль -Z, то есть
-        // от зрителя вглубь сцены, как и смотрит человек.
-        // «Вперёд» объекта (-Z) — туда же, куда смотрит камера: тогда +Z навстречу ей.
-        d.GetTransform().Rotation = sage::ecs::EulerFromForward(m_camera.Front);
-        d.GetTransform().Scale = glm::vec3(1.0f);
-        reg.emplace<DecalComponent>(d.Entity());
-        return done(d);
-    }
     if (id == "fx.probe") {
         PushUndoSnapshot();
         GameObject obj = m_scene->CreateEmptyObject("Reflection Probe");
@@ -592,15 +581,30 @@ bool Untouchable(Scene& scene, entt::entity e) {
 
 void EditorLayer::DuplicateSelected() {
     if (m_selection.Empty()) return;
-    bool any = false;
+    std::unordered_set<int> candidates;
     for (int id : m_selection.All())
-        if (GameObject o = m_scene->Get(id); o.Valid() && !Untouchable(*m_scene, o.Entity())) any = true;
-    if (!any) return;
+        if (GameObject o = m_scene->Get(id); o.Valid() && !Untouchable(*m_scene, o.Entity())) candidates.insert(id);
+    if (candidates.empty()) return;
+    // Сначала определяем корни, не меняя сцену: выбранный предок уже копирует
+    // всё поддерево, включая потомков через невыбранные промежуточные узлы.
+    std::vector<int> roots;
+    for (int id : m_selection.All()) {
+        if (candidates.count(id) == 0) continue;
+        bool carried = false;
+        for (entt::entity parent = m_scene->ParentOf(m_scene->Get(id).Entity());
+             parent != entt::null; parent = m_scene->ParentOf(parent)) {
+            const auto* parentId = m_scene->Registry().try_get<IdComponent>(parent);
+            if (parentId && candidates.count(parentId->Id) != 0) {
+                carried = true;
+                break;
+            }
+        }
+        if (!carried) roots.push_back(id);
+    }
     PushUndoSnapshot();
     std::vector<int> copies;
-    for (int id : m_selection.All()) {
+    for (int id : roots) {
         GameObject src = m_scene->Get(id);
-        if (!src.Valid() || Untouchable(*m_scene, src.Entity())) continue;
         entt::entity parent = m_scene->ParentOf(src.Entity()); // копия остаётся у того же родителя
         GameObject copy = DuplicateEntity(src);
         if (parent != entt::null) m_scene->SetParent(copy.Entity(), parent);
@@ -664,9 +668,9 @@ void EditorLayer::DeleteSelected() {
 }
 
 // Замок запоминает ТО, ЧТО ПОКАЗАНО СЕЙЧАС, в момент запирания — и держит,
-// пока его не откроют. Хранится идентификатор, а не GameObject: за время под
-// замком сцену могли перезагрузить (откат, открытие другой), и объект по
-// указателю оказался бы чужим.
+// пока его не откроют или не сменят документ. Хранится идентификатор, а не
+// GameObject: откат той же сцены может заменить объекты в памяти. При открытии
+// другой сцены замок сбрасывается: её ID могут совпадать с прежними.
 // Правила выделения и замка живут в EditorSelection — здесь остаётся только
 // связь со сценой и панелью ассетов, про которые выделение не знает.
 void EditorLayer::SetInspectorLocked(bool locked) {
@@ -676,8 +680,7 @@ void EditorLayer::SetInspectorLocked(bool locked) {
 
 GameObject EditorLayer::InspectedObject() {
     if (!m_selection.Locked()) return SelectedObject();
-    // Запертый объект мог исчезнуть — сцену перезагрузили или его удалили.
-    // Тогда панель честно пуста, а не показывает чужие поля по старому номеру.
+    // Запертый объект мог исчезнуть при откате той же сцены или удалении.
     return m_scene ? m_scene->Get(m_selection.LockedEntityId()) : GameObject{};
 }
 
@@ -686,6 +689,11 @@ GameObject EditorLayer::InspectedObject() {
 //  та же JSON-сериализация, что у сцен: префаб = мини-сцена с одним корнем.
 // ============================================================================
 bool EditorLayer::SaveSelectedAsPrefab(const fs::path& path, std::string& err) {
+    if (!CanSaveSceneDocument()) {
+        err = T("Stop Play and restore the scene before saving a prefab");
+        SetStatusMessage(err);
+        return false;
+    }
     GameObject root = m_scene->Get(m_selection.Primary());
     if (!root.Valid()) { err = T("nothing selected"); return false; }
     if (!sage::scene::SavePrefab(*m_scene, root.Entity(), path.string(), err)) return false;
@@ -694,6 +702,11 @@ bool EditorLayer::SaveSelectedAsPrefab(const fs::path& path, std::string& err) {
 }
 
 fs::path EditorLayer::SaveObjectAsPrefab(int objectId, const fs::path& folder, std::string& err) {
+    if (!CanSaveSceneDocument()) {
+        err = T("Stop Play and restore the scene before saving a prefab");
+        SetStatusMessage(err);
+        return {};
+    }
     GameObject root = m_scene->Get(objectId);
     if (!root.Valid()) {
         err = T("the object is gone");

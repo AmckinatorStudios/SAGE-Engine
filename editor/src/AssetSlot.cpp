@@ -49,6 +49,7 @@ struct Cached {
     // которого снята обложка (см. Material::Fingerprint).
     std::weak_ptr<Material> Mat;
     uint64_t Print = 0;
+    int Pixels = 0;
 };
 
 bool Fresh(const Cached& c) {
@@ -87,12 +88,18 @@ uint64_t Cover(AssetPreview* preview, const fs::path& path, int size, bool* pend
     const auto write = fs::last_write_time(path, ec);
     const long long stamp = ec ? 0 : (long long)write.time_since_epoch().count();
 
+    // Раздельные снимки для разных размеров: крупное превью может появиться
+    // в том же кадре, в котором мелкий снимок уже передали ImGui.
+    constexpr int kSizeStep = 32;
+    const int pixels = std::clamp(size, kSizeStep, 1024);
+    size = ((pixels + kSizeStep - 1) / kSizeStep) * kSizeStep;
+    const std::string cacheKey = key + "@" + std::to_string(size);
     auto& cache = Cache();
     const int frame = ImGui::GetFrameCount();
-    auto it = cache.find(key);
-    if (it != cache.end() && it->second.Stamp == stamp && Fresh(it->second)) {
+    auto it = cache.find(cacheKey);
+    if (it != cache.end()) {
         it->second.LastFrame = frame;
-        return it->second.Id;
+        if (it->second.Stamp == stamp && Fresh(it->second)) return it->second.Id;
     }
 
     static int lastRenderFrame = -1;
@@ -102,7 +109,7 @@ uint64_t Cover(AssetPreview* preview, const fs::path& path, int size, bool* pend
         return it != cache.end() ? it->second.Id : 0;
     }
 
-    const std::string bufferKey = "slot:" + key;
+    const std::string bufferKey = "slot:" + cacheKey;
     uint64_t id = 0;
     // См. AssetsPanel::CoverFor: снимок с картами «в пути» не запоминается.
     bool provisional = false;
@@ -125,18 +132,34 @@ uint64_t Cover(AssetPreview* preview, const fs::path& path, int size, bool* pend
         }
     }
     lastRenderFrame = frame;
-    cache[key] = Cached{id, provisional ? -1 : stamp, frame, shot, shot ? shot->Fingerprint() : 0};
+    cache[cacheKey] = Cached{id, provisional ? -1 : stamp, frame, shot,
+                             shot ? shot->Fingerprint() : 0, size};
 
     // Обложки, на которые давно никто не смотрел, отпускаем вместе с их
     // буферами: слот, которому за сеанс назначили десяток разных материалов,
     // иначе держал бы в видеопамяти их все.
+    constexpr int kLargeCoverLimit = 8;
+    int largeCovers = 0;
+    auto oldestLarge = cache.end();
     for (auto it2 = cache.begin(); it2 != cache.end();) {
         if (frame - it2->second.LastFrame > 240) {
             preview->ReleaseTarget("slot:" + it2->first);
             it2 = cache.erase(it2);
         } else {
+            const Cached& cover = it2->second;
+            if (cover.Pixels > 192 && cover.Id) {
+                ++largeCovers;
+                if (cover.LastFrame != frame && (oldestLarge == cache.end() ||
+                    cover.LastFrame < oldestLarge->second.LastFrame)) {
+                    oldestLarge = it2;
+                }
+            }
             ++it2;
         }
+    }
+    if (largeCovers > kLargeCoverLimit && oldestLarge != cache.end()) {
+        preview->ReleaseTarget("slot:" + oldestLarge->first);
+        cache.erase(oldestLarge);
     }
     return id;
 }

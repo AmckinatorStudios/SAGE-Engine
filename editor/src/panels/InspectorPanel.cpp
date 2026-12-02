@@ -104,12 +104,23 @@ void InspectorPanel::Draw(EditorHost& host, bool* open, const std::string& windo
                 }
             }
         } else if (m_browseTarget) {
-            *m_browseTarget = picked;
-            m_browseTarget = nullptr;
             if (m_browseIsMesh) {
                 m_browseIsMesh = false;
-                m_pendingMeshLoad = true;   // грузим в том же кадре, ниже по панели
+                // Keep the old reference until SetEntityMesh compares it with
+                // the chosen model. Writing the path first bypassed its slot
+                // reset and painted the new model with the old model's parts.
+                if (GameObject sel = host.InspectedObject();
+                    sel.Valid() && sel.Registry()->all_of<MeshRendererComponent>(sel.Entity()) &&
+                    &sel.Renderer().Ref.path == m_browseTarget) {
+                    host.PushUndoSnapshot();
+                    SetEntityMesh(host.CurrentProject(), *sel.Registry(), sel.Entity(),
+                                  MeshRef::Type::Model, picked, nullptr);
+                    m_pendingMeshLoad = true;
+                }
+            } else {
+                *m_browseTarget = picked;
             }
+            m_browseTarget = nullptr;
             if (m_browseIsMaterial && m_browseCreateMaterial) {
                 // Путь спросили ради СОЗДАНИЯ: файла ещё нет, его надо записать.
                 m_browseIsMaterial = false;

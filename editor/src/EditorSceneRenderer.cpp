@@ -7,7 +7,6 @@
 #include "sage/render/SkinnedModel.h"
 #include "sage/render/Screenshot.h"
 
-#include "sage/ecs/DecalSystem.h"
 
 #include <algorithm>
 
@@ -189,47 +188,9 @@ bool EditorSceneRenderer::PostWorks() {
     return check.Ok;
 }
 
-void EditorSceneRenderer::RenderShadow(Scene& scene, LightingEnvironment& env,
-                                       const Camera& camera) {
+void EditorSceneRenderer::PrepareShadows(Scene& scene, LightingEnvironment& env) {
     Window& window = sage::Application::Get().GetWindow();
-    const sage::EngineConfig& cfg = sage::EngineConfig::Get();
-
-    // Разрешение и КАСКАДЫ — из конфига, как у рантайма и у игр.
-    //
-    // Здесь стояло `m_shadows.emplace(2048)`, то есть одна карта 2048 и ноль
-    // связи с настройками. Одна карта обязана растянуть свой тексель на всю
-    // дальность теней: при ShadowDistance 120 м сфера кадра выходит радиусом
-    // под сотню метров, и тексель получается около десяти САНТИМЕТРОВ. Никакая
-    // фильтрация этого не лечит — информации в карте просто нет, и тень от
-    // столба под ногами превращается в мыльную лесенку. Ровно то, что видно в
-    // редакторе, и ровно то, чего не видно в собранной игре: она-то каскады из
-    // конфига читала. Пресеты качества при этом честно писали 4096 и три
-    // каскада, и всё это пропадало впустую.
-    //
-    // Пересоздаём только при смене настроек: карты — это память видеокарты, а
-    // не покадровый объект.
     EnsureShadowMap();
-
-    // Карта едет за камерой вьюпорта. Раньше здесь стоял ортобокс радиусом
-    // 24 м в точке (0,0,0): стоило отлететь от начала мира, и сцена оставалась
-    // без теней — что читается как «тени выключены», а не как ошибка.
-    ShadowMap::CameraView v;
-    v.Position = camera.Position;
-    v.Forward = camera.Front;
-    v.Up = camera.Up;
-    v.FovY = glm::radians(camera.Fov);
-    v.Aspect = window.Height() > 0 ? (float)window.Width() / (float)window.Height() : 1.0f;
-    v.Near = camera.NearClip;
-    // Дальность теней: сцена главнее настроек. Масштаб мира знает игра, а не
-    // игрок в меню качества (см. sage::ShadowSettings).
-    v.ShadowDistance = env.Shadows.Distance > 0.0f ? env.Shadows.Distance : cfg.ShadowDistance;
-    // Солнце — только при включённых тенях, ровно как в рантайме. Раньше проход
-    // шёл всегда: карта честно заполнялась и честно стоила своего времени, а
-    // привязка объявляла тени включёнными независимо от настройки (см.
-    // FrameShadows), — то есть выключить их в редакторе было нельзя.
-    // Тени ЛАМП живут по своей настройке (LocalShadows) и здесь ни при чём:
-    // рантайм разделяет их так же.
-    if (cfg.Shadows) FitSunShadows(scene, env, v);
 
     // Тени ламп — своим проходом и по своим правилам: у них нет ни каскадов, ни
     // привязки к камере, зато есть раздача мест в атласе.
@@ -413,16 +374,38 @@ void EditorSceneRenderer::RenderViewport(Scene& scene, Camera& camera, const Lig
                                          const EditorViewOverride& viewOverride) {
     sage::rhi::GraphicsDevice& device = sage::Application::Get().Device();
 
-    // Наклейки — до отрисовки: только помеченные, поэтому вызов дешёвый. В
-    // редакторе это ещё и «правка параметров видна сразу»: инспектор взводит
-    // Dirty, и следующий кадр уже с новой проекцией.
-    sage::ecs::BuildDecals(scene, sage::ecs::MakeDecalMesh);
-
     slot = std::max(0, std::min(slot, kMaxViews - 1));
     const bool primary = (slot == 0);
     const int w = primary ? m_vpW : m_extraW[slot];
     const int h = primary ? m_vpH : m_extraH[slot];
     if (w < 8 || h < 8) return;   // панель ещё не разложена — рисовать не во что
+
+    const float aspect = static_cast<float>(w) / h;
+    outView = viewOverride.Use ? viewOverride.View : camera.GetViewMatrix();
+    outProj = viewOverride.Use ? viewOverride.Proj : camera.GetProjectionMatrix(aspect);
+    const glm::vec3 eye = viewOverride.Use ? viewOverride.EyePos : camera.Position;
+
+    if (cfg.Shadows && m_shadows && env.SunShadowsVisible()) {
+        const float distance = env.Shadows.Distance > 0.0f ? env.Shadows.Distance : cfg.ShadowDistance;
+        if (viewOverride.Use) {
+            // Ортографический вид имеет одинаковую плотность пикселей на любой
+            // глубине. Одна карта покрывает панель и заданную глубину вокруг её центра.
+            const glm::vec3 halfExtents(1.0f / outProj[0][0], 1.0f / outProj[1][1], distance * 0.5f);
+            m_shadows->SetLightMatrix(env.Sun.Direction, eye, glm::length(halfExtents));
+            Window& window = sage::Application::Get().GetWindow();
+            sage::render::RenderShadowDepth(*m_shadows, scene, m_batch, window.Width(), window.Height());
+        } else {
+            ShadowMap::CameraView view;
+            view.Position = eye;
+            view.Forward = camera.Front;
+            view.Up = camera.Up;
+            view.FovY = glm::radians(camera.Fov);
+            view.Aspect = aspect;
+            view.Near = camera.NearClip;
+            view.ShadowDistance = std::min(distance, camera.FarClip);
+            FitSunShadows(scene, env, view);
+        }
+    }
 
     // MSAA — на буфере СЦЕНЫ, а не экранного окна.
     //
@@ -449,14 +432,6 @@ void EditorSceneRenderer::RenderViewport(Scene& scene, Camera& camera, const Lig
     const glm::vec3 viewportClear = sage::render::SceneClearColor(env);
     device.SetClearColor(viewportClear.r, viewportClear.g, viewportClear.b, 1.0f);
     device.Clear();
-
-    // Ортогональные виды приходят готовыми матрицами: у них нет свободной
-    // камеры, а есть плоскость, центр и масштаб. Матрицы нужны вызывающему в
-    // любом случае — по ним он считает пикинг и гизмо.
-    outView = viewOverride.Use ? viewOverride.View : camera.GetViewMatrix();
-    outProj = viewOverride.Use ? viewOverride.Proj
-                           : camera.GetProjectionMatrix((float)w / (float)std::max(h, 1));
-    const glm::vec3 eye = viewOverride.Use ? viewOverride.EyePos : camera.Position;
 
     // Съёмка в именованные картинки — до сцены и в свои буферы; после неё
     // возвращаем буфер сцены и его вьюпорт.
@@ -528,9 +503,8 @@ void EditorSceneRenderer::RenderViewport(Scene& scene, Camera& camera, const Lig
 
     // Пост-обработка — только Shaded + включена в конфиге (отладочные режимы как есть).
     //
-    // У ортогональных видов её нет НАМЕРЕННО: свечение и глубина резкости на
-    // схематичном виде сверху мешают попасть по объекту, а именно ради точного
-    // попадания такой вид и открывают.
+    // Ортографические виды выполняют только перевод HDR в экранные цвета.
+    // Эффекты камеры и их история нужны перспективному виду.
     // ВЬЮПОРТ ПОКАЗЫВАЕТ ОБРАБОТКУ ГЛАВНОЙ КАМЕРЫ СЦЕНЫ.
     //
     // Смотрит он редакторской камерой, и своего компонента у неё быть не может.
@@ -542,17 +516,19 @@ void EditorSceneRenderer::RenderViewport(Scene& scene, Camera& camera, const Lig
     // (кривая и кодирование для экрана, см. FramePostChain): сырой линейный
     // HDR на экране — тёмная кислотная картинка, а не «кадр без обработки».
     bool postApplied = false;
-    const sage::render::PostChain viewportChain =
-        sage::render::FramePostChain(scene, sage::ecs::PrimaryCameraEntity(scene));
-    if (mode == EditorRenderMode::Shaded && !viewOverride.Use && PostWorks()) {
-        postFbo.Resize(w, h);
-        m_postfx->SetLighting(&env);   // солнце — звену «Lens Flare»
-        m_postfx->SetGBuffer(sceneFbo.AlbedoTexture(), sceneFbo.NormalTexture());
-        m_postfx->SetObjectLayers(viewportObjectFx ? m_viewportObjectFx.Mask() : sage::rhi::TextureHandle{},
-                                  &m_viewportObjectFx.Layers());
-        m_postfx->Render(sceneFbo.ColorTexture(), sceneFbo.DepthTexture(), sceneFbo.Width(),
-                         sceneFbo.Height(), outProj, outView, viewportChain,
-                         /*output=*/&postFbo, 0, 0, w, h, viewportVelocity);
+    if (mode == EditorRenderMode::Shaded && PostWorks()) {
+        if (viewOverride.Use) {
+            m_postfx->RenderDisplay(sceneFbo.ColorTexture(), postFbo);
+        } else {
+            const sage::render::PostChain viewportChain =
+                sage::render::FramePostChain(scene, sage::ecs::PrimaryCameraEntity(scene));
+            m_postfx->SetLighting(&env);
+            m_postfx->SetGBuffer(sceneFbo.AlbedoTexture(), sceneFbo.NormalTexture());
+            m_postfx->SetObjectLayers(viewportObjectFx ? m_viewportObjectFx.Mask() : sage::rhi::TextureHandle{},
+                                      &m_viewportObjectFx.Layers());
+            m_postfx->Render(sceneFbo.ColorTexture(), sceneFbo.DepthTexture(), w, h,
+                             outProj, outView, viewportChain, &postFbo, 0, 0, w, h, viewportVelocity);
+        }
         postApplied = true;
     }
     // ГОТОВЫЙ КАДР ВОЗВРАЩАЕТСЯ В БУФЕР СЦЕНЫ — и дальше всё рисуется в него.
@@ -750,9 +726,9 @@ bool EditorSceneRenderer::SaveGameFrame(const std::string& path) {
     // Читаем из ТОГО ЖЕ буфера, который показывает панель Game: снимок обязан
     // совпасть с тем, что человек видит, иначе обложка врёт по-другому.
     target->Bind();
-    SaveScreenshot(path, m_gameW, m_gameH);
+    const bool saved = SaveScreenshot(path, m_gameW, m_gameH);
     sage::rhi::GraphicsDevice::Get().BindDefaultFramebuffer();
-    return true;
+    return saved;
 }
 
 // Снимок ВЬЮПОРТА в файл — запасной путь для обложки сцены, у которой нет
@@ -762,9 +738,9 @@ bool EditorSceneRenderer::SaveViewportFrame(const std::string& path) {
     Framebuffer* target = m_sceneFbo ? &*m_sceneFbo : nullptr;
     if (!target || target->Width() <= 0 || target->Height() <= 0) return false;
     target->Bind();
-    SaveScreenshot(path, target->Width(), target->Height());
+    const bool saved = SaveScreenshot(path, target->Width(), target->Height());
     sage::rhi::GraphicsDevice::Get().BindDefaultFramebuffer();
-    return true;
+    return saved;
 }
 
 bool EditorSceneRenderer::ReadViewportPixels(std::vector<unsigned char>& out, int& outW,

@@ -76,12 +76,8 @@ struct RowOpts {
 bool Row(Ctx& c, const char* label, const RowOpts& o, bool* reset = nullptr);
 void EndRow(Ctx& c, const RowOpts& o);
 
-// Переключатель-«таблетка» (как в системных настройках): состояние читается
-// издалека, в отличие от квадратика флажка.
+// Standard ImGui checkbox; the optional caption wraps within the settings row.
 bool Toggle(const char* id, bool* v, const char* caption = nullptr);
-// Цвет дорожки переключателя. Отдельно — ради проверки: выключенная дорожка
-// обязана быть видна на фоне карточки в каждой теме.
-EditorTheme::Role ToggleTrackRole(bool on);
 // Ползунок с числом рядом: ввод числа — щелчком по числу (точность).
 bool SliderFloat(const char* id, float* v, float lo, float hi, const char* fmt, float step = 0.0f);
 bool SliderInt(const char* id, int* v, int lo, int hi, const char* fmt);

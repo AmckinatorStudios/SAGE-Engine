@@ -11,6 +11,7 @@
 #include <nlohmann/json.hpp>
 
 #include "../Localization.h"
+#include "sage/core/AtomicFile.h"
 #include "sage/core/Log.h"
 #include "sage/core/Paths.h"
 #include "sage/core/Version.h"
@@ -309,9 +310,10 @@ void ProjectDatabase::Save() const {
     const fs::path path = StorageFile();
     std::error_code ec;
     fs::create_directories(path.parent_path(), ec);
-    std::ofstream file(path);
-    if (!file.is_open()) {
-        LOG_WARN("Launcher") << "Список проектов не сохранился: " << sage::PathToUtf8(path);
+    if (ec) {
+        LOG_WARN("Launcher") << "Список проектов не сохранился: create_directories ("
+                             << ec.category().name() << " " << ec.value() << ": " << ec.message()
+                             << "): " << sage::PathToUtf8(path.parent_path()) << " -> " << sage::PathToUtf8(path);
         return;
     }
     json root;
@@ -324,7 +326,9 @@ void ProjectDatabase::Save() const {
         list.push_back(std::move(item));
     }
     root["projects"] = std::move(list);
-    file << root.dump(2) << "\n";
+    std::string err;
+    if (!sage::WriteFileAtomic(sage::PathToUtf8(path), root.dump(2) + "\n", err))
+        LOG_WARN("Launcher") << "Список проектов не сохранился: " << err;
 }
 
 // ---------------------------------------------------------------------------

@@ -22,6 +22,7 @@
 #include <vector>
 
 #include <nlohmann/json.hpp>
+#include "sage/core/EngineContext.h"
 
 #include "imgui.h"
 #include "imgui_internal.h" // BeginDragDropTargetCustom: объект на всё окно сетки
@@ -96,7 +97,10 @@ void AssetsPanel::DrawImportButton(EditorHost& host) {
                                        source.filename().string());
     const uint64_t task = m_importTask;
     const fs::path dest = host.AssetsCwd();
-    m_import = std::async(std::launch::async, [source, dest, task]() {
+    auto* context = sage::EngineContext::CurrentOrNull();
+    m_import = std::async(std::launch::async, [source, dest, task, context]() {
+        // future принадлежит панели и завершается до её уничтожения.
+        sage::EngineContextBinding binding(context);
         return CopyIntoProject(source, dest, [task](float fraction, const std::string& what) {
             sage::editor::progress::Update(task, fraction, what);
         });

@@ -43,6 +43,7 @@
 #include "ModelMaterialImport.h"
 #include "sage/render/DebugView.h"
 #include "sage/app/Application.h"
+#include "sage/core/AtomicFile.h"
 #include "sage/core/Paths.h"
 #include "sage/render/ModelMaterial.h"
 #include "sage/assets/AssetDatabase.h"
@@ -112,11 +113,13 @@ bool EditorLayer::OpenFileInSystemEditor(const fs::path& path, int line) {
 
 void EditorLayer::NewScene() {
     if (InPlayMode()) StopPlay(); // нельзя подменять сцену под работающими скриптами
+    if (InPlayMode()) return;
     // Новый уровень встаёт на место УРОВНЯ: документ интерфейса — в сторону.
     if (m_uiDocActive) SetWorkspace(EditorWorkspace::Scene);
     m_history.Clear();
     m_scene = std::make_unique<Scene>("Untitled");
     m_selection.SetPrimary(-1);
+    m_selection.Unlock(); // ID замка принадлежал прежнему документу.
     m_scenePath.clear();
     m_sceneDirty = false;
 
@@ -136,6 +139,7 @@ void EditorLayer::NewScene() {
 // самопроверки, и класть туда объекты значит менять смысл «пусто».
 void EditorLayer::NewSceneForUser() {
     NewScene();
+    if (InPlayMode()) return;
     sage::ecs::CreateSunEntity(*m_scene);
     // Выделение НЕ трогаем: смена проекта обязана оставлять его пустым (номера
     // объектов прошлой сцены принадлежат в новой другим), и солнце,
@@ -143,13 +147,24 @@ void EditorLayer::NewSceneForUser() {
     m_sceneDirty = false; // только что созданная сцена ещё не правлена
 }
 
+void EditorLayer::OpenSceneWithPrompt(const fs::path& path) {
+    // Путь принадлежит запросу: поле диалога/список ассетов может измениться
+    // до ответа на вопрос о сохранении.
+    AskUnsaved([this, path] {
+        if (!LoadSceneFromFile(path))
+            SetStatusMessage(T("Load failed (see Console)"));
+    });
+}
+
 bool EditorLayer::LoadSceneFromFile(const fs::path& path) {
     if (InPlayMode()) StopPlay(); // см. NewScene
+    if (InPlayMode()) return false;
     if (m_uiDocActive) SetWorkspace(EditorWorkspace::Scene);
     try {
         m_scene = SceneSerializer::Load(path.string());
         m_history.Clear();
-            m_selection.SetPrimary(-1);
+        m_selection.SetPrimary(-1);
+        m_selection.Unlock(); // Даже совпавший ID в новом документе — другой объект.
         m_scenePath = path;
         m_sceneDirty = false;
         LOG_INFO("Editor") << "Scene loaded: " << path.string();
@@ -162,15 +177,30 @@ bool EditorLayer::LoadSceneFromFile(const fs::path& path) {
 }
 
 
+bool EditorLayer::CanSaveSceneDocument() {
+    if (!m_play.Active()) return true;
+    if (m_play.RestoreFailed()) {
+        SetStatusMessage(T("Scene restore failed. Retry Stop; the original snapshot is retained."));
+        return false;
+    }
+    SetStatusMessage(T("Stop Play before saving the scene or interface"));
+    return false;
+}
+
 bool EditorLayer::SaveSceneToFile(const fs::path& path) {
+    // Все пути записи (включая Save As и плагины) защищены здесь, до любых
+    // изменений документа, файлов и dirty-флага. Пауза — тоже Play.
+    if (!CanSaveSceneDocument()) return false;
     // Посмотренный твин в файл не уезжает: вернуть значения до записи.
     m_tween.StopPreview(*this);
     try {
         std::error_code ec;
         if (path.has_parent_path()) fs::create_directories(path.parent_path(), ec);
-        SceneSerializer::Save(*m_scene, path.string());
+        Scene& level = m_uiDocActive ? *m_uiDocOther : *m_scene;
+        SceneSerializer::Save(level, path.string());
         m_scenePath = path;
-        m_sceneDirty = false;
+        if (m_uiDocActive) m_uiDocDirty = false;
+        else m_sceneDirty = false;
         LOG_INFO("Editor") << "Scene saved: " << path.string();
         UpdateWindowTitle();
         // Обложка снимается ПОСЛЕ сохранения и не в этой функции: кадр
@@ -183,6 +213,16 @@ bool EditorLayer::SaveSceneToFile(const fs::path& path) {
     }
 }
 
+bool EditorLayer::SaveSceneAs(const fs::path& path, const std::string& name) {
+    if (!CanSaveSceneDocument()) return false;
+    Scene& level = m_uiDocActive ? *m_uiDocOther : *m_scene;
+    const std::string oldName = level.Name();
+    level.SetName(name);
+    if (SaveSceneToFile(path)) return true;
+    level.SetName(oldName);
+    return false;
+}
+
 // --- Обложка сцены ----------------------------------------------------------
 //
 // Заказ обложки: путь считается СЕЙЧАС (пока известны и проект, и сцена), а
@@ -192,9 +232,6 @@ void EditorLayer::RequestSceneShot() {
     if (!m_project.Loaded() || m_scenePath.empty()) return;
     const fs::path cover = scenecover::For(m_project.Dir(), m_scenePath);
     if (cover.empty()) return;
-    std::error_code ec;
-    fs::create_directories(cover.parent_path(), ec);
-    if (ec) return;
     m_sceneShotPath = sage::PathToUtf8(cover);
 }
 
@@ -210,18 +247,34 @@ void EditorLayer::TakeSceneShot() {
     m_sceneShotPath.clear();
 
     if (!m_renderer.SaveGameFrame(path) && !m_renderer.SaveViewportFrame(path)) {
-        LOG_WARN("Editor") << "Обложка сцены не снялась: кадра нет";
+        LOG_WARN("Editor") << "Обложка сцены не обновилась: " << path;
         return;
     }
     // Та же картинка — обложкой ПРОЕКТА в стартовом окне (см. SceneCover.h).
-    std::error_code ec;
-    const fs::path shot = scenecover::ProjectShot(m_project.Dir());
-    fs::create_directories(shot.parent_path(), ec);
-    fs::copy_file(path, shot, fs::copy_options::overwrite_existing, ec);
-    if (ec) LOG_WARN("Editor") << "Обложка проекта не обновилась: " << ec.message();
+    const std::string shot = sage::PathToUtf8(scenecover::ProjectShot(m_project.Dir()));
+    std::string err;
+    if (!sage::CopyFileAtomic(path, shot, err))
+        LOG_WARN("Editor") << "Обложка проекта не обновилась: " << err;
+    else
+        LOG_INFO("Editor") << "Обложка проекта обновилась: " << shot;
 }
 
 bool EditorLayer::CreateProject(const std::string& dir, const std::string& name, std::string& err) {
+    if (InPlayMode()) StopPlay();
+    if (InPlayMode()) {
+        err = T("Scene restore failed. Retry Stop; the original snapshot is retained.");
+        return false;
+    }
+    if (SceneDirty()) {
+        err = T("Save the scene or discard its changes before switching projects");
+        SetStatusMessage(err);
+        return false;
+    }
+    // Ссылки интерфейса ещё должны разрешаться в прежнем проекте.
+    if (m_uiDocOpen && InterfaceDocumentDirty() && !SaveInterfaceDocument()) {
+        err = T("The interface was not saved: ") + m_uiDocPath;
+        return false;
+    }
     if (!m_project.CreateNew(dir, name, err)) return false;
     ForgetPreviousProject();
     // ПАНЕЛЬ АССЕТОВ ЖИВЁТ В assets/ И ТОЛЬКО В НЕЙ (см. AssetsPanel.cpp).
@@ -301,6 +354,21 @@ void EditorLayer::ForgetPreviousProject() {
 }
 
 bool EditorLayer::OpenProject(const std::string& path, std::string& err) {
+    if (InPlayMode()) StopPlay();
+    if (InPlayMode()) {
+        err = T("Scene restore failed. Retry Stop; the original snapshot is retained.");
+        return false;
+    }
+    if (SceneDirty()) {
+        err = T("Save the scene or discard its changes before switching projects");
+        SetStatusMessage(err);
+        return false;
+    }
+    // До смены AssetDatabase: ошибка записи сохраняет прежний проект и документ.
+    if (m_uiDocOpen && InterfaceDocumentDirty() && !SaveInterfaceDocument()) {
+        err = T("The interface was not saved: ") + m_uiDocPath;
+        return false;
+    }
     if (!m_project.Open(path, err)) return false;
     ForgetPreviousProject();
     // ПАНЕЛЬ АССЕТОВ ЖИВЁТ В assets/ И ТОЛЬКО В НЕЙ (см. AssetsPanel.cpp).

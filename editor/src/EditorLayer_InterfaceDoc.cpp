@@ -70,8 +70,10 @@ void EditorLayer::SwapInterfaceDocument() {
     UpdateWindowTitle();
 }
 
-void EditorLayer::AdoptInterfaceDocument(std::unique_ptr<Scene> doc, const std::string& path) {
-    CloseInterfaceDocument();
+bool EditorLayer::AdoptInterfaceDocument(std::unique_ptr<Scene> doc, const std::string& path) {
+    if (InPlayMode()) StopPlay();
+    if (InPlayMode()) return false;
+    if (!CloseInterfaceDocument()) return false;
     // Новый документ ложится «в сторону», и если пространство уже открыто —
     // сразу встаёт на место.
     m_uiDocOther = std::move(doc);
@@ -80,14 +82,14 @@ void EditorLayer::AdoptInterfaceDocument(std::unique_ptr<Scene> doc, const std::
     m_uiDocPath = path;
     m_uiDocOpen = true;
     if (m_workspace == EditorWorkspace::Interface) SwapInterfaceDocument();
+    return true;
 }
 
-void EditorLayer::CloseInterfaceDocument(bool save) {
-    if (!m_uiDocOpen) return;
+bool EditorLayer::CloseInterfaceDocument(bool save) {
+    if (!m_uiDocOpen) return true;
     // Правки не теряются молча: у документа с файлом — в его файл; без файла —
     // в папку интерфейсов проекта, если проект есть.
-    if (save && InterfaceDocumentDirty() && (!m_uiDocPath.empty() || m_project.Loaded()))
-        SaveInterfaceDocument();
+    if (save && InterfaceDocumentDirty() && !SaveInterfaceDocument()) return false;
     if (m_uiDocActive) SwapInterfaceDocument();
     m_uiDocOther.reset();
     m_uiDocHistory.Clear();
@@ -95,6 +97,7 @@ void EditorLayer::CloseInterfaceDocument(bool save) {
     m_uiDocInterface = -1;
     m_uiDocOpen = false;
     m_uiDocPath.clear();
+    return true;
 }
 
 bool EditorLayer::OpenInterface(const std::string& assetRef) {
@@ -114,7 +117,7 @@ bool EditorLayer::OpenInterface(const std::string& assetRef) {
     std::unique_ptr<Scene> doc = BuildDocument(ui, interfaceId);
     // Сначала выйти в пространство сцены не нужно: AdoptInterfaceDocument сам
     // уберёт прежний документ и поставит новый, если вёрстка уже на экране.
-    AdoptInterfaceDocument(std::move(doc), assetRef);
+    if (!AdoptInterfaceDocument(std::move(doc), assetRef)) return false;
     if (m_uiDocActive) m_currentInterface = interfaceId;
     else m_uiDocInterface = interfaceId;
     SetWorkspace(EditorWorkspace::Interface);
@@ -126,12 +129,13 @@ void EditorLayer::NewInterfaceDocument() {
     sage::ui::Interface ui;   // главный контейнер — по умолчанию
     int interfaceId = -1;
     std::unique_ptr<Scene> doc = BuildDocument(ui, interfaceId);
-    AdoptInterfaceDocument(std::move(doc), std::string());
+    if (!AdoptInterfaceDocument(std::move(doc), std::string())) return;
     if (m_uiDocActive) m_currentInterface = interfaceId;
     else m_uiDocInterface = interfaceId;
 }
 
 bool EditorLayer::SaveInterfaceDocument() {
+    if (!CanSaveSceneDocument()) return false;
     if (!m_uiDocOpen) return false;
     Scene& doc = m_uiDocActive ? *m_scene : *m_uiDocOther;
     const int interfaceId = m_uiDocActive ? m_currentInterface : m_uiDocInterface;

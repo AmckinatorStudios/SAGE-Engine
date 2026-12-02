@@ -338,7 +338,6 @@ bool EditorLayer::SelfTestToolsAssetsAndPanels() {
         entt::registry& reg = m_scene->Registry();
         entt::entity e = all.Entity();
         reg.emplace_or_replace<MeshRendererComponent>(e);
-        reg.emplace_or_replace<DecalComponent>(e);
         reg.emplace_or_replace<GIStaticComponent>(e);
         reg.emplace_or_replace<CameraComponent>(e);
         reg.emplace_or_replace<LightComponent>(e);
@@ -378,7 +377,6 @@ bool EditorLayer::SelfTestToolsAssetsAndPanels() {
                 struct Check { const char* Name; bool Present; };
                 const Check checks[] = {
                     {"MeshRenderer", r2.all_of<MeshRendererComponent>(e2)},
-                    {"Decal", r2.all_of<DecalComponent>(e2)},
                     {"GIStatic", r2.all_of<GIStaticComponent>(e2)},
                     {"Camera", r2.all_of<CameraComponent>(e2)},
                     {"Light", r2.all_of<LightComponent>(e2)},

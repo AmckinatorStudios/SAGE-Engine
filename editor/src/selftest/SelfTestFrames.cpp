@@ -426,7 +426,7 @@ void EditorLayer::CheckLuaTestsFrame() {
             m_luaSelfTestStep = -1;
             return;
         }
-        if (!RunLuaTests()) {
+        if (!m_commands.Run("play.luaTests") || !m_luaTests.Running || m_commands.Run("play.luaTests")) {
             LOG_ERROR("Editor") << "LUA_TESTS: FAIL — прогон не запустился";
             m_luaSelfTestStep = -1;
             return;

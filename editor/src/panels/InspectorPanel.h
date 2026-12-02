@@ -39,7 +39,6 @@ struct EntityRemovals {
     bool PostProcess = false;
     bool ObjectEffects = false;
     bool Interface = false;
-    bool Decal = false;
     bool GiStatic = false;
     bool Net = false;
     bool Script = false;

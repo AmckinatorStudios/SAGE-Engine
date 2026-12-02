@@ -17,7 +17,12 @@
 // ============================================================================
 class PluginManager {
 public:
+    PluginManager() = default;
     ~PluginManager() { UnloadAll(); }
+    PluginManager(const PluginManager&) = delete;
+    PluginManager& operator=(const PluginManager&) = delete;
+    PluginManager(PluginManager&&) = delete;
+    PluginManager& operator=(PluginManager&&) = delete;
 
     // Сканирует directory на .so (Linux) / .dll (Windows), грузит каждый,
     // резолвит CreateSageEditorPlugin/DestroySageEditorPlugin, вызывает OnLoad.
@@ -37,7 +42,7 @@ public:
 
     // ОБЯЗАТЕЛЬНО вызывать до разрушения ImGui-контекста — плагины рисуют
     // через тот же ImGui, что и хост.
-    void UnloadAll();
+    void UnloadAll() noexcept;
 
     void UpdateAll(float dt);
     void ImGuiAll();
@@ -53,4 +58,5 @@ private:
     };
 
     std::vector<LoadedPlugin> m_plugins;
+    static void Release(LoadedPlugin& plugin) noexcept;
 };

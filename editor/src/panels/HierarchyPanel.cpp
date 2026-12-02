@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cmath>
 #include <filesystem>
 #include <string>
 #include <system_error>
@@ -86,7 +87,6 @@ const char* EntityIcon(entt::registry& reg, entt::entity e) {
     if (reg.all_of<AnimationComponent>(e)) return "anim";
     if (reg.all_of<AudioSourceComponent>(e)) return "audio";
     if (reg.all_of<sage::ui::Element>(e)) return "rect";
-    if (reg.all_of<DecalComponent>(e)) return "texture";
     if (reg.all_of<RigidBodyComponent>(e) || reg.all_of<ColliderComponent>(e) ||
         reg.all_of<CharacterControllerComponent>(e))
         return "physics";
@@ -121,24 +121,68 @@ const char* HierarchyPanel::IconFor(entt::registry& reg, entt::entity e) {
     return EntityIcon(reg, e);
 }
 
-// Рекурсивно рисует узел дерева: сам элемент (выбор/ПКМ/drag-drop) + детей.
-void HierarchyPanel::DrawNode(EditorHost& host, Scene& scene, entt::entity e) {
+// Связи считаются по индексам кэша, поэтому родитель за верхним краем окна
+// не требует подачи своей строки. Работа ограничена глубиной видимой строки.
+void HierarchyPanel::DrawConnections(int index, const ImVec2& origin, float rowHeight) {
+    const auto& rows = m_rows.Rows();
+    const auto& row = rows[(size_t)index];
+    const auto& style = ImGui::GetStyle();
+    const float line = ImGui::GetTextLineHeight();
+    const float label = ImGui::GetTreeNodeToLabelSpacing();
+    const float y = origin.y + index * rowHeight;
+    const float mid = std::floor(y + line * 0.5f) + 0.5f;
+    const float radius = std::min(5.0f, std::max(2.0f, line * 0.22f));
+    const float thickness = std::max(1.0f, style.TreeLinesSize);
+    const ImU32 color = ImGui::GetColorU32(ImGuiCol_TreeLines);
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    int child = index;
+    for (;;) {
+        const auto& node = rows[(size_t)child];
+        const int parent = node.Parent;
+        const int last = parent < 0 ? m_rows.LastRoot() : rows[(size_t)parent].LastChild;
+        const float parentX = origin.x + (node.Depth - 1) * style.IndentSpacing;
+        const float spine = std::floor(parentX + label * 0.5f) + 0.5f;
+        if (index <= last) {
+            const float bottom = index == last ? mid - radius : y + rowHeight;
+            if (bottom > y) dl->AddLine(ImVec2(spine, y), ImVec2(spine, bottom), color, thickness);
+        }
+        if (child == index) {
+            const float x = origin.x + row.Depth * style.IndentSpacing;
+            const float end = row.HasChildren ? x + style.FramePadding.x - 2.0f
+                                             : x + label - EditorIcons::TextGap() * 0.5f;
+            if (index == last) {
+                dl->PathArcTo(ImVec2(spine + radius, mid - radius), radius,
+                              3.14159265f, 1.57079633f, 8);
+                dl->PathStroke(color, 0, thickness);
+                if (end > spine + radius)
+                    dl->AddLine(ImVec2(spine + radius, mid), ImVec2(end, mid), color, thickness);
+            } else if (end > spine) {
+                dl->AddLine(ImVec2(spine, mid), ImVec2(end, mid), color, thickness);
+            }
+        }
+        if (parent < 0) break;
+        child = parent;
+    }
+}
+
+// Только одна строка. Вложенность и раскрытие уже учтены в плоском кэше.
+void HierarchyPanel::DrawNode(EditorHost& host, Scene& scene, const sage::editor::HierarchyRows::Row& row) {
+    const entt::entity e = row.Entity;
     entt::registry& reg = scene.Registry();
+    if (!reg.valid(e) || !reg.all_of<IdComponent, NameComponent>(e)) {
+        ImGui::Dummy(ImVec2(0.0f, ImGui::GetTextLineHeight()));
+        return;
+    }
     int id = reg.get<IdComponent>(e).Id;
     const std::string& name = reg.get<NameComponent>(e).Name;
     // ИНТЕРФЕЙС — ОДНА СТРОКА БЕЗ СТРЕЛКИ. Его элементы живут в файле .sageui и
     // правятся в пространстве «Интерфейс»; в дереве уровня их нет, иначе у
     // экрана было бы два места правки, и второе не сохранялось бы никуда.
     const bool isInterface = reg.all_of<sage::ui::InterfaceComponent>(e);
-    std::vector<entt::entity> kids = scene.ChildrenOf(e);
-    if (isInterface)
-        kids.erase(std::remove_if(kids.begin(), kids.end(),
-                                  [&reg](entt::entity k) { return reg.all_of<sage::ui::Element>(k); }),
-                   kids.end());
-    bool hasChildren = !kids.empty();
+    const bool hasChildren = row.HasChildren;
 
     ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_SpanAvailWidth |
-                               ImGuiTreeNodeFlags_DrawLinesNone;
+                               ImGuiTreeNodeFlags_DrawLinesNone | ImGuiTreeNodeFlags_NoTreePushOnOpen;
     if (host.Selection().Contains(id)) flags |= ImGuiTreeNodeFlags_Selected; // подсветка всех выбранных
     if (!hasChildren) flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
 
@@ -156,7 +200,10 @@ void HierarchyPanel::DrawNode(EditorHost& host, Scene& scene, entt::entity e) {
     // «место под значок» то не хватало (значок наезжал на букву), то оказывалось
     // вдвое больше нужного. Значок и подпись — одна пара, и ставит их одна
     // функция с одним зазором на весь редактор (EditorIcons::DrawLabeled).
-    bool open = ImGui::TreeNodeEx((void*)(intptr_t)id, flags, "%s", "");
+    ImGui::SetNextItemOpen(m_rows.Expanded(id), ImGuiCond_Always);
+    const bool open = ImGui::TreeNodeEx((void*)(intptr_t)id, flags, "%s", "");
+    if (hasChildren && open != m_rows.Expanded(id)) m_rows.SetExpanded(id, open);
+    if (ImGui::IsItemActive()) m_pinnedId = id;
 
     // Иконка — Overlay, а НЕ Inline. Inline резервирует место под рисунок через
     // Dummy, то есть подаёт свой элемент, и «последним элементом» для ImGui
@@ -169,8 +216,6 @@ void HierarchyPanel::DrawNode(EditorHost& host, Scene& scene, entt::entity e) {
     // Стрелка раскрытия ImGui рисует в начале строки, отступив FramePadding.x
     // (см. TreeNodeBehavior). Линия дерева обязана знать, где она: горизонталь,
     // доведённая до значка, проходила ПО стрелке насквозь.
-    m_lines.Row(rowPos.y, m_depth, rowPos.x + ImGui::GetStyle().FramePadding.x,
-                rowPos.x + indent, hasChildren);
     {
         const float line = ImGui::GetTextLineHeight();
         const glm::vec3 tint = EntityIconColor(reg, e);
@@ -284,7 +329,8 @@ void HierarchyPanel::DrawNode(EditorHost& host, Scene& scene, entt::entity e) {
     // Перетаскиваем эту сущность как источник — ВМЕСТЕ С ВЫДЕЛЕННЫМИ, если
     // взялись за одну из них (см. DragSet.h). Порядок группы — порядок строк.
     if (ImGui::BeginDragDropSource(ImGuiDragDropFlags_None)) {
-        const std::vector<int> group = dragset::Ordered(id, host.Selection().All(), m_prevVisibleRows);
+        m_pinnedId = id;
+        const std::vector<int> group = dragset::Ordered(id, host.Selection().All(), m_rows.Order());
         dragset::BeginEntities(id, group);
         ImGui::SetDragDropPayload("SAGE_ENTITY", &id, sizeof(int));
         EditorIcons::Inline(group.size() > 1 ? "hierarchy" : EntityIcon(reg, e));
@@ -318,14 +364,13 @@ void HierarchyPanel::DrawNode(EditorHost& host, Scene& scene, entt::entity e) {
                 dl->AddCircleFilled(ImVec2(x0, y), 3.0f, col);
             }
             if (p->IsDelivery() && !self) {
-                host.PushUndoSnapshot();
-                if (place == dragset::Place::Inside) {
-                    scene.MoveObjects(group, id);
-                } else {
+                host.ApplyUndoableChange([&] {
+                    if (place == dragset::Place::Inside)
+                        return scene.MoveObjects(group, id) > 0;
                     const entt::entity parentE = scene.ParentOf(e);
                     const int parentId = parentE == entt::null ? -1 : reg.get<IdComponent>(parentE).Id;
-                    scene.MoveObjects(group, parentId, id, place == dragset::Place::After);
-                }
+                    return scene.MoveObjects(group, parentId, id, place == dragset::Place::After) > 0;
+                });
             }
         }
         // Ассет, брошенный НА СУЩНОСТЬ, относится к ней: материал красит её,
@@ -371,6 +416,7 @@ void HierarchyPanel::DrawNode(EditorHost& host, Scene& scene, entt::entity e) {
     // момент открытия (см. Sage::UI::MenuScope). Блок держит время жизни
     // MenuScope в границах самого меню, а не всей отрисовки узла.
     if (Sage::UI::MenuScope rowMenu; ImGui::BeginPopupContextItem()) {
+        m_pinnedId = id;
         // ПКМ по невыбранному — переключаемся на него; по выбранному в наборе —
         // сохраняем набор (Duplicate/Delete применятся ко всем выбранным).
         if (!host.Selection().Contains(id)) host.Selection().SetPrimary(id);
@@ -452,25 +498,18 @@ void HierarchyPanel::DrawNode(EditorHost& host, Scene& scene, entt::entity e) {
         ImGui::EndPopup();
     }
 
-    if (open && hasChildren) {
-        // Копия детей в порядке списка (см. Scene::ChildrenOf): перенос во
-        // время обхода мог бы менять сам список.
-        const int myDepth = m_depth;
-        ++m_depth;
-        for (auto k : kids)
-            if (reg.valid(k)) DrawNode(host, scene, k);
-        --m_depth;
-        m_lines.Draw(rowPos, indent, myDepth + 1);
-        ImGui::TreePop();
-    }
     ImGui::PopID();
 }
 
 void HierarchyPanel::Draw(EditorHost& host, bool* open, const std::string& windowId) {
     Scene& scene = host.CurrentScene();
-    entt::registry& reg = scene.Registry();
 
-    ImGui::Begin(EditorIcons::WindowTitle("hierarchy", T("Hierarchy"), windowId.c_str()).c_str(), open);
+    if (!ImGui::Begin(EditorIcons::WindowTitle("hierarchy", T("Hierarchy"), windowId.c_str()).c_str(), open)) {
+        m_visibleRows.clear();
+        m_rowCenters.clear();
+        ImGui::End();
+        return;
+    }
     // --- ДВЕ КНОПКИ НАД СПИСКОМ ---------------------------------------------
     //
     // Создать объект можно было двумя способами, и оба надо было ЗНАТЬ: меню
@@ -512,12 +551,8 @@ void HierarchyPanel::Draw(EditorHost& host, bool* open, const std::string& windo
     namespace rectselect = sage::editor::rectselect;
     m_rectActive = rectselect::Begin(m_rect);
     m_rectHits.clear();
-    m_prevVisibleRows = m_visibleRows;
     m_visibleRows.clear();
     m_rowCenters.clear();
-
-    // Корни (без родителя) — в порядке, который разложил человек.
-    const std::vector<entt::entity> roots = scene.Roots();
 
     // --- САМА СЦЕНА — КОРЕНЬ СПИСКА, а не подпись над ним --------------------
     //
@@ -545,8 +580,7 @@ void HierarchyPanel::Draw(EditorHost& host, bool* open, const std::string& windo
     // по видимой цели. Ассет, брошенный сюда, добавляется в сцену.
     if (ImGui::BeginDragDropTarget()) {
         if (const ImGuiPayload* p = ImGui::AcceptDragDropPayload("SAGE_ENTITY")) {
-            host.PushUndoSnapshot();
-            scene.MoveObjects(dragset::Entities(p), -1);   // в конец корня
+            host.ApplyUndoableChange([&] { return scene.MoveObjects(dragset::Entities(p), -1) > 0; });
         }
         if (const ImGuiPayload* p = ImGui::AcceptDragDropPayload("SAGE_ASSET_PATH"))
             AddAssetsAskingSettings(host, dragset::Assets(p));
@@ -555,11 +589,27 @@ void HierarchyPanel::Draw(EditorHost& host, bool* open, const std::string& windo
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("The scene itself: everything lives here"));
 
     if (sceneOpen) {
-        m_lines.Clear();
-        m_depth = 0;
-        for (entt::entity e : roots)
-            if (reg.all_of<NameComponent>(e)) DrawNode(host, scene, e);
-        m_lines.Draw(rootPos, ImGui::GetTreeNodeToLabelSpacing(), 0);
+        m_rows.Refresh(scene);
+        const ImVec2 origin = ImGui::GetCursorScreenPos();
+        const float rowHeight = ImGui::GetTextLineHeightWithSpacing();
+        const int pinned = m_pinnedId;
+        m_pinnedId = -1;
+        ImGuiListClipper clipper;
+        clipper.Begin((int)m_rows.Rows().size(), rowHeight);
+        if (pinned != -1) {
+            const int index = m_rows.IndexOf(pinned);
+            if (index >= 0) clipper.IncludeItemByIndex(index);
+        }
+        while (clipper.Step()) {
+            for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; ++i) {
+                const auto& row = m_rows.Rows()[(size_t)i];
+                const float indent = row.Depth * ImGui::GetStyle().IndentSpacing;
+                if (indent > 0.0f) ImGui::Indent(indent);
+                DrawConnections(i, origin, rowHeight);
+                DrawNode(host, scene, row);
+                if (indent > 0.0f) ImGui::Unindent(indent);
+            }
+        }
         ImGui::TreePop();
     }
 
@@ -568,8 +618,7 @@ void HierarchyPanel::Draw(EditorHost& host, bool* open, const std::string& windo
     ImGui::Dummy(ImVec2(-1.0f, 24.0f));
     if (ImGui::BeginDragDropTarget()) {
         if (const ImGuiPayload* p = ImGui::AcceptDragDropPayload("SAGE_ENTITY")) {
-            host.PushUndoSnapshot();
-            scene.MoveObjects(dragset::Entities(p), -1);   // в конец корня
+            host.ApplyUndoableChange([&] { return scene.MoveObjects(dragset::Entities(p), -1) > 0; });
         }
         // Точки под курсором тут нет — список это не трёхмерный вид, —
         // поэтому объекты встают в начало координат, как при создании через
@@ -597,9 +646,10 @@ void HierarchyPanel::Draw(EditorHost& host, bool* open, const std::string& windo
     // Ctrl+Shift добавляет диапазон к набору, просто Shift — заменяет им набор.
     // Якорь не двигается: с него продолжают тянуть выбор дальше.
     if (m_shiftClickId != -1) {
-        const auto from = std::find(m_visibleRows.begin(), m_visibleRows.end(), m_anchorId);
-        const auto to = std::find(m_visibleRows.begin(), m_visibleRows.end(), m_shiftClickId);
-        if (from != m_visibleRows.end() && to != m_visibleRows.end()) {
+        const auto& order = sceneOpen ? m_rows.Order() : m_visibleRows;
+        const auto from = std::find(order.begin(), order.end(), m_anchorId);
+        const auto to = std::find(order.begin(), order.end(), m_shiftClickId);
+        if (from != order.end() && to != order.end()) {
             auto a = from, b = to;
             if (a > b) std::swap(a, b);
             std::vector<int> range(a, b + 1);

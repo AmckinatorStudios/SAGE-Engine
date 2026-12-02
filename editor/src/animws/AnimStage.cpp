@@ -116,6 +116,16 @@ void AnimStage::Rebuild(EditorHost& host) {
         if (const auto* mr = level.Registry().try_get<MeshRendererComponent>(real[i])) m_targetMesh = mr->Ref.path;
         break;
     }
+    // Масштаб экземпляра и его родителей относится к уровню.
+    // Размер ассета в предпросмотре задаёт ImportTransform самой модели.
+    auto& stage = m_scene->Registry();
+    auto rigs = stage.view<AnimationComponent, MeshRendererComponent>();
+    for (entt::entity rig : rigs) {
+        const MeshRef& mesh = rigs.get<MeshRendererComponent>(rig).Ref;
+        if (mesh.type != MeshRef::Type::Model || mesh.path.empty()) continue;
+        for (entt::entity e = rig; e != entt::null; e = m_scene->ParentOf(e))
+            stage.get<Transform>(e).Scale = glm::vec3(1.0f);
+    }
     if (AnimationComponent* am = StageAnim()) {
         // Копия не ходит: корневое движение увело бы её из кадра.
         am->RootMotion = false;

@@ -223,7 +223,7 @@ void EditorPlaySession::TeardownRuntime(const PlayContext& ctx, Scene* scene) {
 // возвращает ровно ту сцену, которая была открыта до запуска, — вместе с
 // несохранённой правкой.
 bool EditorPlaySession::SwitchScene(const PlayContext& ctx, const std::string& sceneName) {
-    if (!Active() || !ctx.LoadSceneForPlay) return false;
+    if (!Active() || RestoreFailed() || !ctx.LoadSceneForPlay) return false;
     Scene* current = ctx.ScenePtr ? *ctx.ScenePtr : nullptr;
 
     // Пустое имя — «этот же уровень заново». Берём его из СНИМКА, а не с диска:
@@ -306,8 +306,8 @@ float EditorPlaySession::TakePendingStep() {
     return step;
 }
 
-void EditorPlaySession::Stop(const PlayContext& ctx) {
-    if (!Active()) return;
+bool EditorPlaySession::Stop(const PlayContext& ctx) {
+    if (!Active()) return true;
     Scene* scene = ctx.ScenePtr ? *ctx.ScenePtr : nullptr;
 
     // ПОРЯДОК ГАШЕНИЯ — НЕ СТИЛЬ, А УСЛОВИЕ ПРАВИЛЬНОСТИ. Каждая строка ниже
@@ -318,28 +318,43 @@ void EditorPlaySession::Stop(const PlayContext& ctx) {
     // исчезнут. Без этого проверить сохранение при выходе можно было только в
     // собранной игре: в Play-режиме прогресс за последние секунды пропадал, и
     // выглядело это как «сохранение не работает в редакторе».
-    if (m_scripts) m_scripts->DispatchQuit();
+    if (!RestoreFailed()) {
+        if (m_scripts) m_scripts->DispatchQuit();
 
-    // Системы снимаются ДО разрушения объектов: планировщик держит на них
-    // указатель, и оставленная в кадре система обратилась бы к освобождённой
-    // памяти. Снимается ровно то, что добавил Start. "particles", "animation" и
-    // "audio" остаются: это превью режима правки, а не игровые системы.
-    // Системы, звук, скрипты и физика снимаются одним и тем же кодом, что и при
-    // переходе на другой уровень: два похожих порядка гашения — это два места,
-    // где однажды разойдётся то, что обязано совпадать.
-    TeardownRuntime(ctx, scene);
-    // Курсор возвращается человеку: игра могла его захватить, и без этого Stop
-    // оставил бы редактор без мыши.
-    m_cursor.ReleaseCapture();
-    // Действия прошлого запуска отпускаются здесь же: иначе клавиша, зажатая в
-    // момент Stop, осталась бы нажатой до следующего Play.
-    m_input.ReleaseAll();
+        // Системы снимаются ДО разрушения объектов: планировщик держит на них
+        // указатель, и оставленная в кадре система обратилась бы к освобождённой
+        // памяти. Снимается ровно то, что добавил Start. "particles", "animation" и
+        // "audio" остаются: это превью режима правки, а не игровые системы.
+        // Системы, звук, скрипты и физика снимаются одним и тем же кодом, что и при
+        // переходе на другой уровень: два похожих порядка гашения — это два места,
+        // где однажды разойдётся то, что обязано совпадать.
+        TeardownRuntime(ctx, scene);
+        // Курсор возвращается человеку: игра могла его захватить, и без этого Stop
+        // оставил бы редактор без мыши.
+        m_cursor.ReleaseCapture();
+        // Действия прошлого запуска отпускаются здесь же: иначе клавиша, зажатая в
+        // момент Stop, осталась бы нажатой до следующего Play.
+        m_input.ReleaseAll();
+    }
 
-    if (ctx.RestoreScene) ctx.RestoreScene(m_snapshot);
-    m_snapshot.clear();
     m_pendingStep = 0.0f;
+    m_state = EditorPlayState::RestoreFailed;
+    bool restored = false;
+    try {
+        restored = ctx.RestoreScene && ctx.RestoreScene(m_snapshot);
+    } catch (const std::exception& e) {
+        LOG_ERROR("Editor") << "Scene restore threw: " << e.what();
+    } catch (...) {
+        LOG_ERROR("Editor") << "Scene restore threw an unknown exception";
+    }
+    if (!restored) {
+        LOG_ERROR("Editor") << "Play stopped, scene restore failed; snapshot retained. Retry Stop.";
+        return false;
+    }
+    m_snapshot.clear();
     m_state = EditorPlayState::Editing;
     LOG_INFO("Editor") << "Play stopped, scene restored";
+    return true;
 }
 
 void EditorPlaySession::UpdateUiInput(Scene& scene, const PlayUiInput& in) {

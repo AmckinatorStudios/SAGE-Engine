@@ -38,8 +38,21 @@ void GamePanel::Draw(EditorHost& host, bool* open) {
         --m_focusFrames;
     }
 
+    // Input belongs only to the image submitted in this frame.
+    m_focused = false;
+    m_platformWindow = nullptr;
+    m_mouseInside = false;
+    m_mouseDown = false;
+    m_mouseX = m_mouseY = -1.0f;
+    m_typed.clear();
+    const bool windowMode = !host.InPlayMode() && WindowMode();
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
-    ImGui::Begin(EditorIcons::WindowTitle("game", T("Game"), "Game").c_str(), open);
+    if (!ImGui::Begin(EditorIcons::WindowTitle("game", T("Game"), "Game").c_str(), open,
+                      ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
+        ImGui::End();
+        ImGui::PopStyleVar();
+        return;
+    }
 
     // Фокус запоминаем для ввода Play-режима (см. GamePanel::Focused).
     // RootAndChildWindows — чтобы клик по изображению внутри панели считался
@@ -55,37 +68,38 @@ void GamePanel::Draw(EditorHost& host, bool* open) {
         const bool locked = host.InPlayMode() || host.ExternalGameRunning();
         const float pad = ui.SpacingSM;
         ImGui::SetCursorPos(ImVec2(pad, pad));
-        ImGui::BeginDisabled(locked);
-        const ictl::GroupItem modes[2] = {
-            {"layout", T("Embedded"), T("Play inside the editor, in this panel"), !WindowMode(), true},
-            {"window", T("Window"), T("Play in a separate game window (the real player)"), WindowMode(), true},
-        };
-        if (const int hit = ictl::ButtonGroup("##game_mode", modes, 2, ictl::ButtonLook::Standard); hit >= 0)
-            SetWindowMode(hit == 1);
-        ImGui::EndDisabled();
-        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + pad);
+        const float width = ImGui::GetContentRegionAvail().x - pad;
+        if (width >= 2.0f && ImGui::GetContentRegionAvail().y >= ImGui::GetFrameHeight() + pad) {
+            ImGui::BeginDisabled(locked);
+            const ictl::GroupItem modes[2] = {
+                {"layout", T("Embedded"), T("Play inside the editor, in this panel"), !windowMode, true},
+                {"window", T("Window"), T("Play in a separate game window (the real player)"), windowMode, true},
+            };
+            if (const int hit = ictl::ButtonGroup("##game_mode", modes, 2, ictl::ButtonLook::Standard, 0, width); hit >= 0)
+                SetWindowMode(hit == 1);
+            ImGui::EndDisabled();
+            ImGui::SetCursorPosY(ImGui::GetCursorPosY() + pad);
+        }
     }
 
-    ImVec2 avail = ImGui::GetContentRegionAvail();
-    if (WindowMode()) {
-        // Кадра здесь нет — игра рисуется своим окном. Фокус панели игре не
-        // нужен: ввод получает её собственное окно.
-        m_mouseInside = false;
-        const char* hint = host.ExternalGameRunning() ? T("The game is running in a separate window")
-                                                      : T("Press Play to run the game in a separate window");
-        ImGui::Dummy(ImVec2(0, avail.y * 0.4f));
-        ImGui::SetCursorPosX((avail.x - ImGui::CalcTextSize(hint).x) * 0.5f);
-        ImGui::TextDisabled("%s", hint);
+    const ImVec2 avail = ImGui::GetContentRegionAvail();
+    auto message = [&](const char* text, float fraction) {
+        const float pad = Sage::UI::Get().SpacingSM;
+        const float width = avail.x - pad * 2.0f;
+        if (width <= 0.0f || avail.y <= 0.0f) return;
+        const ImVec2 base = ImGui::GetCursorPos();
+        const ImVec2 textSize = ImGui::CalcTextSize(text, nullptr, false, width);
+        ImGui::SetCursorPos(ImVec2(base.x + std::max(pad, (avail.x - textSize.x) * 0.5f),
+                                  base.y + std::max(0.0f, (avail.y - textSize.y) * fraction)));
+        ImGui::PushTextWrapPos(base.x + avail.x - pad);
+        ImGui::TextDisabled("%s", text);
+        ImGui::PopTextWrapPos();
+    };
+    if (windowMode) {
+        message(host.ExternalGameRunning() ? T("The game is running in a separate window")
+                                          : T("Press Play to run the game in a separate window"), 0.4f);
     } else if (!host.HasPrimaryCamera()) {
-        ImGui::Dummy(ImVec2(0, avail.y * 0.42f));
-        const char* hint = "No camera in scene";
-        float w = ImGui::CalcTextSize(hint).x;
-        ImGui::SetCursorPosX((avail.x - w) * 0.5f);
-        ImGui::TextDisabled("%s", hint);
-        const char* hint2 = "Add a CameraComponent (Inspector > Camera > Add Camera)";
-        w = ImGui::CalcTextSize(hint2).x;
-        ImGui::SetCursorPosX((avail.x - w) * 0.5f);
-        ImGui::TextDisabled("%s", hint2);
+        message("No camera in scene\nAdd a CameraComponent (Inspector > Camera > Add Camera)", 0.42f);
     } else if (avail.x >= 8 && avail.y >= 8) {
         // КАДР — В РАЗРЕШЕНИИ ИГРЫ, а не в размере панели.
         //

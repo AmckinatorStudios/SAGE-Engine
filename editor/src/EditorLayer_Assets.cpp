@@ -159,7 +159,7 @@ void EditorLayer::HandleDroppedFiles() {
             // указывают в тот проект, и об этом честнее сказать сразу.
             if (m_project.AssetRef(path) == path.generic_string())
                 SetStatusMessage(T("This scene is not from this project — assets may not be found"));
-            LoadSceneFromFile(path);
+            OpenSceneWithPrompt(path);
             continue;
         }
 

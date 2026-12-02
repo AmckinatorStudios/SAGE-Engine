@@ -1,5 +1,6 @@
 #include "AssetPreview.h"
 
+#include <array>
 #include <chrono>
 #include <filesystem>
 #include <functional>
@@ -20,6 +21,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include "sage/app/Application.h"
+#include "sage/core/Config.h"
 #include "sage/ecs/RenderBatch.h"
 #include "sage/render/Material.h"
 #include "sage/render/Mesh.h"
@@ -58,16 +60,9 @@ LightingEnvironment StudioLight() {
     return env;
 }
 
-// Габаритный радиус меша — чтобы вписать модель в кадр независимо от её
-// размера. Модель на десять метров и модель на десять сантиметров должны
-// смотреться в превью одинаково: превью отвечает на вопрос «как выглядит», а
-// не «насколько большая».
-float BoundingRadius(const Mesh& mesh) {
-    const std::vector<Vertex>* verts = mesh.CpuVertices();
-    if (!verts) return 1.0f;   // геометрия только на GPU — считать нечем
-    float r = 0.0f;
-    for (const Vertex& v : *verts) r = std::max(r, glm::length(v.Position));
-    return r > 1e-4f ? r : 1.0f;
+float ModelFitRadius(const Mesh& mesh) {
+    // Запас вокруг ограничивающей сферы при начальном расстоянии камеры.
+    return std::max(mesh.BoundsRadius(), 1e-4f) * 1.2f;
 }
 
 } // namespace
@@ -108,7 +103,9 @@ void AssetPreview::Shutdown() {
     ModelMaterialCache().clear();
     m_modelJobs.clear();   // дождаться фоновых разборов: их результат уже некуда класть
     m_fbo.reset();
-    m_targets.clear();
+    m_outFbo.reset();
+    m_outputs.clear();
+    m_post.reset();
     m_sphere.reset();
     m_shapeMesh.reset();
     m_sky.reset();
@@ -152,7 +149,7 @@ uint64_t AssetPreview::RenderMaterial(const std::shared_ptr<Material>& material,
     if (!m_shapeMesh) return 0;
     // Вписывание — ОТНОСИТЕЛЬНО ШАРА: шар остаётся ровно таким, каким был
     // всегда, а куб, цилиндр и капсула — в той же мере, не вылезая из кадра.
-    const float fit = BoundingRadius(*m_shapeMesh) / BoundingRadius(*m_sphere);
+    const float fit = m_shapeMesh->BoundsRadius() / m_sphere->BoundsRadius();
     return Render(m_shapeMesh, {material}, width, height, fit, std::string());
 }
 
@@ -161,7 +158,7 @@ uint64_t AssetPreview::RenderMesh(const std::shared_ptr<Mesh>& mesh, int size,
                                   const std::vector<std::shared_ptr<Material>>& materials) {
     Init();
     if (!mesh) return 0;
-    return Render(mesh, materials, size, BoundingRadius(*mesh), key);
+    return Render(mesh, materials, size, ModelFitRadius(*mesh), key);
 }
 
 const std::vector<std::shared_ptr<Material>>& AssetPreview::MaterialsForModel(
@@ -229,24 +226,37 @@ const std::vector<std::shared_ptr<Material>>& AssetPreview::MaterialsForModel(
 namespace {
 
 // Всё, что нужно для обложки, собранное БЕЗ видеокарты.
+struct CoverImage {
+    std::vector<unsigned char> Pixels;
+    int W = 0;
+    int H = 0;
+};
+
+struct CoverMap {
+    std::string ModelLoader::ExtractedMaterial::* Path;
+    std::shared_ptr<Texture> Material::* Target;
+    bool Srgb;
+    int MaxSide;
+};
+
+constexpr std::array<CoverMap, 6> kCoverMaps{{
+    {&ModelLoader::ExtractedMaterial::AlbedoMap, &Material::AlbedoTex, true, 512},
+    {&ModelLoader::ExtractedMaterial::NormalMap, &Material::NormalTex, false, 256},
+    {&ModelLoader::ExtractedMaterial::MetallicMap, &Material::MetallicTex, false, 256},
+    {&ModelLoader::ExtractedMaterial::RoughnessMap, &Material::RoughnessTex, false, 256},
+    {&ModelLoader::ExtractedMaterial::AOMap, &Material::AOTex, false, 256},
+    {&ModelLoader::ExtractedMaterial::EmissiveMap, &Material::EmissiveTex, true, 256},
+}};
+
 struct ModelCoverData {
     bool Ok = false;
     sage::render::MeshData Mesh;
     struct Mat {
-        bool Found = false;
-        glm::vec3 Albedo{1.0f}, Emissive{0.0f};
-        float Metallic = 0.0f, Roughness = 0.5f, Opacity = 1.0f;
-        float AlphaCutoff = 0.0f;
-        bool DoubleSided = false;
-        std::vector<unsigned char> Pixels;   // альбедо, уменьшенное под обложку
-        int W = 0, H = 0;
+        ModelLoader::ExtractedMaterial Source;
+        std::array<CoverImage, kCoverMaps.size()> Images;
     };
     std::vector<Mat> Materials;
 };
-
-// Сторона карты на обложке: кадр обложки 96-192 пикселя, и карта крупнее
-// этого на снимке неотличима — а в памяти и в декоде стоит в сотни раз дороже.
-constexpr int kCoverMapSide = 128;
 
 ModelCoverData LoadModelCoverData(const std::string& file, const std::string& scratchDir) {
     ModelCoverData out;
@@ -256,26 +266,26 @@ ModelCoverData LoadModelCoverData(const std::string& file, const std::string& sc
         return out;   // причину покажет обычная загрузка, если модель поставят в сцену
     }
     out.Ok = !out.Mesh.Empty();
-    for (const ModelLoader::ExtractedMaterial& ex :
+    if (!out.Ok) return out;
+    for (ModelLoader::ExtractedMaterial& ex :
          ModelLoader::ExtractMaterials(file, scratchDir).Materials) {
         ModelCoverData::Mat m;
-        m.Found = ex.Found;
-        m.Albedo = ex.Albedo;
-        m.Emissive = ex.Emissive * ex.EmissiveStrength;
-        m.Metallic = ex.Metallic;
-        m.Roughness = ex.Roughness;
-        m.Opacity = ex.Opacity;
-        m.AlphaCutoff = ex.AlphaMode == 1 ? ex.AlphaCutoff : 0.0f;
-        m.DoubleSided = ex.DoubleSided;
-        if (!ex.AlbedoMap.empty() &&
-            ResourceManager::DecodeImageFile(ex.AlbedoMap, m.Pixels, m.W, m.H)) {
-            if (m.AlphaCutoff > 0.0f) sage::render::BleedTransparentColor(m.Pixels, m.W, m.H);
-            std::vector<unsigned char> half;
-            while (std::max(m.W, m.H) > kCoverMapSide) {
-                ResourceManager::DownscaleRGBA(m.Pixels, m.W, m.H, half, m.W, m.H);
-                m.Pixels.swap(half);
+        for (size_t i = 0; i < kCoverMaps.size(); ++i) {
+            const CoverMap& map = kCoverMaps[i];
+            const std::string& path = ex.*map.Path;
+            CoverImage image;
+            if (path.empty() || !ResourceManager::DecodeImageFile(path, image.Pixels, image.W, image.H))
+                continue;
+            if (map.Target == &Material::AlbedoTex && ex.AlphaMode == 1 && ex.AlphaCutoff > 0.0f)
+                sage::render::BleedTransparentColor(image.Pixels, image.W, image.H);
+            while (std::max(image.W, image.H) > map.MaxSide) {
+                std::vector<unsigned char> half;
+                ResourceManager::DownscaleRGBA(image.Pixels, image.W, image.H, half, image.W, image.H);
+                image.Pixels = std::move(half);
             }
+            m.Images[i] = std::move(image);
         }
+        m.Source = std::move(ex);
         out.Materials.push_back(std::move(m));
     }
     return out;
@@ -307,7 +317,13 @@ uint64_t AssetPreview::RenderModelCover(const std::string& path, int size, const
                                               std::to_string(std::hash<std::string>{}(file));
         std::filesystem::create_directories(scratch, ec);
         auto job = std::make_shared<ModelCoverJob>();
-        job->Future = std::async(std::launch::async, LoadModelCoverData, file, scratch.string());
+        auto* context = sage::EngineContext::CurrentOrNull();
+        // Shutdown ждёт эти futures до сноса контекста; импортёры выбираются
+        // из того же контекста, что и запрос превью, а не из другого потока.
+        job->Future = std::async(std::launch::async, [context, file, scratchDir = scratch.string()] {
+            sage::EngineContextBinding binding(context);
+            return LoadModelCoverData(file, scratchDir);
+        });
         m_modelJobs.emplace(path, std::move(job));
         return 0;
     }
@@ -322,46 +338,44 @@ uint64_t AssetPreview::RenderModelCover(const std::string& path, int size, const
 
     Init();
     auto mesh = std::make_shared<Mesh>(data.Mesh.Vertices, data.Mesh.Indices, data.Mesh.Submeshes,
-                                       /*keepCpuData=*/true);
+                                       /*keepCpuData=*/false);
     std::vector<std::shared_ptr<Material>> materials;
-    for (ModelCoverData::Mat& m : data.Materials) {
-        if (!m.Found) { materials.push_back(nullptr); continue; }
+    for (const ModelCoverData::Mat& m : data.Materials) {
+        const auto& ex = m.Source;
+        if (!ex.Found) { materials.push_back(nullptr); continue; }
         auto material = std::make_shared<Material>();
-        material->Albedo = m.Albedo;
-        material->Emissive = m.Emissive;
-        material->Metallic = m.Metallic;
-        material->Roughness = m.Roughness;
-        material->Opacity = m.Opacity;
-        material->Render.AlphaCutoff = m.AlphaCutoff;
-        if (m.DoubleSided) material->Render.Cull = CullFaces::None;
-        if (m.AlphaCutoff > 0.0f && m.DoubleSided) material->Render.Translucency = 0.5f;
-        if (!m.Pixels.empty() && m.W > 0 && m.H > 0)
-            material->AlbedoTex = std::make_shared<Texture>(m.Pixels.data(), m.W, m.H,
-                                                            TextureFilter::Trilinear, true,
-                                                            /*srgb=*/true);
+        material->Albedo = ex.Albedo;
+        material->Emissive = ex.Emissive;
+        material->EmissiveStrength = ex.EmissiveStrength;
+        material->Metallic = ex.Metallic;
+        material->Roughness = ex.Roughness;
+        material->Opacity = ex.Opacity;
+        if (ex.AlphaMode == 1) material->Render.AlphaCutoff = ex.AlphaCutoff;
+        if (ex.DoubleSided) material->Render.Cull = CullFaces::None;
+        if (ex.AlphaMode == 1 && ex.DoubleSided) material->Render.Translucency = 0.5f;
+        material->Render.Unlit = ex.Unlit;
+        material->Render.UVScaleX = ex.UVScale.x;
+        material->Render.UVScaleY = ex.UVScale.y;
+        if (ex.NearestFilter) material->Render.Filter = MaterialRender::Filtering::Nearest;
+        const auto filter = ex.NearestFilter ? TextureFilter::Nearest : TextureFilter::Trilinear;
+        for (size_t i = 0; i < kCoverMaps.size(); ++i) {
+            const CoverImage& image = m.Images[i];
+            const CoverMap& map = kCoverMaps[i];
+            if (!image.Pixels.empty())
+                (*material).*map.Target = std::make_shared<Texture>(
+                    image.Pixels.data(), image.W, image.H, filter, !ex.NearestFilter, map.Srgb);
+        }
         materials.push_back(std::move(material));
     }
-    return Render(mesh, materials, size, BoundingRadius(*mesh), key);
+    return Render(mesh, materials, size, ModelFitRadius(*mesh), key);
 }
 
 void AssetPreview::ReleaseTarget(const std::string& key) {
-    m_targets.erase(key);
     m_outputs.erase(key);
-}
-
-Framebuffer& AssetPreview::TargetFor(const std::string& key, int width, int height) {
-    if (key.empty()) {
-        if (!m_fbo) m_fbo.emplace(width, height);
-        return *m_fbo;
-    }
-    auto it = m_targets.find(key);
-    if (it == m_targets.end()) it = m_targets.emplace(key, Framebuffer(width, height)).first;
-    return it->second;
 }
 
 // Смена проекта: все именованные буферы — прочь (см. заголовок).
 void AssetPreview::ForgetProject() {
-    m_targets.clear();
     m_outputs.clear();
     // Разборы моделей старого проекта: пути у нового проекта свои, и ответ
     // для «assets/tree.fbx» прошлого проекта лёг бы обложкой чужому файлу.
@@ -413,7 +427,7 @@ uint64_t AssetPreview::Render(const std::shared_ptr<Mesh>& mesh,
     } else {
         mr.Color = glm::vec3(0.78f, 0.78f, 0.80f);
     }
-    return RenderScene(scene, width, height, fitRadius, glm::vec3(0.0f), key);
+    return RenderScene(scene, width, height, fitRadius, mesh->BoundsCenter(), key);
 }
 
 uint64_t AssetPreview::RenderPrefab(const std::string& path, int size, const std::string& key) {
@@ -489,8 +503,9 @@ uint64_t AssetPreview::RenderScene(Scene& scene, int width, int height, float fi
                                             dist * std::sin(pitch),
                                             dist * std::cos(pitch) * std::cos(yaw));
     const glm::mat4 view = glm::lookAt(eye, focus, glm::vec3(0.0f, 1.0f, 0.0f));
+    const float nearClip = std::min(0.05f, dist * 0.05f);
     const glm::mat4 proj =
-        glm::perspective(glm::radians(35.0f), aspect, 0.05f, dist * 8.0f + 10.0f);
+        glm::perspective(glm::radians(35.0f), aspect, nearClip, dist * 8.0f + 10.0f);
     return RenderSceneView(scene, width, height, view, proj, eye, glm::vec3(0.13f, 0.14f, 0.17f), key);
 }
 
@@ -500,8 +515,15 @@ uint64_t AssetPreview::RenderSceneView(Scene& scene, int width, int height, cons
     Init();
     width = std::clamp(width, 32, 2048);
     height = std::clamp(height, 32, 2048);
-    Framebuffer& target = TargetFor(key, width, height);
-    target.Resize(width, height);   // тот же размер — ничего не перевыделяется
+    // Превью сглаживается и при выключенном MSAA основного вьюпорта.
+    const int samples = std::max(4, sage::render::SceneSamples(sage::EngineConfig::Get()));
+    if (!m_fbo || m_requestedSamples != samples) {
+        m_fbo.emplace(width, height, samples);
+        m_requestedSamples = samples;
+    } else {
+        m_fbo->Resize(width, height);
+    }
+    Framebuffer& target = *m_fbo;
     target.Bind();
 
     sage::rhi::GraphicsDevice& device = sage::Application::Get().Device();
@@ -524,6 +546,7 @@ uint64_t AssetPreview::RenderSceneView(Scene& scene, int width, int height, cons
     input.Reflection = m_reflections.Binding(width, height);
 
     sage::render::RenderSceneColor(scene, m_batch, input);
+    target.Resolve();
 
     // Вывод — как у вьюпорта: тон-маппинг и sRGB. Пустой тракт означает
     // «только тон-маппинг» (PostChain::Completed).

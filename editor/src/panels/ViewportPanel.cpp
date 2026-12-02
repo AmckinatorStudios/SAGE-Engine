@@ -124,7 +124,13 @@ void ViewportPanel::Draw(EditorHost& host, bool* open, const std::string& window
     }
 
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
-    ImGui::Begin(EditorIcons::WindowTitle("world", T("Viewport"), windowId.c_str()).c_str(), open);
+    if (!ImGui::Begin(EditorIcons::WindowTitle("world", T("Viewport"), windowId.c_str()).c_str(), open)) {
+        m_dragSlot = -1;
+        m_toolsHovered = false;
+        ImGui::End();
+        ImGui::PopStyleVar();
+        return;
+    }
 
     // Мышь НА ВИДЖЕТЕ инструментов? Ректом прошлого кадра — сам виджет
     // рисуется в конце, поверх видов, а знать об этом надо здесь: клик по его
@@ -908,7 +914,7 @@ void ViewportPanel::Draw(EditorHost& host, bool* open, const std::string& window
 
     // Инструменты — ПОСЛЕДНИМИ в кадре: дочерние окна ImGui рисуются в порядке
     // подачи, и виджет обязан лечь поверх картинки сцены и поверх гизмо.
-    DrawToolsOverlay(host, viewsOrigin, cell.x);
+    DrawToolsOverlay(host, viewsOrigin, cell);
     DrawCameraPreview(host, imgPos, ImVec2(imgPos.x + avail.x, imgPos.y + avail.y));
 
     ImGui::End(); // Viewport

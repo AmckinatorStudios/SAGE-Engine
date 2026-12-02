@@ -60,20 +60,21 @@ bool EditorLayer::SelfTestScenesGone() {
 
     // Удаление, как его делает панель Assets: файлы, затем сама папка.
     std::vector<fs::path> victims = {scenes / "gone_a.sage", scenes / "gone_b.sage"};
-    for (const fs::path& v : victims) {
-        if (!AssetsPanel::DeleteAsset(v, err)) fail(err);
-    }
+    for (const fs::path& v : victims)
+        if (!AssetsPanel::DeleteAsset(v, err)) fail("не удалось удалить сцену: " + err);
     AssetsDeleted(victims);
     if (!m_scenePath.empty()) fail("путь открытой сцены ведёт в удалённый файл");
     if (!m_sceneDirty) fail("сцена без файла не отмечена несохранённой");
     if (!m_project.StartScene().empty()) fail("стартовой осталась удалённая сцена");
-    if (!AssetsPanel::DeleteAsset(scenes, err)) fail(err);
+    if (!AssetsPanel::DeleteAsset(scenes, err)) fail("не удалось удалить каталог сцен: " + err);
     AssetsDeleted({scenes});
 
     // Что делает человек дальше.
     StartPlay();
     for (int i = 0; i < 3; ++i) m_systems.Run(*m_scene, 0.1f);
     StopPlay();
+    // Этот сценарий явно отбрасывает документ, оставшийся после удаления файлов.
+    NewScene();
     if (!OpenProject(m_project.Dir().string(), err)) fail("проект без сцен не открылся: " + err);
     StartPlay();
     m_systems.Run(*m_scene, 0.1f);

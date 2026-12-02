@@ -1,6 +1,7 @@
 #include "AssetCovers.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <system_error>
 
@@ -169,7 +170,9 @@ void DrawHoverPreview(const fs::path& full, bool isDir, const std::string& name,
         // съёмки за кадр, результат помнится). Пока снимается — крутилка;
         // съёмка не удалась — так и сказано, а не пустой значок.
         bool pending = false;
-        cover = assetslot::Cover(preview, full, 192, &pending);
+        const ImVec2 scale = ImGui::GetIO().DisplayFramebufferScale;
+        const int pixels = static_cast<int>(std::ceil(side * std::max({1.0f, scale.x, scale.y})));
+        cover = assetslot::Cover(preview, full, pixels, &pending);
         coverW = coverH = cover ? 1 : 0;
         loading = !cover && pending;
         failed = !cover && !pending;

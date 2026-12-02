@@ -1,8 +1,11 @@
 #include "SelfTestCommon.h"
+#include <stdexcept>
 #include "sage/ui/Interface.h"
 #include "sage/ui/InterfaceSource.h"
+#include <fstream>
+#include <iterator>
 
-// --- наклейки, память, сборка игры и режим Play ----------------------------
+// --- память, сборка игры и режим Play ----------------------------
 //
 // Всё, что происходит ВОКРУГ сцены: подгрузка и вытеснение ресурсов, сборка
 // игры в запускаемую папку, запуск сцены и возврат её по Stop, поведение
@@ -13,67 +16,6 @@ bool EditorLayer::SelfTestSceneAndPlay() {
     std::error_code ec;
     std::string err;
     (void)ec; (void)err;
-
-    // --- Наклейки: строятся по сцене и переживают save/load ---
-    //
-    // Проверяется тот самый путь, которым наклейкой пользуются в редакторе:
-    // поставили над полом -> она сама нашла геометрию -> сохранили сцену ->
-    // перечитали -> она построилась заново. Геометрия проекции проверена
-    // юнит-тестами; здесь важно, что параметры доезжают до файла и обратно, а
-    // система собирает наклейку после загрузки без единого клика.
-    if (ok) {
-        GameObject floorObj = m_scene->CreateObject("Decal Floor");
-        MeshRendererComponent& fmr = floorObj.Renderer();
-        fmr.Ref = MeshRef{MeshRef::Type::Cube, ""};
-        fmr.MeshPtr = ResourceManager::Instance().GetPrimitive(MeshRef::Type::Cube);
-        floorObj.GetTransform().Position = {20.0f, 0.0f, 0.0f};
-        floorObj.GetTransform().Scale = {6.0f, 0.5f, 6.0f};
-
-        GameObject dec = m_scene->CreateObject("Selftest Decal");
-        dec.Renderer().Ref = MeshRef{MeshRef::Type::None, ""};
-        dec.GetTransform().Position = {20.0f, 0.25f, 0.0f}; // верхняя грань пола
-        dec.GetTransform().Rotation = {-90.0f, 0.0f, 0.0f}; // -Z смотрит вниз
-        dec.GetTransform().Scale = {2.0f, 2.0f, 2.0f};
-        DecalComponent dcInit;
-        dcInit.AngleLimitDeg = 70.0f;
-        dcInit.Offset = 0.012f;
-        m_scene->Registry().emplace<DecalComponent>(dec.Entity(), dcInit);
-
-        sage::ecs::BuildDecals(*m_scene, sage::ecs::MakeDecalMesh);
-        const DecalComponent& built = m_scene->Registry().get<DecalComponent>(dec.Entity());
-        if (built.Triangles <= 0 || !dec.Renderer().MeshPtr) {
-            LOG_ERROR("Editor") << "SELFTEST: decal did not project onto the floor (triangles "
-                                << built.Triangles << ")";
-            ok = false;
-        }
-
-        if (ok) {
-            fs::path decalScene = m_project.ScenesDir() / "selftest_decal.sage";
-            if (!SaveSceneToFile(decalScene) || !LoadSceneFromFile(decalScene)) ok = false;
-            if (ok) {
-                GameObject back = m_scene->FindByName("Selftest Decal");
-                const DecalComponent* dc =
-                    back.Valid() ? m_scene->Registry().try_get<DecalComponent>(back.Entity())
-                                 : nullptr;
-                if (!dc || std::abs(dc->AngleLimitDeg - 70.0f) > 0.01f ||
-                    std::abs(dc->Offset - 0.012f) > 1e-4f) {
-                    LOG_ERROR("Editor") << "SELFTEST: decal params lost in scene round-trip";
-                    ok = false;
-                } else {
-                    // Геометрии в файле нет и быть не должно — она пересобирается.
-                    sage::ecs::BuildDecals(*m_scene, sage::ecs::MakeDecalMesh);
-                    const DecalComponent& rebuilt =
-                        m_scene->Registry().get<DecalComponent>(back.Entity());
-                    if (rebuilt.Triangles <= 0 || !back.Renderer().MeshPtr) {
-                        LOG_ERROR("Editor")
-                            << "SELFTEST: decal not rebuilt after load (triangles "
-                            << rebuilt.Triangles << ")";
-                        ok = false;
-                    }
-                }
-            }
-        }
-    }
 
     // --- Управление памятью: асинхронная загрузка + GC + LRU-вытеснение ---
     // Полный GPU-путь (у редактора есть GL-контекст): плейсхолдер приходит
@@ -451,6 +393,32 @@ bool EditorLayer::SelfTestSceneAndPlay() {
             m_scene->Registry().emplace_or_replace<ScriptComponent>(
                 green.Entity(), ScriptComponent{"assets/scripts/spin.lua"});
             float rotBefore = green.GetTransform().Rotation.y;
+            const fs::path saveProbe = m_project.ScenesDir() / "selftest_play_save.sage";
+            SceneSerializer::Save(*m_scene, saveProbe.string());
+            const auto readProbe = [&]() {
+                std::ifstream in(saveProbe, std::ios::binary);
+                return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+            };
+            const std::string diskBefore = readProbe();
+            const fs::path pathBefore = m_scenePath;
+            const bool dirtyBefore = m_sceneDirty;
+
+            const int prefabRootId = green.Id();
+            const EditorSelection selectionBefore = m_selection;
+            m_selection.SetPrimary(prefabRootId);
+            const fs::path prefabProbe = m_project.ScenesDir() / "selftest_play_prefab.sageprefab";
+            const fs::path newPrefabProbe = m_project.ScenesDir() / "selftest_play_prefab_new.sageprefab";
+            fs::remove(newPrefabProbe, ec);
+            std::string prefabError;
+            if (!SaveSelectedAsPrefab(prefabProbe, prefabError)) {
+                LOG_ERROR("Editor") << "SELFTEST: could not prepare prefab save probe: " << prefabError;
+                ok = false;
+            }
+            const auto readPrefabProbe = [&]() {
+                std::ifstream in(prefabProbe, std::ios::binary);
+                return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+            };
+            const std::string prefabBefore = readPrefabProbe();
 
             StartPlay();
             // Тики ЧЕРЕЗ ПЛАНИРОВЩИК, а не вызовом m_play.Scripts()->UpdateAll:
@@ -462,8 +430,103 @@ bool EditorLayer::SelfTestSceneAndPlay() {
             // не делал ничего в редакторе.
             for (int i = 0; i < 5; ++i) m_systems.Run(*m_scene, 0.1f);
             float rotDuring = m_scene->FindByName("Green Cube").GetTransform().Rotation.y;
+            // Игровая мутация не должна попасть ни в существующий файл, ни
+            // в новый файл Save As. Пауза не превращает игру в документ.
+            const fs::path newProbe = m_project.ScenesDir() / "selftest_play_save_as.sage";
+            fs::remove(newProbe, ec);
+            auto checkSaveBlocked = [&]() {
+                std::string overwriteError, createError, dragError;
+                const auto filesBefore = std::distance(fs::directory_iterator(m_project.ScenesDir()),
+                                                      fs::directory_iterator());
+                const bool overwritten = SaveSelectedAsPrefab(prefabProbe, overwriteError);
+                const bool created = SaveSelectedAsPrefab(newPrefabProbe, createError);
+                const fs::path dragged = SaveObjectAsPrefab(prefabRootId, m_project.ScenesDir(), dragError);
+                const auto filesAfter = std::distance(fs::directory_iterator(m_project.ScenesDir()),
+                                                     fs::directory_iterator());
+                if (overwritten || created || !dragged.empty() || overwriteError.empty() ||
+                    createError.empty() || dragError.empty() || readPrefabProbe() != prefabBefore ||
+                    fs::exists(newPrefabProbe) || filesAfter != filesBefore) {
+                    LOG_ERROR("Editor") << "SELFTEST: prefab save during Play changed files or bypassed guard";
+                    ok = false;
+                }
+                if (!dragged.empty()) fs::remove(dragged, ec);
+                if (SaveSceneToFile(saveProbe) || SaveSceneToFile(newProbe) ||
+                    readProbe() != diskBefore || fs::exists(newProbe) ||
+                    m_scenePath != pathBefore || m_sceneDirty != dirtyBefore || !m_play.Active()) {
+                    LOG_ERROR("Editor") << "SELFTEST: сохранение во время Play изменило документ или диск";
+                    ok = false;
+                }
+                const char* pendingBefore = m_pendingDialog;
+                SaveCurrentScene();
+                if (m_pendingDialog != pendingBefore || readProbe() != diskBefore) {
+                    LOG_ERROR("Editor") << "SELFTEST: Ctrl+S во время Play обошёл защиту";
+                    ok = false;
+                }
+            };
+            checkSaveBlocked();
+            m_play.Pause();
+            checkSaveBlocked();
+            // Отказ восстановления воспроизводим независимо от диска/ресурсов.
+            // Stop должен сохранить исходный снимок до успешной повторной попытки.
+            PlayContext failedStop = MakePlayContext();
+            std::string retainedSnapshot;
+            int restoreAttempts = 0;
+            failedStop.RestoreScene = [&](const std::string& snapshot) {
+                ++restoreAttempts;
+                if (retainedSnapshot.empty()) retainedSnapshot = snapshot;
+                else if (retainedSnapshot != snapshot) ok = false;
+                return false;
+            };
+            m_play.RequestStep();
+            Scene* runtimeScene = m_scene.get();
+            if (m_play.Stop(failedStop) || m_play.Stop(failedStop) || restoreAttempts != 2 ||
+                retainedSnapshot.empty() || !m_play.RestoreFailed() || !m_play.Active() ||
+                m_scene.get() != runtimeScene || m_play.Scripts() || m_play.Physics() ||
+                m_play.TakePendingStep() != 0.0f) {
+                LOG_ERROR("Editor") << "SELFTEST: failed Stop lost the snapshot or left runtime active";
+                ok = false;
+            }
+            m_play.Resume();
+            m_play.RequestStep();
+            if (!m_play.RestoreFailed() || m_play.Start(failedStop) != -1 ||
+                m_play.TakePendingStep() != 0.0f) {
+                LOG_ERROR("Editor") << "SELFTEST: failed restoration allowed Play/Resume/Step";
+                ok = false;
+            }
+            checkSaveBlocked();
+            failedStop.RestoreScene = {};
+            if (m_play.Stop(failedStop) || !m_play.RestoreFailed()) ok = false;
+            failedStop.RestoreScene = [](const std::string&) -> bool {
+                throw std::runtime_error("selftest restore failure");
+            };
+            if (m_play.Stop(failedStop) || !m_play.RestoreFailed()) ok = false;
+            // Повторяем через обычный путь редактора: снимок должен вернуть
+            // авторскую позу, а сохранение — разблокироваться только теперь.
             StopPlay();
+            if (m_play.Active()) {
+                LOG_ERROR("Editor") << "SELFTEST: Stop retry did not restore the authoring scene";
+                ok = false;
+            }
             float rotAfter = m_scene->FindByName("Green Cube").GetTransform().Rotation.y;
+            const bool prefabSaved = SaveSelectedAsPrefab(prefabProbe, prefabError);
+            const fs::path draggedAfterStop = SaveObjectAsPrefab(prefabRootId, m_project.ScenesDir(), prefabError);
+            if (!prefabSaved || draggedAfterStop.empty()) {
+                LOG_ERROR("Editor") << "SELFTEST: prefab saving remained blocked after successful Stop";
+                ok = false;
+            }
+            if (!draggedAfterStop.empty()) fs::remove(draggedAfterStop, ec);
+            fs::remove(prefabProbe, ec);
+            fs::remove(newPrefabProbe, ec);
+            m_selection = selectionBefore;
+            if (!SaveSceneToFile(saveProbe)) {
+                LOG_ERROR("Editor") << "SELFTEST: сохранение после Stop осталось заблокировано";
+                ok = false;
+            }
+            m_scenePath = pathBefore;
+            m_sceneDirty = dirtyBefore;
+            UpdateWindowTitle();
+            fs::remove(saveProbe, ec);
+            fs::remove(newProbe, ec);
 
             if (std::abs(rotDuring - rotBefore) < 1.0f) {
                 LOG_ERROR("Editor") << "SELFTEST: play failed - script did not rotate entity ("

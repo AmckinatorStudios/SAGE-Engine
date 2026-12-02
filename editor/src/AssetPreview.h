@@ -186,15 +186,14 @@ private:
     }
     uint64_t Render(const std::shared_ptr<Mesh>& mesh, const std::vector<std::shared_ptr<Material>>& materials,
                     int width, int height, float fitRadius, const std::string& key);
-    // Буфер под ключ (см. комментарий про key выше).
-    Framebuffer& TargetFor(const std::string& key, int width, int height);
-
     // Фоновые разборы моделей для обложек (см. RenderModelCover). Путь — ключ.
     struct ModelCoverJob;
     std::unordered_map<std::string, std::shared_ptr<ModelCoverJob>> m_modelJobs;
 
-    std::optional<Framebuffer> m_fbo;                       // общий, для key == ""
-    std::unordered_map<std::string, Framebuffer> m_targets;  // именованные
+    // Геометрия всех превью проходит через один буфер. В кэше остаются
+    // только односэмпловые результаты тон-маппинга.
+    std::optional<Framebuffer> m_fbo;
+    int m_requestedSamples = 1;
     // Готовая картинка превью: HDR-кадр сцены после тон-маппинга и перевода в
     // sRGB (тот же вывод, что у вьюпорта). Без него обложки и превью
     // материалов показывали ЛИНЕЙНЫЙ цвет как есть — заметно темнее, чем тот

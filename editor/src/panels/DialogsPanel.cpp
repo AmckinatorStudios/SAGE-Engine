@@ -56,6 +56,9 @@ DialogsPanel::DialogsPanel() {
 
 void DialogsPanel::Open(const char* name) {
     m_error.clear();
+    m_sceneReplacePending = false;
+    m_sceneReplacePath.clear();
+    m_sceneReplaceName.clear();
     if (std::string(name) == "Build Game") m_buildRefresh = true;
     ImGui::OpenPopup(name);
 }
@@ -157,18 +160,48 @@ void DialogsPanel::Draw(EditorHost& host) {
 
     ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
     if (ImGui::BeginPopupModal(T("Save Scene As" "###Save Scene As"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::BeginDisabled(m_sceneReplacePending);
         ImGui::InputText(T("File name"), m_sceneName, sizeof(m_sceneName));
-        fs::path target =
+        ImGui::EndDisabled();
+        const fs::path target = m_sceneReplacePending ? m_sceneReplacePath :
             host.CurrentProject().ScenesDir() / (std::string(m_sceneName) + ".sage");
         ImGui::TextDisabled("-> %s", sage::PathToUtf8(target).c_str());
+        if (m_sceneReplacePending)
+            ImGui::TextUnformatted(T("This scene file already exists. Replace it?"));
         if (!m_error.empty()) ImGui::TextColored(ImVec4(1, 0.4f, 0.4f, 1), "%s", m_error.c_str());
-        if (ImGui::Button(T("Save"), ImVec2(120, 0))) {
-            host.CurrentScene().SetName(m_sceneName);
-            if (host.SaveSceneToFile(target)) ImGui::CloseCurrentPopup();
-            else m_error = "Save failed (see Console)";
+        if (ImGui::Button(m_sceneReplacePending ? T("Replace") : T("Save"), ImVec2(120, 0))) {
+            if (!host.CanSaveSceneDocument()) {
+                m_error = T("Stop Play before saving the scene or interface");
+            } else {
+                std::error_code ec;
+                const bool exists = fs::exists(target, ec);
+                if (ec) {
+                    m_error = std::string(T("Could not check the destination file: ")) + ec.message();
+                } else if (exists && !m_sceneReplacePending) {
+                    // Подтверждение относится ровно к показанному пути и имени.
+                    // До второго нажатия документ и файл не меняются.
+                    m_sceneReplacePath = target;
+                    m_sceneReplaceName = m_sceneName;
+                    m_sceneReplacePending = true;
+                    m_error.clear();
+                } else if (host.SaveSceneAs(target, m_sceneReplacePending ? m_sceneReplaceName : m_sceneName)) {
+                    m_sceneReplacePending = false;
+                    ImGui::CloseCurrentPopup();
+                } else m_error = "Save failed (see Console)";
+            }
         }
         ImGui::SameLine();
-        if (ImGui::Button(T("Cancel"), ImVec2(120, 0))) ImGui::CloseCurrentPopup();
+        if (m_sceneReplacePending) {
+            if (ImGui::Button(T("Change file name"), ImVec2(0, 0))) {
+                m_sceneReplacePending = false;
+                m_error.clear();
+            }
+            ImGui::SameLine();
+        }
+        if (ImGui::Button(T("Cancel"), ImVec2(120, 0))) {
+            m_sceneReplacePending = false;
+            ImGui::CloseCurrentPopup();
+        }
         ImGui::EndPopup();
     }
 
@@ -427,8 +460,9 @@ void DialogsPanel::Draw(EditorHost& host) {
         EditorTheme::Hint(T("Path to a .sage file (or double-click in the Assets panel)"));
         if (!m_error.empty()) ImGui::TextColored(ImVec4(1, 0.4f, 0.4f, 1), "%s", m_error.c_str());
         if (ImGui::Button(T("Open"), ImVec2(120, 0))) {
-            if (host.LoadSceneFromFile(m_openPath)) ImGui::CloseCurrentPopup();
-            else m_error = "Load failed (see Console)";
+            // Закрыть выбор файла до показа вопроса о несохранённой сцене.
+            ImGui::CloseCurrentPopup();
+            host.OpenSceneWithPrompt(m_openPath);
         }
         ImGui::SameLine();
         if (ImGui::Button(T("Cancel"), ImVec2(120, 0))) ImGui::CloseCurrentPopup();

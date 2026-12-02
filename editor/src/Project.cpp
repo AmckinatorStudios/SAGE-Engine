@@ -2,6 +2,7 @@
 
 #include "sage/assets/GameInfo.h"
 #include "sage/assets/UserContent.h"
+#include "sage/core/AtomicFile.h"
 #include "sage/core/FormatVersion.h"
 
 #include <fstream>
@@ -153,14 +154,25 @@ void Project::Adopt() {
 void Project::InstallScriptApiHints() const {
     std::error_code ec;
     const fs::path source = sage::PathFromUtf8(sage::EngineAssetPath("assets/api/sage.lua"));
-    if (!fs::exists(source, ec)) return;   // сборка без подсказки — не повод шуметь
+    const bool hasSource = fs::exists(source, ec);
+    if (ec)
+        LOG_WARN("Editor") << "Подсказка по API не обновилась: exists ("
+                           << ec.category().name() << " " << ec.value() << ": " << ec.message()
+                           << "): " << sage::PathToUtf8(source);
+    if (!hasSource) return;   // сборка без подсказки — не повод шуметь
 
     const fs::path apiDir = m_dir / ".sage" / "api";
     fs::create_directories(apiDir, ec);
-    if (ec) return;
-    fs::copy_file(source, apiDir / "sage.lua", fs::copy_options::overwrite_existing, ec);
     if (ec) {
-        LOG_WARN("Editor") << "Подсказка по API не обновилась: " << ec.message();
+        LOG_WARN("Editor") << "Подсказка по API не обновилась: create_directories ("
+                           << ec.category().name() << " " << ec.value() << ": " << ec.message()
+                           << "): " << sage::PathToUtf8(apiDir);
+        return;
+    }
+    const std::string hintPath = sage::PathToUtf8(apiDir / "sage.lua");
+    std::string err;
+    if (!sage::CopyFileAtomic(sage::PathToUtf8(source), hintPath, err)) {
+        LOG_WARN("Editor") << "Подсказка по API не обновилась: " << err;
         return;
     }
 
@@ -172,8 +184,13 @@ void Project::InstallScriptApiHints() const {
     sage::lang::ApiRegistry own;
     for (sage::lang::ApiEntry e : sage::lang::ApiRegistry::Instance().All())
         if (e.Origin != "engine") own.Add(std::move(e));
-    std::ofstream(apiDir / "sage_catalog.lua", std::ios::binary) << own.ToLuaHints();
-    std::ofstream(apiDir / "sage_api.json", std::ios::binary) << sage::lang::ApiRegistry::Instance().ToJson();
+    const bool catalogSaved = sage::WriteFileAtomic(sage::PathToUtf8(apiDir / "sage_catalog.lua"),
+                                                   own.ToLuaHints(), err);
+    if (!catalogSaved) LOG_WARN("Editor") << "Каталог Lua API не обновился: " << err;
+    const bool registrySaved = sage::WriteFileAtomic(sage::PathToUtf8(apiDir / "sage_api.json"),
+                                                    sage::lang::ApiRegistry::Instance().ToJson(), err);
+    if (!registrySaved) LOG_WARN("Editor") << "Каталог API в JSON не обновился: " << err;
+    if (catalogSaved && registrySaved) LOG_INFO("Editor") << "Подсказка по скриптовому API обновилась: " << hintPath;
 
     const fs::path luarc = m_dir / ".luarc.json";
     if (fs::exists(luarc, ec)) return;
@@ -186,7 +203,6 @@ void Project::InstallScriptApiHints() const {
   "diagnostics.globals": ["OnStart", "OnUpdate", "OnMessage"]
 }
 )";
-    LOG_INFO("Editor") << "Подсказка по скриптовому API готова: .sage/api/sage.lua";
 }
 
 std::string Project::AssetRef(const fs::path& path) const {

@@ -82,7 +82,7 @@ private:
     // в каких осях, привязка, сетка и правка коллайдера, «…». origin — левый
     // верхний угол области видов, cellWidth — ширина вида, в которой лежит
     // строка (узко — группы переносятся).
-    void DrawToolsOverlay(EditorHost& host, ImVec2 origin, float cellWidth);
+    void DrawToolsOverlay(EditorHost& host, ImVec2 origin, ImVec2 cellSize);
 
     // ИНФОРМАЦИОННЫЙ СЛОЙ вида (ViewportPanel_Info.cpp): вид, выделение,
     // камера, статистика — пассивным текстом в левом нижнем углу, в обход

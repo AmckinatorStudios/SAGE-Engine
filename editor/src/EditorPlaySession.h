@@ -95,6 +95,7 @@ public:
     bool Active() const { return m_state != EditorPlayState::Editing; }
     bool Playing() const { return m_state == EditorPlayState::Playing; }
     bool Paused() const { return m_state == EditorPlayState::Paused; }
+    bool RestoreFailed() const { return m_state == EditorPlayState::RestoreFailed; }
 
     // Возвращает число привязанных скриптов (для лога вызывающего) или -1,
     // если сессия уже шла.
@@ -108,7 +109,8 @@ public:
     // Забирает заказанный шаг (0 — шага нет). Забирает, а не подсматривает:
     // один заказ обязан дать ровно один кадр.
     float TakePendingStep();
-    void Stop(const PlayContext& ctx);
+    // При отказе снимок сохраняется, игра остановлена; повторный Stop повторяет восстановление.
+    bool Stop(const PlayContext& ctx);
 
     // Интерфейс сцены получает мышь и текст панели Game; что он съел, того игра
     // не получит — ровно как в собранной игре.

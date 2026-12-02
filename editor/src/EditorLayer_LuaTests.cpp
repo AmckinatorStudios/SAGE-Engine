@@ -21,6 +21,7 @@
 
 #include "Localization.h"
 #include "sage/core/Log.h"
+#include "sage/core/Paths.h"
 #include "sage/scene/Components.h"
 #include "sage/scene/ScriptComponent.h"
 #include "sage/scripting/ScriptingSystem.h"
@@ -36,7 +37,7 @@ std::vector<std::string> EditorLayer::FindLuaTestFiles() const {
          it != end; it.increment(ec)) {
         if (ec) break;
         const fs::path& p = it->path();
-        const std::string name = p.filename().string();
+        const std::string name = sage::PathToUtf8(p.filename());
         // Служебные папки (".sage" с обложками и кэшем) и собранные игры —
         // не тесты: в сборке лежит копия проекта, и её тесты шли бы дважды.
         if (it->is_directory(ec) && (name.empty() || name[0] == '.' || name == "Builds")) {
@@ -44,15 +45,20 @@ std::vector<std::string> EditorLayer::FindLuaTestFiles() const {
             continue;
         }
         const std::string suffix = ".test.lua";
-        if (name.size() > suffix.size() && name.compare(name.size() - suffix.size(), suffix.size(), suffix) == 0)
+        if (name.size() > suffix.size() && name.compare(name.size() - suffix.size(), suffix.size(), suffix) == 0 &&
+            it->is_regular_file(ec))
             out.push_back(m_project.AssetRef(p));
     }
     std::sort(out.begin(), out.end());
     return out;
 }
 
+bool EditorLayer::CanRunLuaTests() const {
+    return m_project.Loaded() && m_scene && !m_play.Active() && !m_externalRunning && !m_luaTests.Running;
+}
+
 bool EditorLayer::RunLuaTests(const std::vector<std::string>& requested) {
-    if (m_luaTests.Running) return false;
+    if (!CanRunLuaTests()) return false;
     const std::vector<std::string> files = requested.empty() ? FindLuaTestFiles() : requested;
     m_luaTests = LuaTestRun{};
     if (files.empty()) {
@@ -61,15 +67,12 @@ bool EditorLayer::RunLuaTests(const std::vector<std::string>& requested) {
         return false;
     }
 
-    // Play — тот же, что по кнопке. Уже идёт — тесты встают в него: иногда
-    // проверить надо именно то состояние, до которого человек доиграл.
-    if (!m_play.Active()) {
-        StartPlay();
-        m_luaTests.StartedPlay = m_play.Active();
-    }
+    // Раннер добавляет объекты в сцену внутри редактора и восстанавливает её по Stop.
+    StartEmbeddedPlay();
     sage::scripting::ScriptingSystem* scripting = m_play.Scripting();
     if (!m_play.Active() || !scripting || !m_scene) {
         LOG_ERROR("Test") << "Тесты на Lua не запущены: Play не стартовал";
+        if (m_play.Active()) StopPlay();
         return false;
     }
     scripting->ClearTestResults();
@@ -78,7 +81,7 @@ bool EditorLayer::RunLuaTests(const std::vector<std::string>& requested) {
     for (const std::string& file : files) {
         // Объект на файл: тест — обычный скрипт объекта, и у него есть всё, что
         // есть у скрипта в игре (self, публичные поля, сигналы своего объекта).
-        GameObject runner = m_scene->CreateObject("LuaTest · " + fs::path(file).filename().string());
+        GameObject runner = m_scene->CreateObject("LuaTest · " + sage::PathToUtf8(sage::PathFromUtf8(file).filename()));
         m_scene->Registry().emplace_or_replace<ScriptComponent>(runner.Entity(), file);
         if (!scripting->Attach(runner)) {
             // Файл не собрался — это провал теста, а не «тестов нет».
@@ -114,12 +117,12 @@ void EditorLayer::TickLuaTests() {
             }
         }
     }
-    if (aborted) {
-        const int lost = m_luaTests.Queued - m_luaTests.Passed - (int)m_luaTests.Failures.size();
-        if (lost > 0) {
-            m_luaTests.Failed += lost;
-            m_luaTests.Failures.push_back("Play остановлен посреди тестов — не доиграно: " + std::to_string(lost));
-        }
+    const int completed = scripting ? static_cast<int>(scripting->TestResults().size()) : 0;
+    const int lost = m_luaTests.Queued - completed;
+    if (lost > 0) {
+        m_luaTests.Failed += lost;
+        LOG_ERROR("Test") << "Прогон прерван: без результата " << lost;
+        m_luaTests.Failures.push_back("Прогон прерван: без результата " + std::to_string(lost));
     }
     m_luaTests.Running = false;
     m_luaTests.Finished = true;
@@ -134,5 +137,5 @@ void EditorLayer::TickLuaTests() {
                          std::to_string(total));
     }
     m_panels[EditorPanel::Console] = true;
-    if (m_luaTests.StartedPlay && m_play.Active()) StopPlay();
+    if (m_play.Active() && !m_play.RestoreFailed()) StopPlay();
 }

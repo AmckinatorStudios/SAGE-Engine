@@ -187,6 +187,15 @@ bool EditorLayer::SelfTestAnimGraph() {
             // Правим открытый граф, не сохраняя.
             m_animGraph.AddNodeAt(*this, sage::anim::AnimNodeKind::Float, glm::vec2(10.0f, 10.0f));
             if (!m_animGraph.Dirty()) fail("правка не отметила документ изменённым");
+            // Даже скрытый граф должен удерживать выход при чистой сцене.
+            const bool sceneDirtyBeforeClose = m_sceneDirty;
+            m_sceneDirty = false;
+            if (OnCloseRequest() || !m_unsavedPrompt || !m_closeAfterPrompt)
+                fail("выход не заметил несохранённый граф анимации");
+            m_unsavedPrompt = false;
+            m_closeAfterPrompt = false;
+            m_afterUnsaved = nullptr;
+            m_sceneDirty = sceneDirtyBeforeClose;
             const std::string otherFull = sage::PathToUtf8(made);
             // Тот же файл — без вопроса.
             OpenAnimGraph(firstFull);

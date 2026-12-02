@@ -1,8 +1,10 @@
 #include "EditorLayer.h"
 
 #include <chrono>
+#include <algorithm>
 #include <fstream>
 #include <sstream>
+#include <stdexcept>
 
 #include "LuaPlugins.h"
 #include "sage/core/Paths.h"
@@ -38,6 +40,35 @@ bool EditorLayer::SelfTestPlugins() {
         ok = false;
     };
     std::string err;
+
+    // Пример вызывает Log из OnLoad: исключение хоста проверяет откат
+    // загрузки без специального аварийного поведения в production-плагине.
+    {
+        struct ProbeContext final : EditorPluginContext {
+            bool Throw = true;
+            void Log(const char*) override { if (Throw) throw std::runtime_error("plugin load probe"); }
+            const char* SelectedEntityName() const override { return ""; }
+            void SetStatusMessage(const char*) override {}
+        } context;
+        const auto files = PluginManager::Find(m_nativePluginsDir);
+        auto example = std::find_if(files.begin(), files.end(), [](const fs::path& p) {
+            return p.stem().string().find("example_stats") != std::string::npos;
+        });
+        if (example == files.end()) fail("native rollback: example_stats fixture missing");
+        else {
+            PluginManager probe;
+            bool threw = false;
+            try { probe.LoadOne(*example, context); }
+            catch (const std::runtime_error&) { threw = true; }
+            if (!threw || probe.Count() != 0 || probe.IsLoaded(*example))
+                fail("native rollback: failed OnLoad retained plugin");
+            context.Throw = false;
+            if (!probe.LoadOne(*example, context) || probe.Count() != 1)
+                fail("native rollback: retry failed");
+            probe.UnloadAll();
+            if (probe.Count() != 0) fail("native rollback: unload failed");
+        }
+    }
 
     // Встроенный пример «Расстановка»: десять копий выделенного — и один Ctrl+Z
     // убирает их все (каждая копия кладёт свой снимок, плагин склеивает).

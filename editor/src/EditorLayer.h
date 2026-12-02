@@ -139,7 +139,10 @@ public:
     // --- EditorHost: проект и файлы сцен ---
     Project& CurrentProject() override { return m_project; }
     bool LoadSceneFromFile(const std::filesystem::path& path) override;
+    void OpenSceneWithPrompt(const std::filesystem::path& path) override;
     bool SaveSceneToFile(const std::filesystem::path& path) override;
+    bool SaveSceneAs(const std::filesystem::path& path, const std::string& name) override;
+    bool CanSaveSceneDocument() override;
     bool CreateProject(const std::string& dir, const std::string& name,
                        std::string& err) override;
     bool OpenProject(const std::string& path, std::string& err) override;
@@ -237,6 +240,7 @@ public:
     // кадр заканчивается в ДВУХ местах: со стартовым окном и с редактором.
     void TakeAutoScreenshot(sage::Application& app);
     void PushUndoSnapshot() override;
+    void ApplyUndoableChange(const std::function<bool()>& change) override;
     // Сцена изменена: звёздочка в заголовке окна и маркер несохранённого.
     void MarkSceneDirty();
     EditorHistory& History() override { return m_history; }
@@ -273,11 +277,11 @@ public:
     // Play-режиме: объект на файл, методы test_* — корутинами по кадрам
     // (см. sage/scripting/ScriptTests.h). Итог — в консоль; Play, запущенный
     // ради тестов, останавливается сам, и сцена возвращается как была.
+    bool CanRunLuaTests() const;
     bool RunLuaTests(const std::vector<std::string>& files = {});
     bool LuaTestsRunning() const { return m_luaTests.Running; }
     struct LuaTestRun {
         bool Running = false;
-        bool StartedPlay = false;
         bool Finished = false;
         int Queued = 0;
         int Passed = 0;
@@ -435,6 +439,7 @@ private:
 public:
     void RequestDialog(const char* id) override { m_pendingDialog = id; }
     void SaveCurrentScene() override {
+        if (!CanSaveSceneDocument()) return;
         // Ctrl+S в пространстве «Интерфейс» сохраняет то, что там правят.
         if (m_uiDocActive) {
             SaveInterfaceDocument();
@@ -606,6 +611,7 @@ private:
     bool m_cursorLookOk = false;
     float m_cursorSteadyDelta = 0.0f;   // самопроверка: движение при захвате каждый кадр
     // Какое окно выводить вперёд по «Играть» (см. EditorLayer_Play.cpp).
+    void StartEmbeddedPlay();
     void FocusPlayTarget();
     int m_probeStep = -1;     // -1 — не запущена
     int m_probeWait = 0;      // кадров подождать перед следующим шагом
@@ -665,10 +671,13 @@ private:
     // задержать закрытие и спросить; ответ «не сохранять»/«сохранено» закроет
     // приложение сам (см. DrawUnsavedPrompt).
     bool OnCloseRequest() override;
+    bool HasUnsavedDocuments() const;
+    bool SaveDocumentsForClose();
     // Простаивающий редактор (не идёт игра, ввода не было несколько секунд)
     // рисует реже — см. Layer::IdleFrameCap.
     int IdleFrameCap() const override;
     void AskUnsaved(std::function<void()> action);
+    bool SaveSceneBeforeReplacement();
     void DrawUnsavedPrompt();
     // ОТКРЫТИЕ ДОКУМЕНТА В ПРОСТРАНСТВЕ ANIMATION — одна защита для всех
     // входов (Inspector, Assets, окно графа, диалоги): если открытый клип или
@@ -757,11 +766,10 @@ private:
     std::string m_uiDocPath;               // ссылка на файл; пусто — ещё без файла
 
     void SwapInterfaceDocument();
-    // Закрыть документ. save — сохранить изменения (у документа без файла —
-    // только если есть проект, куда его положить).
-    void CloseInterfaceDocument(bool save = true);
+    // Ошибка сохранения оставляет документ открытым, включая документ без файла.
+    bool CloseInterfaceDocument(bool save = true);
     // Поставить готовый документ на место (сцена документа уже собрана).
-    void AdoptInterfaceDocument(std::unique_ptr<Scene> doc, const std::string& path);
+    bool AdoptInterfaceDocument(std::unique_ptr<Scene> doc, const std::string& path);
 
     // --- выбор и замок инспектора (см. EditorSelection.h); размеры окон
     //     живут в m_renderer ---
@@ -922,7 +930,6 @@ private:
         EditorLayer& m_owner;
         mutable std::string m_selectedNameBuf;
     };
-    PluginManager m_plugins;
     std::filesystem::path m_nativePluginsDir;   // каталог плагинов C++ (окно «Плагины»)
     PluginContextImpl m_pluginCtx{*this};
     std::string m_pluginStatusMessage;
@@ -933,4 +940,7 @@ private:
     std::string m_screenshotPath = "editor.png";
     int m_autoScreenshotFrame = -1;
     int m_frameCounter = 0;
+    // Резервная выгрузка при исключении OnDetach должна предшествовать сносу
+    // PluginContextImpl, статусной строки и остальных служб редактора.
+    PluginManager m_plugins;
 };

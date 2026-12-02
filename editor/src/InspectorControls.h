@@ -95,11 +95,11 @@ bool Integer(EditorHost& host, const char* label, int* v, int min, int max, bool
 bool SliderNumber(EditorHost& host, const char* label, float* v, float min, float max, const char* format = "%.2f",
                   bool hasReset = false, float reset = 0.0f);
 
-// Переключатель вкл/выкл: подпись слева, «таблетка» справа (Standard) или
-// «таблетка» и подпись рядом, без колонки подписей (Inline).
+// Standard ImGui checkbox: label on the left (Standard), or beside the box
+// (Inline). Scene edits retain a snapshot before the value changes.
 bool Switch(EditorHost& host, const char* label, bool* v, SwitchLook look = SwitchLook::Standard);
 
-// Замена ImGui::Checkbox: переключатель с подписью справа (вид Inline), без
+// ImGui::Checkbox with the label on the right (Inline), without
 // истории — для мест, где снимок делает вызывающий или правка не в сцене.
 bool Check(const char* label, bool* v);
 
@@ -176,13 +176,11 @@ bool Sides(EditorHost& host, const char* title, glm::vec4* v, const NumOpts& o);
 
 // --- Выбор и действия ---------------------------------------------------------
 //
-// ВЫПАДАЮЩИЙ СПИСОК — одно цельное поле: значение внутри, шеврон Tabler в
-// правой части того же поля, нажимается всё поле. Ширина — SetNextItemWidth
-// или вся строка (Compact — по тексту). true — список раскрыт: пункты, затем
-// EndDropdown().
+// Standard ImGui combo. Compact fits the preview and the native arrow.
+// When open, submit entries and call EndDropdown().
 bool BeginDropdown(const char* id, const char* preview, DropLook look = DropLook::Standard);
 void EndDropdown();
-// Поле того же вида, что список, но открывает СВОЁ окно (настройки, а не
+// Standard ImGui button that opens a caller-owned popup (настройки, а не
 // пункты): true — нажали. open — окно сейчас открыто (шеврон вверх, рамка).
 bool DropButton(const char* id, const char* preview, bool open = false, const char* tooltip = nullptr);
 // Замена ImGui::Combo: те же аргументы, вид kit. Видимая подпись (без «##»)
@@ -192,8 +190,7 @@ bool Combo(const char* id, int* current, const char* const* items, int count, Dr
 bool Dropdown(const char* label, int* current, const char* const* items, int count,
               DropLook look = DropLook::Standard);
 
-// ГРУППА КНОПОК одной операции — общая рамка, равные сегменты, тонкие
-// разделители; у каждого сегмента своё наведение и нажатое состояние.
+// Equal-sized standard ImGui buttons; active items use the ImGui active color.
 struct GroupItem {
     const char* Icon = nullptr;     // значок Tabler (EditorIcons)
     const char* Text = nullptr;     // подпись (IconOnly — не показывается)

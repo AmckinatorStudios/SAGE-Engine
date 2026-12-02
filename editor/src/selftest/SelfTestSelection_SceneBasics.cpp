@@ -92,6 +92,54 @@ bool EditorLayer::SelfTestSceneBasics() {
         m_selection.SetPrimary(-1);
     }
 
+    // Ctrl+D копирует только верхние выбранные узлы, независимо от порядка
+    // выделения и наличия невыбранного промежуточного предка.
+    if (ok) {
+        const int containerId = m_scene->CreateObject("DuplicateContainer").Id();
+        const int parentId = m_scene->CreateObject("DuplicateParent").Id();
+        const int childId = m_scene->CreateObject("DuplicateChild").Id();
+        const int leafId = m_scene->CreateObject("DuplicateLeaf").Id();
+        const int siblingId = m_scene->CreateObject("DuplicateSibling").Id();
+        m_scene->SetParentById(parentId, containerId);
+        m_scene->SetParentById(childId, parentId);
+        m_scene->SetParentById(leafId, childId);
+        m_scene->SetParentById(siblingId, containerId);
+        const size_t before = m_scene->Count();
+        for (const std::vector<int>& selection : {
+                 std::vector<int>{parentId, childId, leafId, siblingId},
+                 std::vector<int>{leafId, childId, parentId, siblingId},
+                 std::vector<int>{leafId, parentId, siblingId}}) {
+            m_selection.Set(selection);
+            DuplicateSelected();
+            bool duplicateOk = m_scene->Count() == before + 4 && m_selection.All().size() == 2;
+            if (duplicateOk) {
+                const GameObject parentCopy = m_scene->Get(m_selection.All()[0]);
+                const GameObject siblingCopy = m_scene->Get(m_selection.All()[1]);
+                const entt::entity container = m_scene->Get(containerId).Entity();
+                const auto* hierarchy = m_scene->Registry().try_get<HierarchyComponent>(parentCopy.Entity());
+                duplicateOk = m_scene->ParentOf(parentCopy.Entity()) == container &&
+                              m_scene->ParentOf(siblingCopy.Entity()) == container &&
+                              hierarchy && hierarchy->Children.size() == 1;
+                if (duplicateOk) {
+                    const auto* childHierarchy = m_scene->Registry().try_get<HierarchyComponent>(hierarchy->Children[0]);
+                    duplicateOk = childHierarchy && childHierarchy->Children.size() == 1;
+                }
+            }
+            Undo();
+            const bool undoOk = m_scene->Count() == before;
+            Redo();
+            const bool redoOk = m_scene->Count() == before + 4;
+            Undo();
+            if (!duplicateOk || !undoOk || !redoOk || m_scene->Count() != before) {
+                LOG_ERROR("Editor") << "SELFTEST: duplicate selected hierarchy copied descendants more than once";
+                ok = false;
+                break;
+            }
+        }
+        m_scene->RemoveObject(containerId);
+        m_selection.Clear();
+    }
+
     // --- Пикинг: клик по объекту выбирает ЕГО, а не пол под ним ---
     //
     // Это проверка по конкретной жалобе: «кликаю прямо по объекту, а точка как

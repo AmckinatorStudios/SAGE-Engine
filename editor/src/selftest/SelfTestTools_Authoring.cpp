@@ -165,6 +165,26 @@ bool EditorLayer::SelfTestToolsAuthoring() {
         m_unsavedPrompt = false;
         m_afterUnsaved = nullptr;
 
+        // Пользовательские команды меню/ассетов обязаны идти через защиту,
+        // а не только сам AskUnsaved. Отмена оставляет исходный документ.
+        Scene* const originalScene = m_scene.get();
+        NewSceneWithPrompt();
+        if (!m_unsavedPrompt || !m_afterUnsaved || m_scene.get() != originalScene) {
+            LOG_ERROR("Editor") << "SELFTEST: новая сцена обошла защиту несохранённого документа";
+            ok = false;
+        }
+        m_unsavedPrompt = false;
+        m_afterUnsaved = nullptr;
+
+        OpenSceneWithPrompt(scenePath);
+        if (!m_unsavedPrompt || !m_afterUnsaved || m_scene.get() != originalScene ||
+            !m_sceneDirty || !mark.Valid()) {
+            LOG_ERROR("Editor") << "SELFTEST: открытие сцены обошло защиту несохранённого документа";
+            ok = false;
+        }
+        m_unsavedPrompt = false;
+        m_afterUnsaved = nullptr;
+
         // А сохранённая — не спрашивает: вопрос, который задают всегда,
         // перестают читать.
         m_sceneDirty = false;
@@ -199,6 +219,42 @@ bool EditorLayer::SelfTestToolsAuthoring() {
         m_unsavedPrompt = false;
         m_closeAfterPrompt = false;
         m_afterUnsaved = nullptr;
+
+        // В пространстве интерфейса dirty-флаг уровня лежит «в стороне».
+        // Чистый видимый документ не должен скрывать его от защиты выхода.
+        const bool oldUiActive = m_uiDocActive;
+        const bool oldUiDirty = m_uiDocDirty;
+        const bool oldUiOpen = m_uiDocOpen;
+        m_uiDocActive = true;
+        m_uiDocDirty = true;
+        m_sceneDirty = false;
+        if (OnCloseRequest() || !m_unsavedPrompt || !m_closeAfterPrompt) {
+            LOG_ERROR("Editor") << "SELFTEST: выход не заметил несохранённый скрытый уровень";
+            ok = false;
+        }
+        m_unsavedPrompt = false;
+        m_closeAfterPrompt = false;
+        m_uiDocActive = false;
+        m_uiDocOpen = true;
+        if (OnCloseRequest() || !m_unsavedPrompt || !m_closeAfterPrompt) {
+            LOG_ERROR("Editor") << "SELFTEST: выход не заметил несохранённый скрытый интерфейс";
+            ok = false;
+        }
+        m_unsavedPrompt = false;
+        m_closeAfterPrompt = false;
+        m_uiDocActive = oldUiActive;
+        m_uiDocDirty = oldUiDirty;
+        m_uiDocOpen = oldUiOpen;
+
+        // Ошибка записи не разрешает выход и не снимает dirty-флаг.
+        const fs::path oldScenePath = m_scenePath;
+        m_scenePath = m_project.ScenesDir(); // существующий каталог вместо файла
+        m_sceneDirty = true;
+        if (SaveDocumentsForClose() || !m_sceneDirty || !HasUnsavedDocuments()) {
+            LOG_ERROR("Editor") << "SELFTEST: неудачное сохранение разрешило выход";
+            ok = false;
+        }
+        m_scenePath = oldScenePath;
 
         // Сохранённая сцена закрытию не мешает: иначе выйти из редактора было
         // бы нельзя вовсе.
@@ -611,6 +667,155 @@ bool EditorLayer::SelfTestToolsAuthoring() {
             }
         }
         m_selection.Clear();
+    }
+
+    // Неудачная запись интерфейса не разрешает закрытие, замену и смену проекта.
+    if (!m_uiDocOpen) {
+        const bool levelDirty = m_sceneDirty;
+        const auto originalProject = m_project.Dir();
+        const auto originalPath = m_scenePath;
+        Scene* const originalScene = m_scene.get();
+        const size_t originalHistory = m_history.UndoDepth();
+        // Не должны ни записывать сцену, ни создавать каталог другого проекта.
+        m_sceneDirty = true;
+        std::string switchErr;
+        if (OpenProject(originalProject.string(), switchErr) || switchErr.empty() ||
+            m_project.Dir() != originalProject || m_scene.get() != originalScene ||
+            m_scenePath != originalPath || !m_sceneDirty || m_history.UndoDepth() != originalHistory) {
+            LOG_ERROR("Editor") << "SELFTEST: открытие проекта потеряло несохранённую сцену";
+            ok = false;
+        }
+        switchErr.clear();
+        if (CreateProject(originalProject.parent_path().string(), originalProject.filename().string(), switchErr) ||
+            switchErr.empty() || m_scene.get() != originalScene || !m_sceneDirty ||
+            m_project.Dir() != originalProject || m_scenePath != originalPath ||
+            m_history.UndoDepth() != originalHistory) {
+            LOG_ERROR("Editor") << "SELFTEST: создание проекта потеряло несохранённую сцену";
+            ok = false;
+        }
+        m_sceneDirty = false;
+        NewInterfaceDocument();
+        // Видимый чистый интерфейс не должен скрывать dirty-флаг уровня.
+        if (!m_uiDocActive) SwapInterfaceDocument();
+        m_uiDocDirty = true;
+        Scene* const visibleInterface = m_scene.get();
+        for (int command = 0; command != 2; ++command) {
+            if (command == 0) NewSceneWithPrompt();
+            else OpenSceneWithPrompt(originalPath);
+            if (!m_unsavedPrompt || !m_afterUnsaved || !m_uiDocActive ||
+                m_scene.get() != visibleInterface || m_uiDocOther.get() != originalScene || !SceneDirty()) {
+                LOG_ERROR("Editor") << "SELFTEST: замена сцены обошла скрытый несохранённый уровень";
+                ok = false;
+            }
+            // Отмена запроса не должна менять ни один документ.
+            m_unsavedPrompt = false;
+            m_afterUnsaved = nullptr;
+        }
+        m_scenePath = m_project.ScenesDir(); // ошибка записи в каталог
+        if (SaveSceneBeforeReplacement() || !SceneDirty() || !m_uiDocActive ||
+            m_scene.get() != visibleInterface || m_uiDocOther.get() != originalScene) {
+            LOG_ERROR("Editor") << "SELFTEST: ошибка сохранения скрытого уровня нарушила документы";
+            ok = false;
+        }
+        m_scenePath = m_project.ScenesDir() / "selftest_hidden_level.sage";
+        const auto hiddenSavePath = m_scenePath;
+        if (!SaveSceneBeforeReplacement() || SceneDirty() || !m_uiDocActive ||
+            m_scene.get() != visibleInterface || m_uiDocOther.get() != originalScene ||
+            SceneSerializer::Load(hiddenSavePath.string())->Name() != originalScene->Name()) {
+            LOG_ERROR("Editor") << "SELFTEST: вместо скрытого уровня сохранился интерфейс";
+            ok = false;
+        }
+        // Save As из интерфейса переименовывает и записывает только уровень.
+        const std::string levelName = originalScene->Name();
+        const std::string interfaceName = visibleInterface->Name();
+        const std::string interfacePath = m_uiDocPath;
+        m_sceneDirty = true;
+        m_uiDocDirty = true;
+        if (SaveSceneAs(m_project.ScenesDir(), "FailedRename") ||
+            originalScene->Name() != levelName || !SceneDirty() || !InterfaceDocumentDirty() ||
+            m_scenePath != hiddenSavePath) {
+            LOG_ERROR("Editor") << "SELFTEST: ошибка Save As изменила документ";
+            ok = false;
+        }
+        if (!SaveSceneAs(hiddenSavePath, "SavedLevel") || SceneDirty() || !InterfaceDocumentDirty() ||
+            !m_uiDocActive || m_scene.get() != visibleInterface ||
+            visibleInterface->Name() != interfaceName || m_uiDocPath != interfacePath ||
+            originalScene->Name() != "SavedLevel" ||
+            SceneSerializer::Load(hiddenSavePath.string())->Count() != originalScene->Count()) {
+            LOG_ERROR("Editor") << "SELFTEST: Save As из интерфейса записал неверный документ";
+            ok = false;
+        }
+        m_uiDocDirty = true;
+        if (!SaveSceneToFile(hiddenSavePath) || SceneDirty() || !InterfaceDocumentDirty() ||
+            SceneSerializer::Load(hiddenSavePath.string())->Name() != "SavedLevel") {
+            LOG_ERROR("Editor") << "SELFTEST: прямое сохранение сцены записало интерфейс";
+            ok = false;
+        }
+        originalScene->SetName(levelName);
+        m_sceneDirty = false;
+        fs::remove(hiddenSavePath, ec);
+        m_scenePath = originalPath;
+        m_uiDocDirty = true;
+        switchErr.clear();
+        if (OpenProject(originalProject.string(), switchErr) || switchErr.empty() ||
+            !m_uiDocActive || !m_uiDocDirty || !m_uiDocOpen || m_uiDocOther.get() != originalScene) {
+            LOG_ERROR("Editor") << "SELFTEST: смена проекта потеряла скрытый несохранённый уровень";
+            ok = false;
+        }
+        switchErr.clear();
+        if (CreateProject(originalProject.parent_path().string(), originalProject.filename().string(), switchErr) ||
+            switchErr.empty() || !m_uiDocActive || !m_uiDocDirty ||
+            m_uiDocOther.get() != originalScene || m_project.Dir() != originalProject) {
+            LOG_ERROR("Editor") << "SELFTEST: создание проекта потеряло скрытый уровень";
+            ok = false;
+        }
+        m_uiDocDirty = false;
+        m_uiDocPath = sage::PathToUtf8(fs::absolute(m_project.AssetsDir())); // каталог вместо файла
+        const std::string blockedPath = m_uiDocPath;
+        for (int active = 0; active != 2; ++active) {
+            if (m_uiDocActive != (active != 0)) SwapInterfaceDocument();
+            if (m_uiDocActive) m_sceneDirty = true;
+            else m_uiDocDirty = true;
+            Scene* const doc = m_uiDocActive ? m_scene.get() : m_uiDocOther.get();
+            const auto projectDir = m_project.Dir();
+            auto retained = [&] {
+                return m_uiDocOpen && InterfaceDocumentDirty() && m_uiDocPath == blockedPath &&
+                       (m_uiDocActive ? m_scene.get() : m_uiDocOther.get()) == doc &&
+                       m_project.Dir() == projectDir;
+            };
+            if (CloseInterfaceDocument() || !retained()) {
+                LOG_ERROR("Editor") << "SELFTEST: ошибка сохранения уничтожила интерфейс";
+                ok = false;
+                break;
+            }
+            NewInterfaceDocument();
+            if (!retained()) {
+                LOG_ERROR("Editor") << "SELFTEST: новый интерфейс заменил несохранённый документ";
+                ok = false;
+                break;
+            }
+            std::string projectErr;
+            const std::string prefix = T("The interface was not saved: ");
+            if (OpenProject(projectDir.string(), projectErr) || !retained() ||
+                projectErr.find(prefix) != 0) {
+                LOG_ERROR("Editor") << "SELFTEST: открытие проекта обошло ошибку записи интерфейса";
+                ok = false;
+                break;
+            }
+            projectErr.clear();
+            if (CreateProject(projectDir.parent_path().string(), projectDir.filename().string(), projectErr) ||
+                !retained() || projectErr.find(prefix) != 0) {
+                LOG_ERROR("Editor") << "SELFTEST: создание проекта обошло ошибку записи интерфейса";
+                ok = false;
+                break;
+            }
+        }
+        CloseInterfaceDocument(/*save=*/false);
+        m_sceneDirty = levelDirty;
+        UpdateWindowTitle();
+    } else {
+        LOG_ERROR("Editor") << "SELFTEST: для проверки закрытия интерфейса нужен свободный документ";
+        ok = false;
     }
 
     return ok;

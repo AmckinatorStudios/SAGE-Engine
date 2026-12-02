@@ -221,11 +221,50 @@ int EditorLayer::IdleFrameCap() const {
 // Ровно ЗДЕСЬ, а не в кадре: флаг закрытия GLFW ставит в конце кадра, и
 // перехват внутри отрисовки не получал управления вовсе — редактор закрывался
 // молча вместе с несохранённой сценой (см. Layer::OnCloseRequest).
+bool EditorLayer::HasUnsavedDocuments() const {
+    return SceneDirty() || (m_uiDocOpen && InterfaceDocumentDirty()) ||
+           m_aiGraph.Dirty() || m_visualScript.Dirty() ||
+           m_animation.Dirty() || m_animGraph.Dirty();
+}
+
+bool EditorLayer::SaveDocumentsForClose() {
+    if (!CanSaveSceneDocument()) return false;
+    if (m_uiDocOpen && InterfaceDocumentDirty() && !SaveInterfaceDocument()) return false;
+    if (SceneDirty()) {
+        if (m_scenePath.empty()) {
+            // Безымянный документ сначала получает файл. Выход отменён;
+            // после выбора имени пользователь может повторить его.
+            if (m_uiDocActive) SetWorkspace(EditorWorkspace::Scene);
+            RequestDialog("Save Scene As");
+            return false;
+        }
+        const bool swapped = m_uiDocActive;
+        if (swapped) SwapInterfaceDocument();
+        const bool saved = SaveSceneToFile(m_scenePath);
+        if (swapped) SwapInterfaceDocument();
+        if (!saved) return false;
+    }
+    if (m_aiGraph.Dirty()) {
+        m_panelRegistry.SetVisible("AiGraph", true);
+        if (!m_aiGraph.Save(*this)) return false;
+    }
+    if (m_visualScript.Dirty()) {
+        m_panelRegistry.SetVisible("VisualScript", true);
+        if (!m_visualScript.Save(*this)) return false;
+    }
+    if (m_animation.Dirty() && !m_animation.SaveCurrent(*this)) return false;
+    if (m_animGraph.Dirty() && !m_animGraph.Save(*this)) return false;
+    return !HasUnsavedDocuments();
+}
+
 bool EditorLayer::OnCloseRequest() {
-    if (!m_sceneDirty) return true;
+    if (m_play.Active()) StopPlay();
+    if (m_play.Active()) return false;
+    if (!HasUnsavedDocuments()) return true;
     if (!m_unsavedPrompt) {
         m_closeAfterPrompt = true;
-        AskUnsaved(nullptr);   // «продолжить» здесь и значит «закрыться»
+        m_afterUnsaved = nullptr;
+        m_unsavedPrompt = true;
     }
     return false;
 }
@@ -236,12 +275,27 @@ bool EditorLayer::OnCloseRequest() {
 // Сохранено — спрашивать не о чем, действие идёт сразу: вопрос, который задают
 // всегда, перестают читать.
 void EditorLayer::AskUnsaved(std::function<void()> action) {
-    if (!m_sceneDirty) {
+    if (!SceneDirty()) {
         if (action) action();
         return;
     }
     m_afterUnsaved = std::move(action);
     m_unsavedPrompt = true;
+}
+
+bool EditorLayer::SaveSceneBeforeReplacement() {
+    if (!CanSaveSceneDocument()) return false;
+    if (m_scenePath.empty()) {
+        // Save As должен работать с уровнем, а не с видимым интерфейсом.
+        if (m_uiDocActive) SetWorkspace(EditorWorkspace::Scene);
+        RequestDialog("Save Scene As");
+        return false;
+    }
+    const bool swapped = m_uiDocActive;
+    if (swapped) SwapInterfaceDocument();
+    const bool saved = SaveSceneToFile(m_scenePath);
+    if (swapped) SwapInterfaceDocument();
+    return saved;
 }
 
 
@@ -252,12 +306,22 @@ void EditorLayer::AskUnsaved(std::function<void()> action) {
 void EditorLayer::DrawUnsavedPrompt() {
     if (!m_unsavedPrompt) return;
     // Одно имя на оба вызова и просьба ОДИН раз — см. DrawRecoveryPrompt.
-    const char* const kId = T("Scene not saved" "###Unsaved");
+    const char* const kId = T("Unsaved changes" "###Unsaved");
     if (!ImGui::IsPopupOpen(kId)) ImGui::OpenPopup(kId);
     if (ImGui::BeginPopupModal(kId, nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-        const std::string name = m_scenePath.empty() ? CurrentSceneName()
+        const std::string name = m_scenePath.empty() ? (m_uiDocActive ? m_uiDocOther->Name() : m_scene->Name())
                                                      : m_scenePath.filename().string();
-        ImGui::Text(T("Scene \"%s\" has unsaved changes."), name.c_str());
+        if (m_closeAfterPrompt) {
+            if (SceneDirty()) ImGui::BulletText("%s: %s", T("Scene"), name.c_str());
+            if (m_uiDocOpen && InterfaceDocumentDirty())
+                ImGui::BulletText("%s: %s", T("Interface"), m_uiDocPath.c_str());
+            if (m_aiGraph.Dirty()) ImGui::BulletText("%s: %s", T("AI Graph"), m_aiGraph.Path().c_str());
+            if (m_visualScript.Dirty()) ImGui::BulletText("%s: %s", T("Script Graph"), m_visualScript.Path().c_str());
+            if (m_animation.Dirty()) ImGui::BulletText("%s: %s", T("Clip"), m_animation.DocumentPath().c_str());
+            if (m_animGraph.Dirty()) ImGui::BulletText("%s: %s", T("Animation Graph"), m_animGraph.Path().c_str());
+        } else {
+            ImGui::Text(T("Scene \"%s\" has unsaved changes."), name.c_str());
+        }
         ImGui::TextDisabled("%s", T("They will be lost if you continue."));
         ImGui::Spacing();
 
@@ -274,21 +338,12 @@ void EditorLayer::DrawUnsavedPrompt() {
         };
 
         if (ImGui::Button(T("Save"), ImVec2(150, 0))) {
-            if (m_scenePath.empty()) {
-                // Имени у сцены ещё нет — спрашиваем его, а отложенное действие
-                // отменяем: продолжать, не дождавшись записи, значит потерять
-                // ровно то, что человек попросил сохранить.
-                m_unsavedPrompt = false;
-                m_closeAfterPrompt = false;
-                m_afterUnsaved = nullptr;
-                RequestDialog("Save Scene As");
-                ImGui::CloseCurrentPopup();
-            } else if (SaveSceneToFile(m_scenePath)) {
-                finish(true);
+            if (m_closeAfterPrompt) {
+                const bool saved = SaveDocumentsForClose();
+                finish(saved);
             } else {
-                // Запись не удалась — причина в консоли, а выход отменяем:
-                // закрыться после неудачной записи значит потерять сцену.
-                finish(false);
+                // При Save As или ошибке записи замена отменяется.
+                finish(SaveSceneBeforeReplacement());
             }
         }
         ImGui::SameLine();

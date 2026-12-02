@@ -379,127 +379,23 @@ bool EditorLayer::SelfTestToolsLayoutAndData() {
         sage::scene::ClearPrefabCache();
     }
 
-    // --- ОФОРМЛЕНИЕ: тема — данные, и её видно ------------------------------
-    //
-    // Проверяем не «красиво ли», а то, ради чего система вообще заведена:
-    // тем НЕСКОЛЬКО, переключение реально меняет вид, тема из файла работает
-    // наравне со встроенной, а несуществующая тема не оставляет редактор без
-    // оформления. Раньше стиль был одной функцией на сто строк, и ни один из
-    // этих вопросов не имел смысла — ответ был «одна, никак, нет, нечему».
+    // Стандартная палитра ImGui и повторное применение масштаба без накопления.
     {
-        const std::string startId = EditorTheme::CurrentId();
-
-        // Встроенных тем ровно три: тёмная, светлая и Premium Gold.
-        for (const char* id : {"modern-dark", "modern-light", "premium-gold"}) {
-            const bool has = std::any_of(EditorTheme::Themes().begin(), EditorTheme::Themes().end(),
-                                         [id](const EditorTheme::Theme& t) { return t.Id == id; });
-            if (!has) {
-                LOG_ERROR("Editor") << "SELFTEST: нет встроенной темы " << id;
-                ok = false;
-            }
-        }
-        // Тема из themes/*.json — рядом со встроенными, без пересборки. Файла-
-        // примера в поставке больше нет, поэтому самопроверка кладёт свой и
-        // убирает за собой.
-        {
-            const std::string file = EditorTheme::ThemesDir() + "/selftest-amber.json";
-            std::error_code fec;
-            fs::create_directories(sage::PathFromUtf8(EditorTheme::ThemesDir()), fec);
-            {
-                std::ofstream out(sage::PathFromUtf8(file));
-                out << R"({"id": "selftest-amber", "name": "Amber", "base": "modern-dark", "colors": {"accent": "#E0862C"}})";
-            }
-            EditorTheme::RescanThemes();
-            const bool fromFile = std::any_of(EditorTheme::Themes().begin(), EditorTheme::Themes().end(),
-                                              [](const EditorTheme::Theme& t) { return t.Id == "selftest-amber"; });
-            if (!fromFile) {
-                LOG_ERROR("Editor") << "SELFTEST: тема из файла themes/*.json не подхвачена";
-                ok = false;
-            }
-            fs::remove(sage::PathFromUtf8(file), fec);
-            EditorTheme::RescanThemes();
-        }
-
-        // Переключение обязано МЕНЯТЬ КАРТИНКУ. Сравниваем сам стиль ImGui, а
-        // не поле «текущая тема»: последнее сходится и тогда, когда Apply()
-        // забыли позвать, — а человек в этом случае видит прежний редактор.
-        if (EditorTheme::SetTheme("modern-dark")) {
-            const ImVec4 darkBg = ImGui::GetStyle().Colors[ImGuiCol_WindowBg];
-            if (!EditorTheme::SetTheme("modern-light")) {
-                LOG_ERROR("Editor") << "SELFTEST: светлая тема не применилась";
-                ok = false;
-            } else {
-                const ImVec4 lightBg = ImGui::GetStyle().Colors[ImGuiCol_WindowBg];
-                if (lightBg.x <= darkBg.x) {
-                    LOG_ERROR("Editor") << "SELFTEST: светлая тема не светлее тёмной ("
-                                        << lightBg.x << " vs " << darkBg.x << ")";
-                    ok = false;
-                }
-                // И цвета РОЛЕЙ едут вместе с темой — иначе панели, которые
-                // спрашивают Role::Danger, остались бы в цветах прошлой.
-                if (EditorTheme::Color(EditorTheme::Role::Danger).x <= 0.0f) {
-                    LOG_ERROR("Editor") << "SELFTEST: роль Danger пуста после смены темы";
-                    ok = false;
-                }
-            }
-        } else {
-            LOG_ERROR("Editor") << "SELFTEST: тёмная тема не применилась";
-            ok = false;
-        }
-
-        // Несуществующая тема — отказ, а НЕ «оформления больше нет».
-        const std::string beforeBad = EditorTheme::CurrentId();
-        if (EditorTheme::SetTheme("нет-такой-темы") || EditorTheme::CurrentId() != beforeBad) {
-            LOG_ERROR("Editor") << "SELFTEST: неизвестная тема сменила оформление";
-            ok = false;
-        }
-
-        // Масштаб интерфейса живёт отдельно от темы и переживает её смену:
-        // это свойство экрана, а не оформления.
+        const float previousScale = EditorTheme::UiScale();
+        ImGuiStyle native;
+        ImGui::StyleColorsDark(&native);
         EditorTheme::SetUiScale(1.25f);
-        EditorTheme::SetTheme("modern-dark");
-        if (std::abs(EditorTheme::UiScale() - 1.25f) > 0.001f) {
-            LOG_ERROR("Editor") << "SELFTEST: масштаб интерфейса потерялся при смене темы";
+        EditorTheme::Apply();
+        const ImVec4 actual = ImGui::GetStyle().Colors[ImGuiCol_Button];
+        const ImVec4 expected = native.Colors[ImGuiCol_Button];
+        if (actual.x != expected.x || actual.y != expected.y ||
+            actual.z != expected.z || actual.w != expected.w ||
+            std::abs(ImGui::GetStyle().FramePadding.x -
+                     native.FramePadding.x * EditorTheme::EffectiveScale()) > 0.001f) {
+            LOG_ERROR("Editor") << "SELFTEST: стандартный стиль ImGui или масштаб изменён";
             ok = false;
         }
-        // И он ДОХОДИТ до ImGui, а не просто хранится.
-        if (std::abs(ImGui::GetStyle().FontScaleMain - 1.25f) > 0.001f) {
-            LOG_ERROR("Editor") << "SELFTEST: масштаб не дошёл до стиля ImGui";
-            ok = false;
-        }
-        EditorTheme::SetUiScale(1.0f);
-
-        // Выгрузка и чтение обратно: то, что редактор записал, он обязан
-        // прочитать без потерь — иначе «возьми текущую за основу» не работает.
-        const std::string exported = "selftest_theme.json";
-        fs::remove(exported, ec);
-        if (!EditorTheme::ExportTheme(EditorTheme::Current(), exported)) {
-            LOG_ERROR("Editor") << "SELFTEST: тему не выгрузить в файл";
-            ok = false;
-        } else {
-            std::ifstream in(exported);
-            nlohmann::json root;
-            try {
-                in >> root;
-            } catch (const std::exception& e) {
-                LOG_ERROR("Editor") << "SELFTEST: выгруженная тема не читается: " << e.what();
-                ok = false;
-            }
-            if (ok) {
-                const auto colors = root.find("colors");
-                if (colors == root.end() || !colors->is_object() ||
-                    colors->size() != (size_t)EditorTheme::Role::_Count) {
-                    LOG_ERROR("Editor") << "SELFTEST: в выгруженной теме не все роли";
-                    ok = false;
-                } else if (!root.contains("metrics") || !root["metrics"].contains("framePadding")) {
-                    LOG_ERROR("Editor") << "SELFTEST: в выгруженной теме нет метрик";
-                    ok = false;
-                }
-            }
-            fs::remove(exported, ec);
-        }
-
-        EditorTheme::SetTheme(startId); // за собой убираем: прогон идёт дальше
+        EditorTheme::SetUiScale(previousScale);
     }
 
     // --- Раскладка управления проекта (панель «Управление») -----------------

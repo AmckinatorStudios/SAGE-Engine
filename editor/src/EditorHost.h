@@ -9,6 +9,7 @@
 #include <glm/glm.hpp>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -91,7 +92,11 @@ public:
     // --- проект и файлы сцен ---
     virtual Project& CurrentProject() = 0;
     virtual bool LoadSceneFromFile(const std::filesystem::path& path) = 0;
+    // Пользовательское открытие: сначала разрешить несохранённые изменения.
+    virtual void OpenSceneWithPrompt(const std::filesystem::path& path) = 0;
     virtual bool SaveSceneToFile(const std::filesystem::path& path) = 0;
+    virtual bool SaveSceneAs(const std::filesystem::path& path, const std::string& name) = 0;
+    virtual bool CanSaveSceneDocument() = 0;
     // Создать пустой проект: папки, файл проекта и первая сцена scenes/main.sage
     // с объектом-солнцем.
     virtual bool CreateProject(const std::string& dir, const std::string& name,
@@ -274,6 +279,7 @@ public:
     virtual void MergeScriptVars(GameObject object) = 0;
 
     virtual void PushUndoSnapshot() = 0;
+    virtual void ApplyUndoableChange(const std::function<bool()>& change) = 0;
     // Отмена и повтор — с верхней панели и по горячим клавишам. Есть ли что
     // отменять, спрашивают отдельно: кнопка, которая живая и ничего не делает,
     // читается как поломка, а погашенная честно говорит «здесь пусто».

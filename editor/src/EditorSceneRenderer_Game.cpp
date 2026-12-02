@@ -7,7 +7,6 @@
 #include "sage/render/SkinnedModel.h"
 #include "sage/render/Screenshot.h"
 
-#include "sage/ecs/DecalSystem.h"
 
 #include <algorithm>
 

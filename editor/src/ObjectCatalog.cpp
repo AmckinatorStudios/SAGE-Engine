@@ -59,7 +59,6 @@ Group Catalog() {
 
         {T("Effects"),
          {
-             {"fx.decal",      T("Decal"),            T("Projects a texture onto surfaces: cracks, stains, posters")},
              {"fx.probe",      T("Reflection probe"), T("Captures the surroundings so nearby surfaces reflect them")},
          },
          {
@@ -121,7 +120,7 @@ const char* IconForId(const char* id) {
         {"shape.sphere", "sphere"},   {"shape.cone", "cone"},
         {"light.sun", "sun"},         {"light.point", "light"}, {"light.spot", "cone"},
         {"light.area", "ui-panel"},
-        {"fx.probe", "probe"},        {"fx.decal", "texture"},
+        {"fx.probe", "probe"},
         {"ui.interface", "layout"},
     };
     for (const Row& r : kExact) {

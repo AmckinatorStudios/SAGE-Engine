@@ -35,7 +35,7 @@ enum class EditorWorkspace {
 
 // Состояние Play-режима редактора (см. EditorLayer): вынесено из класса,
 // чтобы панели зависели от контракта EditorHost, а не от EditorLayer.
-enum class EditorPlayState { Editing, Playing, Paused };
+enum class EditorPlayState { Editing, Playing, Paused, RestoreFailed };
 
 // Режим отображения сцены во вьюпорте (View > Render Mode / тулбар).
 //   Shaded    — полное освещение (по умолчанию);

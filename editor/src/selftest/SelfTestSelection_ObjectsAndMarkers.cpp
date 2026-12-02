@@ -6,6 +6,42 @@ bool EditorLayer::SelfTestObjectsAndMarkers() {
     std::error_code ec;
     std::string err;
     (void)ec; (void)err;
+    // Замок не должен переносить ID в другой документ, даже при совпадении.
+    if (ok) {
+        NewScene();
+        const int id = m_scene->CreateObject("LockedSource").Id();
+        m_selection.SetPrimary(id);
+        SetInspectorLocked(true);
+        NewScene();
+        m_scene->CreateObjectWithId("OtherDocumentObject", id);
+        if (m_selection.Locked() || !m_selection.Empty() || InspectedObject().Valid()) {
+            LOG_ERROR("Editor") << "SELFTEST: NewScene kept inspector lock from previous document";
+            ok = false;
+        }
+
+        const fs::path path = m_project.ScenesDir() / "selftest_inspector_lock.sage";
+        if (!SaveSceneToFile(path)) {
+            ok = false;
+        } else {
+            m_selection.SetPrimary(id);
+            SetInspectorLocked(true);
+            if (!LoadSceneFromFile(path) || !m_scene->Get(id).Valid() ||
+                m_selection.Locked() || !m_selection.Empty() || InspectedObject().Valid()) {
+                LOG_ERROR("Editor") << "SELFTEST: LoadSceneFromFile kept inspector lock from previous document";
+                ok = false;
+            }
+            m_selection.SetPrimary(id);
+            SetInspectorLocked(true);
+            if (!LoadSceneForPlay(path.string()) || m_selection.Locked() ||
+                !m_selection.Empty() || InspectedObject().Valid()) {
+                LOG_ERROR("Editor") << "SELFTEST: LoadSceneForPlay kept inspector lock from previous document";
+                ok = false;
+            }
+        }
+        NewScene();
+        fs::remove(path, ec);
+    }
+
     // --- ВЫКЛЮЧЕННЫЙ ОБЪЕКТ НЕ ПОПАДАЕТ В КАДР ------------------------------
     //
     // Флаг в сцене — половина дела; вторая половина в том, что его СЛУШАЮТ все,
@@ -654,7 +690,7 @@ bool EditorLayer::SelfTestObjectsAndMarkers() {
 
     // Список «Добавить компонент»: сворачивается по категориям, и это опирается
     // на то, что записи одной категории идут ПОДРЯД — иначе категория открылась
-    // бы вторым заголовком. Заодно проверяется, что наклейки и «GI Static» в
+    // бы вторым заголовком. Заодно проверяется, что «GI Static» в
     // списке больше нет: у обеих есть своё место (каталог объектов и панель
     // Environment), а в списке компонентов они предлагались каждому.
     if (ok) {
@@ -673,8 +709,8 @@ bool EditorLayer::SelfTestObjectsAndMarkers() {
             }
             for (const std::string& n : items) names.insert(n);
         }
-        if (ok && (names.count("Decal") || names.count("GI Static"))) {
-            LOG_ERROR("Editor") << "SELFTEST: наклейка или GI Static остались в списке компонентов";
+        if (ok && (names.count("GI Static"))) {
+            LOG_ERROR("Editor") << "SELFTEST: GI Static остался в списке компонентов";
             ok = false;
         }
         // Каждый встроенный компонент реестра — в меню или с причиной в

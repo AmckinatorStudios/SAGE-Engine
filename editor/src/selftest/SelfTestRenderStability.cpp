@@ -58,7 +58,7 @@ bool EditorLayer::SelfTestRenderStability() {
         m_renderer.ResetPostHistory();
         LightingEnvironment env = sage::ecs::CollectLighting(*m_scene);
         m_renderer.PrepareReflections(*m_scene, env);
-        m_renderer.RenderShadow(*m_scene, env, m_camera);
+        m_renderer.PrepareShadows(*m_scene, env);
         glm::mat4 view(1.0f), proj(1.0f);
         m_renderer.RenderViewport(*m_scene, m_camera, env, m_selection.Primary(), m_selection.All(),
                                   m_tools.RenderMode, m_tools.ShowGrid, cfg, view, proj, 0);
@@ -110,6 +110,43 @@ bool EditorLayer::SelfTestRenderStability() {
                             << " кадров прибавилось GPU-объектов: " << growth
                             << " — рендер течёт покадрово";
         ok = false;
+    }
+
+    if (ok) {
+        // Проверяем штатный проход вида сверху на HDR-цвете, который без
+        // тонмаппинга обрезал бы красный канал до 255.
+        Scene scene("SelftestOrthoDisplay");
+        scene.Lighting.Sun.Intensity = 0.0f;
+        scene.Lighting.AmbientStrength = 0.0f;
+        scene.Lighting.Skybox.Enabled = false;
+        scene.Lighting.Fog.Enabled = false;
+        GameObject surface = scene.CreateObject("EmissivePlane");
+        surface.GetTransform().Scale = glm::vec3(8.0f);
+        MeshRendererComponent& mesh = surface.Renderer();
+        mesh.Ref = MeshRef{MeshRef::Type::Plane};
+        mesh.MeshPtr = ResourceManager::Instance().GetPrimitive(MeshRef::Type::Plane);
+        mesh.MaterialPtr = std::make_shared<Material>();
+        mesh.MaterialPtr->Emissive = {1.0f, 0.5f, 0.075f};
+        mesh.MaterialPtr->EmissiveStrength = 1.6f;
+
+        EditorViewOverride top;
+        top.Use = true;
+        top.View = glm::lookAt(glm::vec3(0.0f, 500.0f, 0.0f), glm::vec3(0.0f),
+                               glm::vec3(0.0f, 0.0f, -1.0f));
+        top.Proj = glm::ortho(-2.0f, 2.0f, -1.5f, 1.5f, 0.1f, 1000.0f);
+        glm::mat4 view(1.0f), proj(1.0f);
+        m_renderer.RenderViewport(scene, m_camera, scene.Lighting, -1, {},
+                                  EditorRenderMode::Shaded, false, cfg, view, proj, 0, top);
+        std::vector<unsigned char> frame;
+        int width = 0, height = 0;
+        if (m_renderer.ReadViewportPixels(frame, width, height)) {
+            const size_t mid = (static_cast<size_t>(height / 2) * width + width / 2) * 3;
+            ok = frame[mid] < 255 && frame[mid] > frame[mid + 1] && frame[mid + 2] > 32;
+        } else {
+            ok = false;
+        }
+        if (!ok) LOG_ERROR("Editor") << "SELFTEST: HDR кадр вида сверху выведен без тонмаппинга";
+        else LOG_INFO("Editor") << "SELFTEST: orthographic display tonemap OK";
     }
 
     // --- ПРЕВЬЮ ВЫБРАННОЙ КАМЕРЫ: кадр правда рисуется ---------------------

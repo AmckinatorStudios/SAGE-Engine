@@ -35,7 +35,6 @@
 #include "FolderColors.h"
 #include "panels/HierarchyPanel.h"
 
-#include "sage/ecs/DecalSystem.h"
 #include "sage/ecs/RenderComponents.h"
 
 #include <cstdlib>

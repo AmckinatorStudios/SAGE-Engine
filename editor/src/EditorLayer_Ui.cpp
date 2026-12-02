@@ -71,6 +71,7 @@
 #include "sage/scene/SceneSerializer.h"
 #include "Localization.h"
 #include "ObjectCatalog.h"
+#include "StartupPrompts.h"
 #include "PanelWindowId.h"
 #include "PanelWindows.h"
 
@@ -120,6 +121,7 @@ void EditorLayer::SetWorkspace(EditorWorkspace workspace) {
     // именно её (документ интерфейса <-> уровень). Под работающими скриптами
     // сцену не подменяют.
     if (swapsDocument && InPlayMode()) StopPlay();
+    if (swapsDocument && InPlayMode()) return;
     // ДОКУМЕНТ — ДО СБРОСА ВЫДЕЛЕНИЯ. Самый частый путь в вёрстку: выбрали в
     // сцене объект интерфейса и переключились. По выделению и понятно, какой
     // интерфейс человек собрался править; после сброса подсказка потеряна.
@@ -374,7 +376,7 @@ void EditorLayer::DrawDockspaceAndMenu() {
             if (EditorIcons::MenuItem("open", T("Open Project..."))) openDialog = "Open Project";
             if (EditorIcons::MenuItem("list", T("Project Launcher..."))) m_launcherRequested = true;
             ImGui::Separator();
-            if (EditorIcons::MenuItem("scene", T("New Scene"))) NewSceneForUser();
+            if (EditorIcons::MenuItem("scene", T("New Scene"))) NewSceneWithPrompt();
             if (EditorIcons::MenuItem("open", T("Open Scene..."))) openDialog = "Open Scene";
 
             // Сцены открытого проекта — прямой доступ без файлового диалога.
@@ -390,7 +392,7 @@ void EditorLayer::DrawDockspaceAndMenu() {
                     bool current = scenePath == m_scenePath;
                     if (EditorIcons::MenuItemSelected("scene", scenePath.filename().string().c_str(),
                                                       current)) {
-                        LoadSceneFromFile(scenePath);
+                        OpenSceneWithPrompt(scenePath);
                     }
                 }
                 ImGui::EndMenu();
@@ -404,9 +406,7 @@ void EditorLayer::DrawDockspaceAndMenu() {
             }
             ImGui::Separator();
             if (EditorIcons::MenuItem("exit", T("Exit"))) {
-                m_closeAfterPrompt = true;
-                AskUnsaved(nullptr);
-                if (!m_unsavedPrompt) sage::Application::Get().Close();
+                if (OnCloseRequest()) sage::Application::Get().Close();
             }
             ImGui::EndMenu();
         }
@@ -426,6 +426,9 @@ void EditorLayer::DrawDockspaceAndMenu() {
             if (EditorIcons::MenuItem("pause", T("Pause"), nullptr, m_play.Playing())) PausePlay();
             if (EditorIcons::MenuItem("play", T("Resume"), nullptr, m_play.Paused())) ResumePlay();
             if (EditorIcons::MenuItem("stop", T("Stop"), nullptr, InPlayMode() || m_externalRunning)) StopPlay();
+            ImGui::Separator();
+            if (EditorIcons::MenuItem("script", T("Run Lua Tests"), nullptr, CanRunLuaTests()))
+                m_commands.Run("play.luaTests");
             ImGui::EndMenu();
         }
         // ОБЪЕКТ — ОДИН КАТАЛОГ НА ВЕСЬ РЕДАКТОР.
@@ -569,8 +572,8 @@ void EditorLayer::DrawDockspaceAndMenu() {
     m_dialogs.Draw(*this);
     // Отчёт о падении — ПЕРЕД предложением восстановить сцену: сначала «что
     // случилось», потом «что с этим делать».
-    DrawCrashReport();
-    DrawRecoveryPrompt();
+    sage::editor::DrawStartupPrompts(m_recovery.HasCrashReport(), m_recovery.HasRecoveryFile(),
+        [this] { DrawCrashReport(); }, [this] { DrawRecoveryPrompt(); });
     // Вопрос о несохранённой сцене. Сюда он попадает и от пункта «Выход», и от
     // крестика окна — тот приходит через EditorLayer::OnCloseRequest (см.
     // Layer.h): проверять флаг GLFW прямо здесь бесполезно, цикл выходит

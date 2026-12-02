@@ -81,8 +81,8 @@ void EditorLayer::AnimWorkspaceChecks(GameObject hero, const std::function<void(
             fail("вертикальное движение клипа не сохраняется (модель возвращается на пол)");
         st.ClearPose();
     }
-    // Другие повороты и масштабы цели и другие настройки импорта: нижняя точка
-    // снова на полу.
+    // Поворот цели и настройки импорта влияют на посадку. Масштаб цели
+    // хранится на уровне, а предпросмотр использует размер ассета.
     {
         const Transform saved = hero.GetTransform();
         const struct { glm::vec3 rot; float scale; } variants[] = {
@@ -97,11 +97,41 @@ void EditorLayer::AnimWorkspaceChecks(GameObject hero, const std::function<void(
             st.SetTarget(*this, -1);
             st.SetTarget(*this, hero.Id());
             st.Tick(*this, 0.0f);
-            if (!st.FloorAligned() || std::fabs(lowest()) > 2e-3f * std::max(1.0f, v.scale))
-                fail("посадка на пол не сошлась при повороте/масштабе цели " + std::to_string(v.scale));
+            if (st.StageRoot().GetTransform().Scale != glm::vec3(1.0f))
+                fail("предпросмотр унаследовал масштаб скелетной цели");
+            if (!st.FloorAligned() || std::fabs(lowest()) > 2e-3f)
+                fail("посадка на пол не сошлась при повороте цели");
         }
         hero.GetTransform() = saved;
+
+        GameObject group = m_scene->CreateObject("AnimWS Scaled Group");
+        GameObject attachment = m_scene->CreateObject("AnimWS Attachment");
+        m_scene->SetParent(hero.Entity(), group.Entity());
+        m_scene->SetParent(attachment.Entity(), hero.Entity());
+        const glm::vec3 groupScale(0.5f, 3.0f, 2.0f);
+        const glm::vec3 heroScale(2.0f, 4.0f, 1.0f);
+        const glm::vec3 attachmentScale(0.5f);
+        group.GetTransform().Scale = groupScale;
+        hero.GetTransform().Scale = heroScale;
+        attachment.GetTransform().Scale = attachmentScale;
+        st.SetTarget(*this, group.Id());
+        st.Tick(*this, 0.0f);
+        const auto& stage = st.StageScene().Registry();
+        const auto* rigTransform = stage.try_get<Transform>(st.StageEntityOf(*this, hero.Id()));
+        const auto* attachmentTransform = stage.try_get<Transform>(st.StageEntityOf(*this, attachment.Id()));
+        if (st.StageRoot().GetTransform().Scale != glm::vec3(1.0f) ||
+            !rigTransform || rigTransform->Scale != glm::vec3(1.0f))
+            fail("предпросмотр унаследовал масштаб модели или родителя");
+        if (!attachmentTransform || attachmentTransform->Scale != attachmentScale)
+            fail("предпросмотр изменил локальный масштаб дочерней детали");
+        if (group.GetTransform().Scale != groupScale || hero.GetTransform().Scale != heroScale)
+            fail("предпросмотр изменил масштаб объектов уровня");
         st.SetTarget(*this, -1);
+        m_scene->SetParent(hero.Entity(), entt::null);
+        m_scene->RemoveObject(attachment.Id());
+        m_scene->RemoveObject(group.Id());
+        hero.GetTransform() = saved;
+
         st.SetTarget(*this, hero.Id());
         st.Tick(*this, 0.0f);
         AnimationComponent* am = st.StageAnim();
@@ -454,6 +484,7 @@ bool EditorLayer::SelfTestAnimWorkspace() {
         GameObject lid = m_scene->CreateObject("Lid");
         m_scene->SetParent(lid.Entity(), crate.Entity());
         crate.GetTransform().Position = glm::vec3(4.0f, 0.0f, 0.0f);
+        crate.GetTransform().Scale = glm::vec3(2.0f);
         sage::anim::PropertyClip pc;
         pc.Name = "Crate";
         pc.Duration = 1.0f;
@@ -480,6 +511,7 @@ bool EditorLayer::SelfTestAnimWorkspace() {
         if (m_animStage.TargetId() != crate.Id() || !copy.Valid()) fail("клип свойств не сделал владельца целью");
         else {
             if (std::fabs(copy.GetTransform().Position.y - 1.0f) > 1e-3f) fail("клип свойств не сдвинул копию владельца");
+            if (copy.GetTransform().Scale != glm::vec3(2.0f)) fail("клип свойств потерял масштаб владельца");
             const auto kids = m_animStage.StageScene().ChildrenOf(copy.Entity());
             if (kids.empty() || std::fabs(m_animStage.StageScene().Registry().get<Transform>(kids.front()).Position.x - 0.5f) > 1e-3f)
                 fail("клип свойств не сдвинул ребёнка копии");

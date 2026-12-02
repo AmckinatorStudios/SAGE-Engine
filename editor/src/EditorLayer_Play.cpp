@@ -199,6 +199,10 @@ void EditorLayer::StartPlay() {
         if (!m_play.Active()) StartExternalGame();
         return;
     }
+    StartEmbeddedPlay();
+}
+
+void EditorLayer::StartEmbeddedPlay() {
     // Просмотр твина вернуть ДО копирования сцены в игру: иначе игра началась
     // бы с объектом там, куда его довёл просмотр.
     m_tween.StopPreview(*this);
@@ -270,7 +274,10 @@ void EditorLayer::StopPlay() {
     if (!m_play.Active()) return;
     m_scenePtr = m_scene.get();
     PlayContext ctx = MakePlayContext();
-    m_play.Stop(ctx);
+    if (!m_play.Stop(ctx)) {
+        SetStatusMessage(T("Scene restore failed. Retry Stop; the original snapshot is retained."));
+        return;
+    }
     m_viewport.RequestFocus(); // вернулись к редактированию — Viewport вперёд
 }
 
@@ -360,6 +367,7 @@ bool EditorLayer::LoadSceneForPlay(const std::string& name) {
         // Выбор принадлежал ПРЕЖНЕЙ сцене: его номера в новой означают другие
         // объекты, и оставить его значило бы показать в инспекторе чужое.
         m_selection.Clear();
+        m_selection.Unlock();
         LOG_INFO("Editor") << "Play: перешли на сцену " << path.filename().string() << " ("
                            << m_scene->Count() << " объектов)";
         return true;
@@ -372,6 +380,7 @@ bool EditorLayer::LoadSceneForPlay(const std::string& name) {
 bool EditorLayer::RestoreSceneFromString(const std::string& snapshot) {
     try {
         std::unique_ptr<Scene> restored = SceneSerializer::LoadFromString(snapshot);
+        if (!restored) return false;
         // Запечённый GI переезжает указателем: строковый снапшот не тащит
         // страницы лайтмап, а бейк валиден для той же статичной геометрии
         // (Transplant сверяет отпечаток и при несовпадении не переносит).

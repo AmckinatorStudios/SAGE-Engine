@@ -1,4 +1,5 @@
 #pragma once
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -34,6 +35,9 @@ private:
     char m_projectDir[512] = "";
     char m_openPath[512] = "";
     char m_sceneName[128] = "level1";
+    bool m_sceneReplacePending = false;
+    std::filesystem::path m_sceneReplacePath;
+    std::string m_sceneReplaceName;
     char m_buildDir[512] = "";
     std::string m_error;       // сообщение об ошибке текущей модалки
 

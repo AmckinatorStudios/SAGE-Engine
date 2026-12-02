@@ -514,39 +514,6 @@ void InspectorPanel::DrawEntityProperties(EditorHost& host) {
     DrawPostProcessSection(host, reg, obj.Entity(), &rm.PostProcess);
     DrawObjectEffectsSection(host, reg, obj.Entity(), &rm.ObjectEffects);
 
-    // --- Наклейка (проекция картинки на геометрию сцены) ---
-    if (reg.all_of<DecalComponent>(obj.Entity()) &&
-        EditorTheme::SectionHeader("texture", T("Decal" "###Decal"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Decal,
-                                       T("Projection goes along -Z; Scale sets the size"))) {
-        DecalComponent& dc = reg.get<DecalComponent>(obj.Entity());
-        bool changed = false;
-        changed |= ifield::Float(host, T("Angle Limit"), &dc.AngleLimitDeg, 1.0f, 1.0f, 89.0f, "%.0f°");
-        changed |= ifield::Float(host, T("Surface Offset"), &dc.Offset, 0.001f, 0.0f, 0.5f, "%.3f");
-
-        // ГОВОРИМ ТОЛЬКО О БЕДЕ. Число спроецированных треугольников — счётчик
-        // для того, кто пишет рендер; человеку, который ставит наклейку, от
-        // него ничего не нужно, пока наклейка видна. А вот ноль — это ответ на
-        // «почему её нет», и он остаётся.
-        //
-        // Подсказки — с переносом по ширине панели. Без него текст просто
-        // обрезается на границе: панель у людей узкая, и «размер задаёт Scal»
-        // читается как поломка редактора, а не как совет.
-        if (dc.Triangles <= 0) {
-            ImGui::PushStyleColor(ImGuiCol_Text, EditorTheme::Color(EditorTheme::Role::Warn));
-            ImGui::TextWrapped("%s", T("Landed on nothing: there is no geometry under the box, or it faces away from "
-              "the decal."));
-            ImGui::PopStyleColor();
-        }
-        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyle().Colors[ImGuiCol_TextDisabled]);
-
-        ImGui::PopStyleColor();
-        if (ImGui::Button(T("Rebuild##decal"))) changed = true;
-        // Правка параметров обязана быть видна сразу: наклейка пересобирается
-        // по флагу, и без него ползунок угла не менял бы вообще ничего.
-        if (changed && reg.all_of<DecalComponent>(obj.Entity()))
-            reg.get<DecalComponent>(obj.Entity()).Dirty = true;
-    }
-
     // --- Скрипт (поведение в Play-режиме) ---
     // GI STATIC — объект участвует в запечённом освещении (Environment →
     // «Запечённое освещение»). Настроек две, и обе читает бейк: есть ли у
@@ -687,11 +654,6 @@ void InspectorPanel::DrawEntityProperties(EditorHost& host) {
     if (rm.Interface) {
         host.PushUndoSnapshot();
         reg.remove<sage::ui::InterfaceComponent>(obj.Entity());
-    }
-
-    if (rm.Decal) {
-        host.PushUndoSnapshot();
-        reg.remove<DecalComponent>(obj.Entity());
     }
 
     if (rm.GiStatic) {

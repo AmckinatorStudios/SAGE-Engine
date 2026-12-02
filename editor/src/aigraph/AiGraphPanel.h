@@ -75,6 +75,8 @@ public:
     sage::ai::World* Library() const;
 
     bool Dirty() const { return m_dirty; }
+    // Общая защита выхода сохраняет документ тем же путём, что кнопка панели.
+    bool Save(EditorHost& host);
     const std::string& Path() const { return m_path; }
     const sage::ai::GraphDoc& Doc() const { return m_doc; }
     // Для самопроверки и инструментов: выделить узел и показать его.
@@ -88,7 +90,6 @@ public:
 private:
     // --- Файл -------------------------------------------------------------
     void NewGraph(EditorHost& host, sage::ai::GraphKind kind);
-    bool Save(EditorHost& host);
     bool SaveAs(EditorHost& host, const std::string& name);
     std::string AiDir(EditorHost& host) const;
     // Найти файл графа проекта по имени (в обеих папках графов).
