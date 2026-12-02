@@ -1,0 +1,22 @@
+{
+  "platform": "Windows-11-10.0.26200-SP0",
+  "cpu_env": null,
+  "logical_cpus": 12,
+  "cmake": "cmake version 3.31.5",
+  "g++": "g++ (MinGW-W64 x86_64-msvcrt-posix-seh, built by Brecht Sanders, r3) 14.2.0",
+  "ninja": "1.12.1",
+  "python": "Python 3.13.2",
+  "cpu": "12th Gen Intel(R) Core(TM) i5-12400F",
+  "total_physical_bytes": 17032908800,
+  "hardware_cim": "access denied",
+  "display_devices_registry": [
+    {
+      "DriverDesc": "NVIDIA GeForce RTX 3050",
+      "DriverVersion": "32.0.16.1088",
+      "ProviderName": "NVIDIA"
+    }
+  ],
+  "audit_date_local": "2026-11-26",
+  "timezone": "Europe/Moscow",
+  "channel": "Development Build"
+}

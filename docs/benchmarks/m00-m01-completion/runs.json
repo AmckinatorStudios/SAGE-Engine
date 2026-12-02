@@ -1,0 +1,247 @@
+[
+  {
+    "name": "ctest",
+    "command": [
+      "ctest",
+      "--test-dir",
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00",
+      "--output-on-failure",
+      "--timeout",
+      "180"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine",
+    "env": {},
+    "exit": 8,
+    "seconds": 57.845073300002696
+  },
+  {
+    "name": "exit-probe",
+    "command": [
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\tests\\sage_exit_probe.exe"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\docs\\benchmarks\\m00-m01-completion",
+    "env": {
+      "SAGE_PROFILE": "1"
+    },
+    "exit": 0,
+    "seconds": 0.7782038999976066
+  },
+  {
+    "name": "render-properties-root",
+    "command": [
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\tests\\render\\sage_render_tests.exe",
+      "--properties"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine",
+    "env": {},
+    "exit": 0,
+    "seconds": 5.635306999996828
+  },
+  {
+    "name": "bench-0",
+    "command": [
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\tests\\sage_bench.exe",
+      "--runs=3"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\docs\\benchmarks\\m00-m01-completion",
+    "env": {},
+    "exit": 0,
+    "seconds": 1.1148604000009072
+  },
+  {
+    "name": "bench-1",
+    "command": [
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\tests\\sage_bench.exe",
+      "--runs=3"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\docs\\benchmarks\\m00-m01-completion",
+    "env": {},
+    "exit": 0,
+    "seconds": 1.0844950000027893
+  },
+  {
+    "name": "bench-2",
+    "command": [
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\tests\\sage_bench.exe",
+      "--runs=3"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\docs\\benchmarks\\m00-m01-completion",
+    "env": {},
+    "exit": 0,
+    "seconds": 1.0669834000000264
+  },
+  {
+    "name": "check_asset_slots",
+    "command": [
+      "C:\\Users\\amcki\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "-X",
+      "utf8",
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\scripts\\check_asset_slots.py"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine",
+    "env": {},
+    "exit": 0,
+    "seconds": 0.2834597999972175
+  },
+  {
+    "name": "check_components",
+    "command": [
+      "C:\\Users\\amcki\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "-X",
+      "utf8",
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\scripts\\check_components.py"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine",
+    "env": {},
+    "exit": 0,
+    "seconds": 0.07492509999792674
+  },
+  {
+    "name": "check_file_size",
+    "command": [
+      "C:\\Users\\amcki\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "-X",
+      "utf8",
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\scripts\\check_file_size.py"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine",
+    "env": {},
+    "exit": 0,
+    "seconds": 0.30722160000004806
+  },
+  {
+    "name": "check_imgui_pairs",
+    "command": [
+      "C:\\Users\\amcki\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "-X",
+      "utf8",
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\scripts\\check_imgui_pairs.py"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine",
+    "env": {},
+    "exit": 0,
+    "seconds": 0.46643419999963953
+  },
+  {
+    "name": "check_layers",
+    "command": [
+      "C:\\Users\\amcki\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "-X",
+      "utf8",
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\scripts\\check_layers.py"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine",
+    "env": {},
+    "exit": 0,
+    "seconds": 3.827929300001415
+  },
+  {
+    "name": "check_localization",
+    "command": [
+      "C:\\Users\\amcki\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "-X",
+      "utf8",
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\scripts\\check_localization.py"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine",
+    "env": {},
+    "exit": 0,
+    "seconds": 0.4323971000012534
+  },
+  {
+    "name": "check_menu_style",
+    "command": [
+      "C:\\Users\\amcki\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "-X",
+      "utf8",
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\scripts\\check_menu_style.py"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine",
+    "env": {},
+    "exit": 0,
+    "seconds": 0.1550357999985863
+  },
+  {
+    "name": "check_paths",
+    "command": [
+      "C:\\Users\\amcki\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "-X",
+      "utf8",
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\scripts\\check_paths.py"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine",
+    "env": {},
+    "exit": 0,
+    "seconds": 6.096787300000869
+  },
+  {
+    "name": "check_popup_ids",
+    "command": [
+      "C:\\Users\\amcki\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "-X",
+      "utf8",
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\scripts\\check_popup_ids.py"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine",
+    "env": {},
+    "exit": 0,
+    "seconds": 0.17281840000214288
+  },
+  {
+    "name": "check_release_ui",
+    "command": [
+      "C:\\Users\\amcki\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "-X",
+      "utf8",
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\scripts\\check_release_ui.py"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine",
+    "env": {},
+    "exit": 0,
+    "seconds": 0.12469299999793293
+  },
+  {
+    "name": "check_rhi_boundary",
+    "command": [
+      "C:\\Users\\amcki\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "-X",
+      "utf8",
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\scripts\\check_rhi_boundary.py"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine",
+    "env": {},
+    "exit": 0,
+    "seconds": 0.4586949000004097
+  },
+  {
+    "name": "check_ui_kit",
+    "command": [
+      "C:\\Users\\amcki\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "-X",
+      "utf8",
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\scripts\\check_ui_kit.py"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine",
+    "env": {},
+    "exit": 0,
+    "seconds": 0.4998525000009977
+  },
+  {
+    "name": "scanner-tests",
+    "command": [
+      "C:\\Users\\amcki\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "-X",
+      "utf8",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "scripts/tests",
+      "-v"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine",
+    "env": {},
+    "exit": 0,
+    "seconds": 0.37446020000061253
+  }
+]

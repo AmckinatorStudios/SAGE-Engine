@@ -1,0 +1,4151 @@
+{
+  "GenericCodeGen::@92fb6202d5a0d7224726": {
+    "name": "GenericCodeGen",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [],
+    "sources": [
+      "build/_deps/glslang-src/glslang/GenericCodeGen/CodeGen.cpp",
+      "build/_deps/glslang-src/glslang/GenericCodeGen/Link.cpp"
+    ],
+    "link": {}
+  },
+  "Jolt::@73a5d639fd0db30d1896": {
+    "name": "Jolt",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [],
+    "sources": [
+      "build/_deps/jolt-build/CMakeFiles/Jolt.dir/cmake_pch.hxx.cxx",
+      "build/_deps/jolt-src/Jolt/AABBTree/AABBTreeBuilder.cpp",
+      "build/_deps/jolt-src/Jolt/AABBTree/AABBTreeBuilder.h",
+      "build/_deps/jolt-src/Jolt/AABBTree/AABBTreeToBuffer.h",
+      "build/_deps/jolt-src/Jolt/AABBTree/NodeCodec/NodeCodecQuadTreeHalfFloat.h",
+      "build/_deps/jolt-src/Jolt/AABBTree/TriangleCodec/TriangleCodecIndexed8BitPackSOA4Flags.h",
+      "build/_deps/jolt-src/Jolt/ConfigurationString.h",
+      "build/_deps/jolt-src/Jolt/Core/ARMNeon.h",
+      "build/_deps/jolt-src/Jolt/Core/Array.h",
+      "build/_deps/jolt-src/Jolt/Core/Atomics.h",
+      "build/_deps/jolt-src/Jolt/Core/BinaryHeap.h",
+      "build/_deps/jolt-src/Jolt/Core/ByteBuffer.h",
+      "build/_deps/jolt-src/Jolt/Core/Color.cpp",
+      "build/_deps/jolt-src/Jolt/Core/Color.h",
+      "build/_deps/jolt-src/Jolt/Core/Core.h",
+      "build/_deps/jolt-src/Jolt/Core/Factory.cpp",
+      "build/_deps/jolt-src/Jolt/Core/Factory.h",
+      "build/_deps/jolt-src/Jolt/Core/FixedSizeFreeList.h",
+      "build/_deps/jolt-src/Jolt/Core/FixedSizeFreeList.inl",
+      "build/_deps/jolt-src/Jolt/Core/FPControlWord.h",
+      "build/_deps/jolt-src/Jolt/Core/FPException.h",
+      "build/_deps/jolt-src/Jolt/Core/FPFlushDenormals.h",
+      "build/_deps/jolt-src/Jolt/Core/HashCombine.h",
+      "build/_deps/jolt-src/Jolt/Core/HashTable.h",
+      "build/_deps/jolt-src/Jolt/Core/InsertionSort.h",
+      "build/_deps/jolt-src/Jolt/Core/IssueReporting.cpp",
+      "build/_deps/jolt-src/Jolt/Core/IssueReporting.h",
+      "build/_deps/jolt-src/Jolt/Core/JobSystem.h",
+      "build/_deps/jolt-src/Jolt/Core/JobSystem.inl",
+      "build/_deps/jolt-src/Jolt/Core/JobSystemSingleThreaded.cpp",
+      "build/_deps/jolt-src/Jolt/Core/JobSystemSingleThreaded.h",
+      "build/_deps/jolt-src/Jolt/Core/JobSystemThreadPool.cpp",
+      "build/_deps/jolt-src/Jolt/Core/JobSystemThreadPool.h",
+      "build/_deps/jolt-src/Jolt/Core/JobSystemWithBarrier.cpp",
+      "build/_deps/jolt-src/Jolt/Core/JobSystemWithBarrier.h",
+      "build/_deps/jolt-src/Jolt/Core/LinearCurve.cpp",
+      "build/_deps/jolt-src/Jolt/Core/LinearCurve.h",
+      "build/_deps/jolt-src/Jolt/Core/LockFreeHashMap.h",
+      "build/_deps/jolt-src/Jolt/Core/LockFreeHashMap.inl",
+      "build/_deps/jolt-src/Jolt/Core/Memory.cpp",
+      "build/_deps/jolt-src/Jolt/Core/Memory.h",
+      "build/_deps/jolt-src/Jolt/Core/Mutex.h",
+      "build/_deps/jolt-src/Jolt/Core/MutexArray.h",
+      "build/_deps/jolt-src/Jolt/Core/NonCopyable.h",
+      "build/_deps/jolt-src/Jolt/Core/Profiler.cpp",
+      "build/_deps/jolt-src/Jolt/Core/Profiler.h",
+      "build/_deps/jolt-src/Jolt/Core/Profiler.inl",
+      "build/_deps/jolt-src/Jolt/Core/QuickSort.h",
+      "build/_deps/jolt-src/Jolt/Core/Reference.h",
+      "build/_deps/jolt-src/Jolt/Core/Result.h",
+      "build/_deps/jolt-src/Jolt/Core/RTTI.cpp",
+      "build/_deps/jolt-src/Jolt/Core/RTTI.h",
+      "build/_deps/jolt-src/Jolt/Core/ScopeExit.h",
+      "build/_deps/jolt-src/Jolt/Core/Semaphore.cpp",
+      "build/_deps/jolt-src/Jolt/Core/Semaphore.h",
+      "build/_deps/jolt-src/Jolt/Core/StaticArray.h",
+      "build/_deps/jolt-src/Jolt/Core/STLAlignedAllocator.h",
+      "build/_deps/jolt-src/Jolt/Core/STLAllocator.h",
+      "build/_deps/jolt-src/Jolt/Core/STLLocalAllocator.h",
+      "build/_deps/jolt-src/Jolt/Core/STLTempAllocator.h",
+      "build/_deps/jolt-src/Jolt/Core/StreamIn.h",
+      "build/_deps/jolt-src/Jolt/Core/StreamOut.h",
+      "build/_deps/jolt-src/Jolt/Core/StreamUtils.h",
+      "build/_deps/jolt-src/Jolt/Core/StreamWrapper.h",
+      "build/_deps/jolt-src/Jolt/Core/StridedPtr.h",
+      "build/_deps/jolt-src/Jolt/Core/StringTools.cpp",
+      "build/_deps/jolt-src/Jolt/Core/StringTools.h",
+      "build/_deps/jolt-src/Jolt/Core/TempAllocator.h",
+      "build/_deps/jolt-src/Jolt/Core/TickCounter.cpp",
+      "build/_deps/jolt-src/Jolt/Core/TickCounter.h",
+      "build/_deps/jolt-src/Jolt/Core/UnorderedMap.h",
+      "build/_deps/jolt-src/Jolt/Core/UnorderedSet.h",
+      "build/_deps/jolt-src/Jolt/Geometry/AABox.h",
+      "build/_deps/jolt-src/Jolt/Geometry/AABox4.h",
+      "build/_deps/jolt-src/Jolt/Geometry/ClipPoly.h",
+      "build/_deps/jolt-src/Jolt/Geometry/ClosestPoint.h",
+      "build/_deps/jolt-src/Jolt/Geometry/ConvexHullBuilder.cpp",
+      "build/_deps/jolt-src/Jolt/Geometry/ConvexHullBuilder.h",
+      "build/_deps/jolt-src/Jolt/Geometry/ConvexHullBuilder2D.cpp",
+      "build/_deps/jolt-src/Jolt/Geometry/ConvexHullBuilder2D.h",
+      "build/_deps/jolt-src/Jolt/Geometry/ConvexSupport.h",
+      "build/_deps/jolt-src/Jolt/Geometry/Ellipse.h",
+      "build/_deps/jolt-src/Jolt/Geometry/EPAConvexHullBuilder.h",
+      "build/_deps/jolt-src/Jolt/Geometry/EPAPenetrationDepth.h",
+      "build/_deps/jolt-src/Jolt/Geometry/GJKClosestPoint.h",
+      "build/_deps/jolt-src/Jolt/Geometry/IndexedTriangle.h",
+      "build/_deps/jolt-src/Jolt/Geometry/Indexify.cpp",
+      "build/_deps/jolt-src/Jolt/Geometry/Indexify.h",
+      "build/_deps/jolt-src/Jolt/Geometry/MortonCode.h",
+      "build/_deps/jolt-src/Jolt/Geometry/OrientedBox.cpp",
+      "build/_deps/jolt-src/Jolt/Geometry/OrientedBox.h",
+      "build/_deps/jolt-src/Jolt/Geometry/Plane.h",
+      "build/_deps/jolt-src/Jolt/Geometry/RayAABox.h",
+      "build/_deps/jolt-src/Jolt/Geometry/RayCapsule.h",
+      "build/_deps/jolt-src/Jolt/Geometry/RayCylinder.h",
+      "build/_deps/jolt-src/Jolt/Geometry/RaySphere.h",
+      "build/_deps/jolt-src/Jolt/Geometry/RayTriangle.h",
+      "build/_deps/jolt-src/Jolt/Geometry/Sphere.h",
+      "build/_deps/jolt-src/Jolt/Geometry/Triangle.h",
+      "build/_deps/jolt-src/Jolt/Jolt.cmake",
+      "build/_deps/jolt-src/Jolt/Jolt.h",
+      "build/_deps/jolt-src/Jolt/Math/BVec16.h",
+      "build/_deps/jolt-src/Jolt/Math/BVec16.inl",
+      "build/_deps/jolt-src/Jolt/Math/DMat44.h",
+      "build/_deps/jolt-src/Jolt/Math/DMat44.inl",
+      "build/_deps/jolt-src/Jolt/Math/Double3.h",
+      "build/_deps/jolt-src/Jolt/Math/DVec3.h",
+      "build/_deps/jolt-src/Jolt/Math/DVec3.inl",
+      "build/_deps/jolt-src/Jolt/Math/DynMatrix.h",
+      "build/_deps/jolt-src/Jolt/Math/EigenValueSymmetric.h",
+      "build/_deps/jolt-src/Jolt/Math/FindRoot.h",
+      "build/_deps/jolt-src/Jolt/Math/Float2.h",
+      "build/_deps/jolt-src/Jolt/Math/Float3.h",
+      "build/_deps/jolt-src/Jolt/Math/Float4.h",
+      "build/_deps/jolt-src/Jolt/Math/GaussianElimination.h",
+      "build/_deps/jolt-src/Jolt/Math/HalfFloat.h",
+      "build/_deps/jolt-src/Jolt/Math/Mat44.h",
+      "build/_deps/jolt-src/Jolt/Math/Mat44.inl",
+      "build/_deps/jolt-src/Jolt/Math/Math.h",
+      "build/_deps/jolt-src/Jolt/Math/MathTypes.h",
+      "build/_deps/jolt-src/Jolt/Math/Matrix.h",
+      "build/_deps/jolt-src/Jolt/Math/Quat.h",
+      "build/_deps/jolt-src/Jolt/Math/Quat.inl",
+      "build/_deps/jolt-src/Jolt/Math/Real.h",
+      "build/_deps/jolt-src/Jolt/Math/Swizzle.h",
+      "build/_deps/jolt-src/Jolt/Math/Trigonometry.h",
+      "build/_deps/jolt-src/Jolt/Math/UVec4.h",
+      "build/_deps/jolt-src/Jolt/Math/UVec4.inl",
+      "build/_deps/jolt-src/Jolt/Math/Vec3.cpp",
+      "build/_deps/jolt-src/Jolt/Math/Vec3.h",
+      "build/_deps/jolt-src/Jolt/Math/Vec3.inl",
+      "build/_deps/jolt-src/Jolt/Math/Vec4.h",
+      "build/_deps/jolt-src/Jolt/Math/Vec4.inl",
+      "build/_deps/jolt-src/Jolt/Math/Vector.h",
+      "build/_deps/jolt-src/Jolt/ObjectStream/ObjectStream.h",
+      "build/_deps/jolt-src/Jolt/ObjectStream/SerializableAttribute.h",
+      "build/_deps/jolt-src/Jolt/ObjectStream/SerializableAttributeEnum.h",
+      "build/_deps/jolt-src/Jolt/ObjectStream/SerializableAttributeTyped.h",
+      "build/_deps/jolt-src/Jolt/ObjectStream/SerializableObject.cpp",
+      "build/_deps/jolt-src/Jolt/ObjectStream/SerializableObject.h",
+      "build/_deps/jolt-src/Jolt/ObjectStream/TypeDeclarations.h",
+      "build/_deps/jolt-src/Jolt/Physics/Body/AllowedDOFs.h",
+      "build/_deps/jolt-src/Jolt/Physics/Body/Body.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Body/Body.h",
+      "build/_deps/jolt-src/Jolt/Physics/Body/Body.inl",
+      "build/_deps/jolt-src/Jolt/Physics/Body/BodyAccess.h",
+      "build/_deps/jolt-src/Jolt/Physics/Body/BodyActivationListener.h",
+      "build/_deps/jolt-src/Jolt/Physics/Body/BodyCreationSettings.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Body/BodyCreationSettings.h",
+      "build/_deps/jolt-src/Jolt/Physics/Body/BodyFilter.h",
+      "build/_deps/jolt-src/Jolt/Physics/Body/BodyID.h",
+      "build/_deps/jolt-src/Jolt/Physics/Body/BodyInterface.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Body/BodyInterface.h",
+      "build/_deps/jolt-src/Jolt/Physics/Body/BodyLock.h",
+      "build/_deps/jolt-src/Jolt/Physics/Body/BodyLockInterface.h",
+      "build/_deps/jolt-src/Jolt/Physics/Body/BodyLockMulti.h",
+      "build/_deps/jolt-src/Jolt/Physics/Body/BodyManager.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Body/BodyManager.h",
+      "build/_deps/jolt-src/Jolt/Physics/Body/BodyPair.h",
+      "build/_deps/jolt-src/Jolt/Physics/Body/BodyType.h",
+      "build/_deps/jolt-src/Jolt/Physics/Body/MassProperties.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Body/MassProperties.h",
+      "build/_deps/jolt-src/Jolt/Physics/Body/MotionProperties.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Body/MotionProperties.h",
+      "build/_deps/jolt-src/Jolt/Physics/Body/MotionProperties.inl",
+      "build/_deps/jolt-src/Jolt/Physics/Body/MotionQuality.h",
+      "build/_deps/jolt-src/Jolt/Physics/Body/MotionType.h",
+      "build/_deps/jolt-src/Jolt/Physics/Character/Character.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Character/Character.h",
+      "build/_deps/jolt-src/Jolt/Physics/Character/CharacterBase.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Character/CharacterBase.h",
+      "build/_deps/jolt-src/Jolt/Physics/Character/CharacterID.h",
+      "build/_deps/jolt-src/Jolt/Physics/Character/CharacterVirtual.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Character/CharacterVirtual.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/AABoxCast.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/ActiveEdgeMode.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/ActiveEdges.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/BackFaceMode.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/BroadPhase/BroadPhase.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/BroadPhase/BroadPhase.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/BroadPhase/BroadPhaseBruteForce.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/BroadPhase/BroadPhaseBruteForce.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/BroadPhase/BroadPhaseLayer.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/BroadPhase/BroadPhaseLayerInterfaceMask.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/BroadPhase/BroadPhaseLayerInterfaceTable.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/BroadPhase/BroadPhaseQuadTree.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/BroadPhase/BroadPhaseQuadTree.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/BroadPhase/BroadPhaseQuery.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/BroadPhase/ObjectVsBroadPhaseLayerFilterMask.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/BroadPhase/ObjectVsBroadPhaseLayerFilterTable.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/BroadPhase/QuadTree.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/BroadPhase/QuadTree.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/CastConvexVsTriangles.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/CastConvexVsTriangles.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/CastResult.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/CastSphereVsTriangles.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/CastSphereVsTriangles.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/CollectFacesMode.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/CollideConvexVsTriangles.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/CollideConvexVsTriangles.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/CollidePointResult.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/CollideShape.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/CollideShapeVsShapePerLeaf.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/CollideSoftBodyVertexIterator.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/CollideSoftBodyVerticesVsTriangles.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/CollideSphereVsTriangles.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/CollideSphereVsTriangles.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/CollisionCollector.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/CollisionCollectorImpl.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/CollisionDispatch.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/CollisionDispatch.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/CollisionGroup.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/CollisionGroup.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/ContactListener.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/EstimateCollisionResponse.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/EstimateCollisionResponse.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/GroupFilter.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/GroupFilter.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/GroupFilterTable.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/GroupFilterTable.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/InternalEdgeRemovingCollector.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/ManifoldBetweenTwoFaces.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/ManifoldBetweenTwoFaces.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/NarrowPhaseQuery.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/NarrowPhaseQuery.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/NarrowPhaseStats.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/NarrowPhaseStats.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/ObjectLayer.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/ObjectLayerPairFilterMask.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/ObjectLayerPairFilterTable.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/PhysicsMaterial.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/PhysicsMaterial.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/PhysicsMaterialSimple.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/PhysicsMaterialSimple.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/RayCast.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/BoxShape.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/BoxShape.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/CapsuleShape.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/CapsuleShape.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/CompoundShape.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/CompoundShape.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/CompoundShapeVisitors.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/ConvexHullShape.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/ConvexHullShape.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/ConvexShape.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/ConvexShape.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/CylinderShape.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/CylinderShape.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/DecoratedShape.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/DecoratedShape.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/EmptyShape.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/EmptyShape.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/GetTrianglesContext.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/HeightFieldShape.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/HeightFieldShape.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/MeshShape.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/MeshShape.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/MutableCompoundShape.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/MutableCompoundShape.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/OffsetCenterOfMassShape.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/OffsetCenterOfMassShape.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/PlaneShape.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/PlaneShape.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/PolyhedronSubmergedVolumeCalculator.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/RotatedTranslatedShape.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/ScaledShape.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/ScaledShape.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/ScaleHelpers.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/Shape.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/Shape.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/SphereShape.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/SphereShape.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/StaticCompoundShape.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/StaticCompoundShape.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/SubShapeID.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/SubShapeIDPair.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/TaperedCapsuleShape.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/TaperedCapsuleShape.gliffy",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/TaperedCapsuleShape.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/TaperedCylinderShape.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/TaperedCylinderShape.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/TriangleShape.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/Shape/TriangleShape.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/ShapeCast.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/ShapeFilter.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/SimShapeFilter.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/SimShapeFilterWrapper.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/SortReverseAndStore.h",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/TransformedShape.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Collision/TransformedShape.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/CalculateSolverSteps.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/ConeConstraint.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/ConeConstraint.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/Constraint.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/Constraint.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/ConstraintManager.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/ConstraintManager.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/ConstraintPart/AngleConstraintPart.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/ConstraintPart/AxisConstraintPart.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/ConstraintPart/DualAxisConstraintPart.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/ConstraintPart/GearConstraintPart.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/ConstraintPart/HingeRotationConstraintPart.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/ConstraintPart/IndependentAxisConstraintPart.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/ConstraintPart/PointConstraintPart.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/ConstraintPart/RackAndPinionConstraintPart.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/ConstraintPart/RotationEulerConstraintPart.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/ConstraintPart/RotationQuatConstraintPart.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/ConstraintPart/SpringPart.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/ConstraintPart/SwingTwistConstraintPart.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/ContactConstraintManager.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/ContactConstraintManager.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/DistanceConstraint.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/DistanceConstraint.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/FixedConstraint.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/FixedConstraint.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/GearConstraint.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/GearConstraint.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/HingeConstraint.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/HingeConstraint.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/MotorSettings.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/MotorSettings.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/PathConstraint.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/PathConstraint.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/PathConstraintPath.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/PathConstraintPath.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/PathConstraintPathHermite.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/PathConstraintPathHermite.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/PointConstraint.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/PointConstraint.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/PulleyConstraint.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/PulleyConstraint.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/RackAndPinionConstraint.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/RackAndPinionConstraint.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/SixDOFConstraint.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/SixDOFConstraint.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/SliderConstraint.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/SliderConstraint.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/SpringSettings.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/SpringSettings.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/SwingTwistConstraint.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/SwingTwistConstraint.h",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/TwoBodyConstraint.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Constraints/TwoBodyConstraint.h",
+      "build/_deps/jolt-src/Jolt/Physics/DeterminismLog.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/DeterminismLog.h",
+      "build/_deps/jolt-src/Jolt/Physics/EActivation.h",
+      "build/_deps/jolt-src/Jolt/Physics/EPhysicsUpdateError.h",
+      "build/_deps/jolt-src/Jolt/Physics/IslandBuilder.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/IslandBuilder.h",
+      "build/_deps/jolt-src/Jolt/Physics/LargeIslandSplitter.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/LargeIslandSplitter.h",
+      "build/_deps/jolt-src/Jolt/Physics/PhysicsLock.h",
+      "build/_deps/jolt-src/Jolt/Physics/PhysicsScene.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/PhysicsScene.h",
+      "build/_deps/jolt-src/Jolt/Physics/PhysicsSettings.h",
+      "build/_deps/jolt-src/Jolt/Physics/PhysicsStepListener.h",
+      "build/_deps/jolt-src/Jolt/Physics/PhysicsSystem.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/PhysicsSystem.h",
+      "build/_deps/jolt-src/Jolt/Physics/PhysicsUpdateContext.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/PhysicsUpdateContext.h",
+      "build/_deps/jolt-src/Jolt/Physics/Ragdoll/Ragdoll.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Ragdoll/Ragdoll.h",
+      "build/_deps/jolt-src/Jolt/Physics/SoftBody/SoftBodyContactListener.h",
+      "build/_deps/jolt-src/Jolt/Physics/SoftBody/SoftBodyCreationSettings.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/SoftBody/SoftBodyCreationSettings.h",
+      "build/_deps/jolt-src/Jolt/Physics/SoftBody/SoftBodyManifold.h",
+      "build/_deps/jolt-src/Jolt/Physics/SoftBody/SoftBodyMotionProperties.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/SoftBody/SoftBodyMotionProperties.h",
+      "build/_deps/jolt-src/Jolt/Physics/SoftBody/SoftBodyShape.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/SoftBody/SoftBodyShape.h",
+      "build/_deps/jolt-src/Jolt/Physics/SoftBody/SoftBodySharedSettings.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/SoftBody/SoftBodySharedSettings.h",
+      "build/_deps/jolt-src/Jolt/Physics/SoftBody/SoftBodyUpdateContext.h",
+      "build/_deps/jolt-src/Jolt/Physics/SoftBody/SoftBodyVertex.h",
+      "build/_deps/jolt-src/Jolt/Physics/StateRecorder.h",
+      "build/_deps/jolt-src/Jolt/Physics/StateRecorderImpl.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/StateRecorderImpl.h",
+      "build/_deps/jolt-src/Jolt/Physics/Vehicle/MotorcycleController.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Vehicle/MotorcycleController.h",
+      "build/_deps/jolt-src/Jolt/Physics/Vehicle/TrackedVehicleController.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Vehicle/TrackedVehicleController.h",
+      "build/_deps/jolt-src/Jolt/Physics/Vehicle/VehicleAntiRollBar.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Vehicle/VehicleAntiRollBar.h",
+      "build/_deps/jolt-src/Jolt/Physics/Vehicle/VehicleCollisionTester.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Vehicle/VehicleCollisionTester.h",
+      "build/_deps/jolt-src/Jolt/Physics/Vehicle/VehicleConstraint.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Vehicle/VehicleConstraint.h",
+      "build/_deps/jolt-src/Jolt/Physics/Vehicle/VehicleController.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Vehicle/VehicleController.h",
+      "build/_deps/jolt-src/Jolt/Physics/Vehicle/VehicleDifferential.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Vehicle/VehicleDifferential.h",
+      "build/_deps/jolt-src/Jolt/Physics/Vehicle/VehicleEngine.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Vehicle/VehicleEngine.h",
+      "build/_deps/jolt-src/Jolt/Physics/Vehicle/VehicleTrack.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Vehicle/VehicleTrack.h",
+      "build/_deps/jolt-src/Jolt/Physics/Vehicle/VehicleTransmission.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Vehicle/VehicleTransmission.h",
+      "build/_deps/jolt-src/Jolt/Physics/Vehicle/Wheel.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Vehicle/Wheel.h",
+      "build/_deps/jolt-src/Jolt/Physics/Vehicle/WheeledVehicleController.cpp",
+      "build/_deps/jolt-src/Jolt/Physics/Vehicle/WheeledVehicleController.h",
+      "build/_deps/jolt-src/Jolt/RegisterTypes.cpp",
+      "build/_deps/jolt-src/Jolt/RegisterTypes.h",
+      "build/_deps/jolt-src/Jolt/Renderer/DebugRenderer.cpp",
+      "build/_deps/jolt-src/Jolt/Renderer/DebugRenderer.h",
+      "build/_deps/jolt-src/Jolt/Renderer/DebugRendererPlayback.cpp",
+      "build/_deps/jolt-src/Jolt/Renderer/DebugRendererPlayback.h",
+      "build/_deps/jolt-src/Jolt/Renderer/DebugRendererRecorder.cpp",
+      "build/_deps/jolt-src/Jolt/Renderer/DebugRendererRecorder.h",
+      "build/_deps/jolt-src/Jolt/Renderer/DebugRendererSimple.cpp",
+      "build/_deps/jolt-src/Jolt/Renderer/DebugRendererSimple.h",
+      "build/_deps/jolt-src/Jolt/Skeleton/SkeletalAnimation.cpp",
+      "build/_deps/jolt-src/Jolt/Skeleton/SkeletalAnimation.h",
+      "build/_deps/jolt-src/Jolt/Skeleton/Skeleton.cpp",
+      "build/_deps/jolt-src/Jolt/Skeleton/Skeleton.h",
+      "build/_deps/jolt-src/Jolt/Skeleton/SkeletonMapper.cpp",
+      "build/_deps/jolt-src/Jolt/Skeleton/SkeletonMapper.h",
+      "build/_deps/jolt-src/Jolt/Skeleton/SkeletonPose.cpp",
+      "build/_deps/jolt-src/Jolt/Skeleton/SkeletonPose.h",
+      "build/_deps/jolt-src/Jolt/TriangleSplitter/TriangleSplitter.cpp",
+      "build/_deps/jolt-src/Jolt/TriangleSplitter/TriangleSplitter.h",
+      "build/_deps/jolt-src/Jolt/TriangleSplitter/TriangleSplitterBinning.cpp",
+      "build/_deps/jolt-src/Jolt/TriangleSplitter/TriangleSplitterBinning.h",
+      "build/_deps/jolt-src/Jolt/TriangleSplitter/TriangleSplitterMean.cpp",
+      "build/_deps/jolt-src/Jolt/TriangleSplitter/TriangleSplitterMean.h",
+      "build/_deps/jolt-src/Jolt/ObjectStream/GetPrimitiveTypeOfType.h",
+      "build/_deps/jolt-src/Jolt/ObjectStream/ObjectStream.cpp",
+      "build/_deps/jolt-src/Jolt/ObjectStream/ObjectStreamBinaryIn.cpp",
+      "build/_deps/jolt-src/Jolt/ObjectStream/ObjectStreamBinaryIn.h",
+      "build/_deps/jolt-src/Jolt/ObjectStream/ObjectStreamBinaryOut.cpp",
+      "build/_deps/jolt-src/Jolt/ObjectStream/ObjectStreamBinaryOut.h",
+      "build/_deps/jolt-src/Jolt/ObjectStream/ObjectStreamIn.cpp",
+      "build/_deps/jolt-src/Jolt/ObjectStream/ObjectStreamIn.h",
+      "build/_deps/jolt-src/Jolt/ObjectStream/ObjectStreamOut.cpp",
+      "build/_deps/jolt-src/Jolt/ObjectStream/ObjectStreamOut.h",
+      "build/_deps/jolt-src/Jolt/ObjectStream/ObjectStreamTextIn.cpp",
+      "build/_deps/jolt-src/Jolt/ObjectStream/ObjectStreamTextIn.h",
+      "build/_deps/jolt-src/Jolt/ObjectStream/ObjectStreamTextOut.cpp",
+      "build/_deps/jolt-src/Jolt/ObjectStream/ObjectStreamTextOut.h",
+      "build/_deps/jolt-src/Jolt/ObjectStream/ObjectStreamTypes.h",
+      "build/_deps/jolt-src/Jolt/ObjectStream/TypeDeclarations.cpp",
+      "build/_deps/jolt-src/Jolt/Jolt.natvis",
+      "build/_deps/jolt-build/CMakeFiles/Jolt.dir/cmake_pch.hxx"
+    ],
+    "link": {}
+  },
+  "MachineIndependent::@92fb6202d5a0d7224726": {
+    "name": "MachineIndependent",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653"
+    ],
+    "sources": [
+      "build/_deps/glslang-src/glslang/MachineIndependent/glslang.y",
+      "build/_deps/glslang-src/glslang/MachineIndependent/glslang_tab.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/attribute.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/Constant.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/iomapper.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/InfoSink.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/Initialize.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/IntermTraverse.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/Intermediate.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/ParseContextBase.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/ParseHelper.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/PoolAlloc.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/RemoveTree.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/Scan.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/ShaderLang.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/SpirvIntrinsics.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/SymbolTable.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/Versions.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/intermOut.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/limits.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/linkValidate.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/parseConst.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/reflection.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/preprocessor/Pp.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/preprocessor/PpAtom.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/preprocessor/PpContext.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/preprocessor/PpScanner.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/preprocessor/PpTokens.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/propagateNoContraction.cpp",
+      "build/_deps/glslang-src/glslang/MachineIndependent/attribute.h",
+      "build/_deps/glslang-src/glslang/MachineIndependent/glslang_tab.cpp.h",
+      "build/_deps/glslang-src/glslang/MachineIndependent/gl_types.h",
+      "build/_deps/glslang-src/glslang/MachineIndependent/Initialize.h",
+      "build/_deps/glslang-src/glslang/MachineIndependent/iomapper.h",
+      "build/_deps/glslang-src/glslang/MachineIndependent/LiveTraverser.h",
+      "build/_deps/glslang-src/glslang/MachineIndependent/localintermediate.h",
+      "build/_deps/glslang-src/glslang/MachineIndependent/ParseHelper.h",
+      "build/_deps/glslang-src/glslang/MachineIndependent/reflection.h",
+      "build/_deps/glslang-src/glslang/MachineIndependent/RemoveTree.h",
+      "build/_deps/glslang-src/glslang/MachineIndependent/Scan.h",
+      "build/_deps/glslang-src/glslang/MachineIndependent/ScanContext.h",
+      "build/_deps/glslang-src/glslang/MachineIndependent/SymbolTable.h",
+      "build/_deps/glslang-src/glslang/MachineIndependent/Versions.h",
+      "build/_deps/glslang-src/glslang/MachineIndependent/parseVersions.h",
+      "build/_deps/glslang-src/glslang/MachineIndependent/propagateNoContraction.h",
+      "build/_deps/glslang-src/glslang/MachineIndependent/preprocessor/PpContext.h",
+      "build/_deps/glslang-src/glslang/MachineIndependent/preprocessor/PpTokens.h"
+    ],
+    "link": {}
+  },
+  "OSDependent::@f9e4efb89af260e1e653": {
+    "name": "OSDependent",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [],
+    "sources": [
+      "build/_deps/glslang-src/glslang/OSDependent/osinclude.h",
+      "build/_deps/glslang-src/glslang/OSDependent/Windows/ossource.cpp"
+    ],
+    "link": {}
+  },
+  "SPIRV::@914a34d8f013d8ee5b57": {
+    "name": "SPIRV",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653"
+    ],
+    "sources": [
+      "build/_deps/glslang-src/SPIRV/GlslangToSpv.cpp",
+      "build/_deps/glslang-src/SPIRV/InReadableOrder.cpp",
+      "build/_deps/glslang-src/SPIRV/Logger.cpp",
+      "build/_deps/glslang-src/SPIRV/SpvBuilder.cpp",
+      "build/_deps/glslang-src/SPIRV/SpvPostProcess.cpp",
+      "build/_deps/glslang-src/SPIRV/doc.cpp",
+      "build/_deps/glslang-src/SPIRV/SpvTools.cpp",
+      "build/_deps/glslang-src/SPIRV/disassemble.cpp",
+      "build/_deps/glslang-src/SPIRV/CInterface/spirv_c_interface.cpp",
+      "build/_deps/glslang-src/SPIRV/bitutils.h",
+      "build/_deps/glslang-src/SPIRV/spirv.hpp",
+      "build/_deps/glslang-src/SPIRV/GLSL.std.450.h",
+      "build/_deps/glslang-src/SPIRV/GLSL.ext.EXT.h",
+      "build/_deps/glslang-src/SPIRV/GLSL.ext.KHR.h",
+      "build/_deps/glslang-src/SPIRV/GlslangToSpv.h",
+      "build/_deps/glslang-src/SPIRV/hex_float.h",
+      "build/_deps/glslang-src/SPIRV/Logger.h",
+      "build/_deps/glslang-src/SPIRV/SpvBuilder.h",
+      "build/_deps/glslang-src/SPIRV/spvIR.h",
+      "build/_deps/glslang-src/SPIRV/doc.h",
+      "build/_deps/glslang-src/SPIRV/SpvTools.h",
+      "build/_deps/glslang-src/SPIRV/disassemble.h",
+      "build/_deps/glslang-src/SPIRV/GLSL.ext.AMD.h",
+      "build/_deps/glslang-src/SPIRV/GLSL.ext.NV.h",
+      "build/_deps/glslang-src/SPIRV/GLSL.ext.ARM.h",
+      "build/_deps/glslang-src/SPIRV/GLSL.ext.QCOM.h",
+      "build/_deps/glslang-src/SPIRV/NonSemanticDebugPrintf.h",
+      "build/_deps/glslang-src/SPIRV/NonSemanticShaderDebugInfo100.h"
+    ],
+    "link": {}
+  },
+  "SPVRemapper::@914a34d8f013d8ee5b57": {
+    "name": "SPVRemapper",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [],
+    "sources": [
+      "build/_deps/glslang-src/SPIRV/SPVRemapper.cpp",
+      "build/_deps/glslang-src/SPIRV/doc.cpp",
+      "build/_deps/glslang-src/SPIRV/SPVRemapper.h",
+      "build/_deps/glslang-src/SPIRV/doc.h"
+    ],
+    "link": {}
+  },
+  "SagePlayer::@dcf6d6b3a78d87189fa9": {
+    "name": "SagePlayer",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "sources": [
+      "runtime/src/main.cpp",
+      "runtime/src/PlayerLayer.cpp",
+      "runtime/src/PlayerLayer_Render.cpp",
+      "runtime/src/PlayerLayer_Scene.cpp",
+      "build/audit-m00/runtime/SagePlayer_manifest.rc"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "-Wl,--strip-debug",
+          "role": "flags"
+        },
+        {
+          "backtrace": 5,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 11,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 11,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 15,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 15,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 16,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 17,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 17,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 17,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 17,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 17,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 17,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "TestGame::@12b9446702ae54d2cdc4": {
+    "name": "TestGame",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "sources": [
+      "tests/integration/testgame/src/main.cpp",
+      "tests/integration/testgame/src/TestGameLayer.cpp",
+      "tests/integration/testgame/src/GameIcons.cpp",
+      "tests/integration/testgame/src/GameComponents.cpp",
+      "build/audit-m00/tests/integration/testgame/TestGame_manifest.rc"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "-Wl,--strip-debug",
+          "role": "flags"
+        },
+        {
+          "backtrace": 5,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 11,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 11,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 15,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 15,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 16,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 17,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 17,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 17,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 17,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 17,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 17,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "glad::@6890427a1f51a3e7e1df": {
+    "name": "glad",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [],
+    "sources": [
+      "external/glad/src/glad.c"
+    ],
+    "link": {}
+  },
+  "glfw::@0bd4c09251d1995b3838": {
+    "name": "glfw",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [],
+    "sources": [
+      "build/_deps/glfw-src/include/GLFW/glfw3.h",
+      "build/_deps/glfw-src/include/GLFW/glfw3native.h",
+      "build/_deps/glfw-src/src/internal.h",
+      "build/_deps/glfw-src/src/platform.h",
+      "build/_deps/glfw-src/src/mappings.h",
+      "build/_deps/glfw-src/src/context.c",
+      "build/_deps/glfw-src/src/init.c",
+      "build/_deps/glfw-src/src/input.c",
+      "build/_deps/glfw-src/src/monitor.c",
+      "build/_deps/glfw-src/src/platform.c",
+      "build/_deps/glfw-src/src/vulkan.c",
+      "build/_deps/glfw-src/src/window.c",
+      "build/_deps/glfw-src/src/egl_context.c",
+      "build/_deps/glfw-src/src/osmesa_context.c",
+      "build/_deps/glfw-src/src/null_platform.h",
+      "build/_deps/glfw-src/src/null_joystick.h",
+      "build/_deps/glfw-src/src/null_init.c",
+      "build/_deps/glfw-src/src/null_monitor.c",
+      "build/_deps/glfw-src/src/null_window.c",
+      "build/_deps/glfw-src/src/null_joystick.c",
+      "build/_deps/glfw-src/src/win32_time.h",
+      "build/_deps/glfw-src/src/win32_thread.h",
+      "build/_deps/glfw-src/src/win32_module.c",
+      "build/_deps/glfw-src/src/win32_time.c",
+      "build/_deps/glfw-src/src/win32_thread.c",
+      "build/_deps/glfw-src/src/win32_platform.h",
+      "build/_deps/glfw-src/src/win32_joystick.h",
+      "build/_deps/glfw-src/src/win32_init.c",
+      "build/_deps/glfw-src/src/win32_joystick.c",
+      "build/_deps/glfw-src/src/win32_monitor.c",
+      "build/_deps/glfw-src/src/win32_window.c",
+      "build/_deps/glfw-src/src/wgl_context.c"
+    ],
+    "link": {}
+  },
+  "glm::@9f2a6207bc1b49410d66": {
+    "name": "glm",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [],
+    "sources": [
+      "build/_deps/glm-src/CMakeLists.txt",
+      "build/_deps/glm-src/copying.txt",
+      "build/_deps/glm-src/manual.md",
+      "build/_deps/glm-src/readme.md",
+      "build/_deps/glm-src/util/glm.natvis",
+      "build/_deps/glm-src/glm/common.hpp",
+      "build/_deps/glm-src/glm/exponential.hpp",
+      "build/_deps/glm-src/glm/ext.hpp",
+      "build/_deps/glm-src/glm/fwd.hpp",
+      "build/_deps/glm-src/glm/geometric.hpp",
+      "build/_deps/glm-src/glm/glm.hpp",
+      "build/_deps/glm-src/glm/integer.hpp",
+      "build/_deps/glm-src/glm/mat2x2.hpp",
+      "build/_deps/glm-src/glm/mat2x3.hpp",
+      "build/_deps/glm-src/glm/mat2x4.hpp",
+      "build/_deps/glm-src/glm/mat3x2.hpp",
+      "build/_deps/glm-src/glm/mat3x3.hpp",
+      "build/_deps/glm-src/glm/mat3x4.hpp",
+      "build/_deps/glm-src/glm/mat4x2.hpp",
+      "build/_deps/glm-src/glm/mat4x3.hpp",
+      "build/_deps/glm-src/glm/mat4x4.hpp",
+      "build/_deps/glm-src/glm/matrix.hpp",
+      "build/_deps/glm-src/glm/packing.hpp",
+      "build/_deps/glm-src/glm/trigonometric.hpp",
+      "build/_deps/glm-src/glm/vec2.hpp",
+      "build/_deps/glm-src/glm/vec3.hpp",
+      "build/_deps/glm-src/glm/vec4.hpp",
+      "build/_deps/glm-src/glm/vector_relational.hpp",
+      "build/_deps/glm-src/glm/detail/glm.cpp",
+      "build/_deps/glm-src/glm/detail/func_common.inl",
+      "build/_deps/glm-src/glm/detail/func_common_simd.inl",
+      "build/_deps/glm-src/glm/detail/func_exponential.inl",
+      "build/_deps/glm-src/glm/detail/func_exponential_simd.inl",
+      "build/_deps/glm-src/glm/detail/func_geometric.inl",
+      "build/_deps/glm-src/glm/detail/func_geometric_simd.inl",
+      "build/_deps/glm-src/glm/detail/func_integer.inl",
+      "build/_deps/glm-src/glm/detail/func_integer_simd.inl",
+      "build/_deps/glm-src/glm/detail/func_matrix.inl",
+      "build/_deps/glm-src/glm/detail/func_matrix_simd.inl",
+      "build/_deps/glm-src/glm/detail/func_packing.inl",
+      "build/_deps/glm-src/glm/detail/func_packing_simd.inl",
+      "build/_deps/glm-src/glm/detail/func_trigonometric.inl",
+      "build/_deps/glm-src/glm/detail/func_trigonometric_simd.inl",
+      "build/_deps/glm-src/glm/detail/func_vector_relational.inl",
+      "build/_deps/glm-src/glm/detail/func_vector_relational_simd.inl",
+      "build/_deps/glm-src/glm/detail/type_half.inl",
+      "build/_deps/glm-src/glm/detail/type_mat2x2.inl",
+      "build/_deps/glm-src/glm/detail/type_mat2x3.inl",
+      "build/_deps/glm-src/glm/detail/type_mat2x4.inl",
+      "build/_deps/glm-src/glm/detail/type_mat3x2.inl",
+      "build/_deps/glm-src/glm/detail/type_mat3x3.inl",
+      "build/_deps/glm-src/glm/detail/type_mat3x4.inl",
+      "build/_deps/glm-src/glm/detail/type_mat4x2.inl",
+      "build/_deps/glm-src/glm/detail/type_mat4x3.inl",
+      "build/_deps/glm-src/glm/detail/type_mat4x4.inl",
+      "build/_deps/glm-src/glm/detail/type_mat4x4_simd.inl",
+      "build/_deps/glm-src/glm/detail/type_quat.inl",
+      "build/_deps/glm-src/glm/detail/type_quat_simd.inl",
+      "build/_deps/glm-src/glm/detail/type_vec1.inl",
+      "build/_deps/glm-src/glm/detail/type_vec2.inl",
+      "build/_deps/glm-src/glm/detail/type_vec3.inl",
+      "build/_deps/glm-src/glm/detail/type_vec4.inl",
+      "build/_deps/glm-src/glm/detail/type_vec4_simd.inl",
+      "build/_deps/glm-src/glm/detail/_features.hpp",
+      "build/_deps/glm-src/glm/detail/_fixes.hpp",
+      "build/_deps/glm-src/glm/detail/_noise.hpp",
+      "build/_deps/glm-src/glm/detail/_swizzle.hpp",
+      "build/_deps/glm-src/glm/detail/_swizzle_func.hpp",
+      "build/_deps/glm-src/glm/detail/_vectorize.hpp",
+      "build/_deps/glm-src/glm/detail/compute_common.hpp",
+      "build/_deps/glm-src/glm/detail/compute_vector_decl.hpp",
+      "build/_deps/glm-src/glm/detail/compute_vector_relational.hpp",
+      "build/_deps/glm-src/glm/detail/qualifier.hpp",
+      "build/_deps/glm-src/glm/detail/setup.hpp",
+      "build/_deps/glm-src/glm/detail/type_float.hpp",
+      "build/_deps/glm-src/glm/detail/type_half.hpp",
+      "build/_deps/glm-src/glm/detail/type_mat2x2.hpp",
+      "build/_deps/glm-src/glm/detail/type_mat2x3.hpp",
+      "build/_deps/glm-src/glm/detail/type_mat2x4.hpp",
+      "build/_deps/glm-src/glm/detail/type_mat3x2.hpp",
+      "build/_deps/glm-src/glm/detail/type_mat3x3.hpp",
+      "build/_deps/glm-src/glm/detail/type_mat3x4.hpp",
+      "build/_deps/glm-src/glm/detail/type_mat4x2.hpp",
+      "build/_deps/glm-src/glm/detail/type_mat4x3.hpp",
+      "build/_deps/glm-src/glm/detail/type_mat4x4.hpp",
+      "build/_deps/glm-src/glm/detail/type_quat.hpp",
+      "build/_deps/glm-src/glm/detail/type_vec1.hpp",
+      "build/_deps/glm-src/glm/detail/type_vec2.hpp",
+      "build/_deps/glm-src/glm/detail/type_vec3.hpp",
+      "build/_deps/glm-src/glm/detail/type_vec4.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_clip_space.inl",
+      "build/_deps/glm-src/glm/ext/matrix_common.inl",
+      "build/_deps/glm-src/glm/ext/matrix_integer.inl",
+      "build/_deps/glm-src/glm/ext/matrix_projection.inl",
+      "build/_deps/glm-src/glm/ext/matrix_relational.inl",
+      "build/_deps/glm-src/glm/ext/matrix_transform.inl",
+      "build/_deps/glm-src/glm/ext/quaternion_common.inl",
+      "build/_deps/glm-src/glm/ext/quaternion_common_simd.inl",
+      "build/_deps/glm-src/glm/ext/quaternion_exponential.inl",
+      "build/_deps/glm-src/glm/ext/quaternion_geometric.inl",
+      "build/_deps/glm-src/glm/ext/quaternion_relational.inl",
+      "build/_deps/glm-src/glm/ext/quaternion_transform.inl",
+      "build/_deps/glm-src/glm/ext/quaternion_trigonometric.inl",
+      "build/_deps/glm-src/glm/ext/scalar_common.inl",
+      "build/_deps/glm-src/glm/ext/scalar_constants.inl",
+      "build/_deps/glm-src/glm/ext/scalar_integer.inl",
+      "build/_deps/glm-src/glm/ext/scalar_packing.inl",
+      "build/_deps/glm-src/glm/ext/scalar_reciprocal.inl",
+      "build/_deps/glm-src/glm/ext/scalar_relational.inl",
+      "build/_deps/glm-src/glm/ext/scalar_ulp.inl",
+      "build/_deps/glm-src/glm/ext/vector_common.inl",
+      "build/_deps/glm-src/glm/ext/vector_integer.inl",
+      "build/_deps/glm-src/glm/ext/vector_packing.inl",
+      "build/_deps/glm-src/glm/ext/vector_reciprocal.inl",
+      "build/_deps/glm-src/glm/ext/vector_relational.inl",
+      "build/_deps/glm-src/glm/ext/vector_ulp.inl",
+      "build/_deps/glm-src/glm/ext/_matrix_vectorize.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_clip_space.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_common.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_double2x2.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_double2x2_precision.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_double2x3.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_double2x3_precision.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_double2x4.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_double2x4_precision.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_double3x2.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_double3x2_precision.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_double3x3.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_double3x3_precision.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_double3x4.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_double3x4_precision.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_double4x2.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_double4x2_precision.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_double4x3.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_double4x3_precision.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_double4x4.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_double4x4_precision.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_float2x2.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_float2x2_precision.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_float2x3.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_float2x3_precision.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_float2x4.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_float2x4_precision.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_float3x2.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_float3x2_precision.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_float3x3.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_float3x3_precision.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_float3x4.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_float3x4_precision.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_float4x2.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_float4x2_precision.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_float4x3.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_float4x3_precision.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_float4x4.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_float4x4_precision.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_int2x2.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_int2x2_sized.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_int2x3.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_int2x3_sized.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_int2x4.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_int2x4_sized.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_int3x2.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_int3x2_sized.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_int3x3.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_int3x3_sized.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_int3x4.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_int3x4_sized.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_int4x2.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_int4x2_sized.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_int4x3.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_int4x3_sized.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_int4x4.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_int4x4_sized.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_integer.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_projection.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_relational.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_transform.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_uint2x2.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_uint2x2_sized.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_uint2x3.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_uint2x3_sized.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_uint2x4.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_uint2x4_sized.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_uint3x2.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_uint3x2_sized.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_uint3x3.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_uint3x3_sized.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_uint3x4.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_uint3x4_sized.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_uint4x2.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_uint4x2_sized.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_uint4x3.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_uint4x3_sized.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_uint4x4.hpp",
+      "build/_deps/glm-src/glm/ext/matrix_uint4x4_sized.hpp",
+      "build/_deps/glm-src/glm/ext/quaternion_common.hpp",
+      "build/_deps/glm-src/glm/ext/quaternion_double.hpp",
+      "build/_deps/glm-src/glm/ext/quaternion_double_precision.hpp",
+      "build/_deps/glm-src/glm/ext/quaternion_exponential.hpp",
+      "build/_deps/glm-src/glm/ext/quaternion_float.hpp",
+      "build/_deps/glm-src/glm/ext/quaternion_float_precision.hpp",
+      "build/_deps/glm-src/glm/ext/quaternion_geometric.hpp",
+      "build/_deps/glm-src/glm/ext/quaternion_relational.hpp",
+      "build/_deps/glm-src/glm/ext/quaternion_transform.hpp",
+      "build/_deps/glm-src/glm/ext/quaternion_trigonometric.hpp",
+      "build/_deps/glm-src/glm/ext/scalar_common.hpp",
+      "build/_deps/glm-src/glm/ext/scalar_constants.hpp",
+      "build/_deps/glm-src/glm/ext/scalar_int_sized.hpp",
+      "build/_deps/glm-src/glm/ext/scalar_integer.hpp",
+      "build/_deps/glm-src/glm/ext/scalar_packing.hpp",
+      "build/_deps/glm-src/glm/ext/scalar_reciprocal.hpp",
+      "build/_deps/glm-src/glm/ext/scalar_relational.hpp",
+      "build/_deps/glm-src/glm/ext/scalar_uint_sized.hpp",
+      "build/_deps/glm-src/glm/ext/scalar_ulp.hpp",
+      "build/_deps/glm-src/glm/ext/vector_bool1.hpp",
+      "build/_deps/glm-src/glm/ext/vector_bool1_precision.hpp",
+      "build/_deps/glm-src/glm/ext/vector_bool2.hpp",
+      "build/_deps/glm-src/glm/ext/vector_bool2_precision.hpp",
+      "build/_deps/glm-src/glm/ext/vector_bool3.hpp",
+      "build/_deps/glm-src/glm/ext/vector_bool3_precision.hpp",
+      "build/_deps/glm-src/glm/ext/vector_bool4.hpp",
+      "build/_deps/glm-src/glm/ext/vector_bool4_precision.hpp",
+      "build/_deps/glm-src/glm/ext/vector_common.hpp",
+      "build/_deps/glm-src/glm/ext/vector_double1.hpp",
+      "build/_deps/glm-src/glm/ext/vector_double1_precision.hpp",
+      "build/_deps/glm-src/glm/ext/vector_double2.hpp",
+      "build/_deps/glm-src/glm/ext/vector_double2_precision.hpp",
+      "build/_deps/glm-src/glm/ext/vector_double3.hpp",
+      "build/_deps/glm-src/glm/ext/vector_double3_precision.hpp",
+      "build/_deps/glm-src/glm/ext/vector_double4.hpp",
+      "build/_deps/glm-src/glm/ext/vector_double4_precision.hpp",
+      "build/_deps/glm-src/glm/ext/vector_float1.hpp",
+      "build/_deps/glm-src/glm/ext/vector_float1_precision.hpp",
+      "build/_deps/glm-src/glm/ext/vector_float2.hpp",
+      "build/_deps/glm-src/glm/ext/vector_float2_precision.hpp",
+      "build/_deps/glm-src/glm/ext/vector_float3.hpp",
+      "build/_deps/glm-src/glm/ext/vector_float3_precision.hpp",
+      "build/_deps/glm-src/glm/ext/vector_float4.hpp",
+      "build/_deps/glm-src/glm/ext/vector_float4_precision.hpp",
+      "build/_deps/glm-src/glm/ext/vector_int1.hpp",
+      "build/_deps/glm-src/glm/ext/vector_int1_sized.hpp",
+      "build/_deps/glm-src/glm/ext/vector_int2.hpp",
+      "build/_deps/glm-src/glm/ext/vector_int2_sized.hpp",
+      "build/_deps/glm-src/glm/ext/vector_int3.hpp",
+      "build/_deps/glm-src/glm/ext/vector_int3_sized.hpp",
+      "build/_deps/glm-src/glm/ext/vector_int4.hpp",
+      "build/_deps/glm-src/glm/ext/vector_int4_sized.hpp",
+      "build/_deps/glm-src/glm/ext/vector_integer.hpp",
+      "build/_deps/glm-src/glm/ext/vector_packing.hpp",
+      "build/_deps/glm-src/glm/ext/vector_reciprocal.hpp",
+      "build/_deps/glm-src/glm/ext/vector_relational.hpp",
+      "build/_deps/glm-src/glm/ext/vector_uint1.hpp",
+      "build/_deps/glm-src/glm/ext/vector_uint1_sized.hpp",
+      "build/_deps/glm-src/glm/ext/vector_uint2.hpp",
+      "build/_deps/glm-src/glm/ext/vector_uint2_sized.hpp",
+      "build/_deps/glm-src/glm/ext/vector_uint3.hpp",
+      "build/_deps/glm-src/glm/ext/vector_uint3_sized.hpp",
+      "build/_deps/glm-src/glm/ext/vector_uint4.hpp",
+      "build/_deps/glm-src/glm/ext/vector_uint4_sized.hpp",
+      "build/_deps/glm-src/glm/ext/vector_ulp.hpp",
+      "build/_deps/glm-src/glm/gtc/bitfield.inl",
+      "build/_deps/glm-src/glm/gtc/color_space.inl",
+      "build/_deps/glm-src/glm/gtc/constants.inl",
+      "build/_deps/glm-src/glm/gtc/epsilon.inl",
+      "build/_deps/glm-src/glm/gtc/integer.inl",
+      "build/_deps/glm-src/glm/gtc/matrix_access.inl",
+      "build/_deps/glm-src/glm/gtc/matrix_inverse.inl",
+      "build/_deps/glm-src/glm/gtc/matrix_transform.inl",
+      "build/_deps/glm-src/glm/gtc/noise.inl",
+      "build/_deps/glm-src/glm/gtc/packing.inl",
+      "build/_deps/glm-src/glm/gtc/quaternion.inl",
+      "build/_deps/glm-src/glm/gtc/quaternion_simd.inl",
+      "build/_deps/glm-src/glm/gtc/random.inl",
+      "build/_deps/glm-src/glm/gtc/round.inl",
+      "build/_deps/glm-src/glm/gtc/type_precision.inl",
+      "build/_deps/glm-src/glm/gtc/type_ptr.inl",
+      "build/_deps/glm-src/glm/gtc/ulp.inl",
+      "build/_deps/glm-src/glm/gtc/bitfield.hpp",
+      "build/_deps/glm-src/glm/gtc/color_space.hpp",
+      "build/_deps/glm-src/glm/gtc/constants.hpp",
+      "build/_deps/glm-src/glm/gtc/epsilon.hpp",
+      "build/_deps/glm-src/glm/gtc/integer.hpp",
+      "build/_deps/glm-src/glm/gtc/matrix_access.hpp",
+      "build/_deps/glm-src/glm/gtc/matrix_integer.hpp",
+      "build/_deps/glm-src/glm/gtc/matrix_inverse.hpp",
+      "build/_deps/glm-src/glm/gtc/matrix_transform.hpp",
+      "build/_deps/glm-src/glm/gtc/noise.hpp",
+      "build/_deps/glm-src/glm/gtc/packing.hpp",
+      "build/_deps/glm-src/glm/gtc/quaternion.hpp",
+      "build/_deps/glm-src/glm/gtc/random.hpp",
+      "build/_deps/glm-src/glm/gtc/reciprocal.hpp",
+      "build/_deps/glm-src/glm/gtc/round.hpp",
+      "build/_deps/glm-src/glm/gtc/type_aligned.hpp",
+      "build/_deps/glm-src/glm/gtc/type_precision.hpp",
+      "build/_deps/glm-src/glm/gtc/type_ptr.hpp",
+      "build/_deps/glm-src/glm/gtc/ulp.hpp",
+      "build/_deps/glm-src/glm/gtc/vec1.hpp",
+      "build/_deps/glm-src/glm/gtx/associated_min_max.inl",
+      "build/_deps/glm-src/glm/gtx/bit.inl",
+      "build/_deps/glm-src/glm/gtx/closest_point.inl",
+      "build/_deps/glm-src/glm/gtx/color_encoding.inl",
+      "build/_deps/glm-src/glm/gtx/color_space.inl",
+      "build/_deps/glm-src/glm/gtx/color_space_YCoCg.inl",
+      "build/_deps/glm-src/glm/gtx/common.inl",
+      "build/_deps/glm-src/glm/gtx/compatibility.inl",
+      "build/_deps/glm-src/glm/gtx/component_wise.inl",
+      "build/_deps/glm-src/glm/gtx/dual_quaternion.inl",
+      "build/_deps/glm-src/glm/gtx/easing.inl",
+      "build/_deps/glm-src/glm/gtx/euler_angles.inl",
+      "build/_deps/glm-src/glm/gtx/extend.inl",
+      "build/_deps/glm-src/glm/gtx/extended_min_max.inl",
+      "build/_deps/glm-src/glm/gtx/exterior_product.inl",
+      "build/_deps/glm-src/glm/gtx/fast_exponential.inl",
+      "build/_deps/glm-src/glm/gtx/fast_square_root.inl",
+      "build/_deps/glm-src/glm/gtx/fast_trigonometry.inl",
+      "build/_deps/glm-src/glm/gtx/float_notmalize.inl",
+      "build/_deps/glm-src/glm/gtx/functions.inl",
+      "build/_deps/glm-src/glm/gtx/gradient_paint.inl",
+      "build/_deps/glm-src/glm/gtx/handed_coordinate_space.inl",
+      "build/_deps/glm-src/glm/gtx/hash.inl",
+      "build/_deps/glm-src/glm/gtx/integer.inl",
+      "build/_deps/glm-src/glm/gtx/intersect.inl",
+      "build/_deps/glm-src/glm/gtx/io.inl",
+      "build/_deps/glm-src/glm/gtx/log_base.inl",
+      "build/_deps/glm-src/glm/gtx/matrix_cross_product.inl",
+      "build/_deps/glm-src/glm/gtx/matrix_decompose.inl",
+      "build/_deps/glm-src/glm/gtx/matrix_factorisation.inl",
+      "build/_deps/glm-src/glm/gtx/matrix_interpolation.inl",
+      "build/_deps/glm-src/glm/gtx/matrix_major_storage.inl",
+      "build/_deps/glm-src/glm/gtx/matrix_operation.inl",
+      "build/_deps/glm-src/glm/gtx/matrix_query.inl",
+      "build/_deps/glm-src/glm/gtx/matrix_transform_2d.inl",
+      "build/_deps/glm-src/glm/gtx/mixed_product.inl",
+      "build/_deps/glm-src/glm/gtx/norm.inl",
+      "build/_deps/glm-src/glm/gtx/normal.inl",
+      "build/_deps/glm-src/glm/gtx/normalize_dot.inl",
+      "build/_deps/glm-src/glm/gtx/optimum_pow.inl",
+      "build/_deps/glm-src/glm/gtx/orthonormalize.inl",
+      "build/_deps/glm-src/glm/gtx/pca.inl",
+      "build/_deps/glm-src/glm/gtx/perpendicular.inl",
+      "build/_deps/glm-src/glm/gtx/polar_coordinates.inl",
+      "build/_deps/glm-src/glm/gtx/projection.inl",
+      "build/_deps/glm-src/glm/gtx/quaternion.inl",
+      "build/_deps/glm-src/glm/gtx/raw_data.inl",
+      "build/_deps/glm-src/glm/gtx/rotate_normalized_axis.inl",
+      "build/_deps/glm-src/glm/gtx/rotate_vector.inl",
+      "build/_deps/glm-src/glm/gtx/scalar_relational.inl",
+      "build/_deps/glm-src/glm/gtx/spline.inl",
+      "build/_deps/glm-src/glm/gtx/std_based_type.inl",
+      "build/_deps/glm-src/glm/gtx/string_cast.inl",
+      "build/_deps/glm-src/glm/gtx/texture.inl",
+      "build/_deps/glm-src/glm/gtx/transform.inl",
+      "build/_deps/glm-src/glm/gtx/transform2.inl",
+      "build/_deps/glm-src/glm/gtx/type_aligned.inl",
+      "build/_deps/glm-src/glm/gtx/type_trait.inl",
+      "build/_deps/glm-src/glm/gtx/vector_angle.inl",
+      "build/_deps/glm-src/glm/gtx/vector_query.inl",
+      "build/_deps/glm-src/glm/gtx/wrap.inl",
+      "build/_deps/glm-src/glm/gtx/associated_min_max.hpp",
+      "build/_deps/glm-src/glm/gtx/bit.hpp",
+      "build/_deps/glm-src/glm/gtx/closest_point.hpp",
+      "build/_deps/glm-src/glm/gtx/color_encoding.hpp",
+      "build/_deps/glm-src/glm/gtx/color_space.hpp",
+      "build/_deps/glm-src/glm/gtx/color_space_YCoCg.hpp",
+      "build/_deps/glm-src/glm/gtx/common.hpp",
+      "build/_deps/glm-src/glm/gtx/compatibility.hpp",
+      "build/_deps/glm-src/glm/gtx/component_wise.hpp",
+      "build/_deps/glm-src/glm/gtx/dual_quaternion.hpp",
+      "build/_deps/glm-src/glm/gtx/easing.hpp",
+      "build/_deps/glm-src/glm/gtx/euler_angles.hpp",
+      "build/_deps/glm-src/glm/gtx/extend.hpp",
+      "build/_deps/glm-src/glm/gtx/extended_min_max.hpp",
+      "build/_deps/glm-src/glm/gtx/exterior_product.hpp",
+      "build/_deps/glm-src/glm/gtx/fast_exponential.hpp",
+      "build/_deps/glm-src/glm/gtx/fast_square_root.hpp",
+      "build/_deps/glm-src/glm/gtx/fast_trigonometry.hpp",
+      "build/_deps/glm-src/glm/gtx/functions.hpp",
+      "build/_deps/glm-src/glm/gtx/gradient_paint.hpp",
+      "build/_deps/glm-src/glm/gtx/handed_coordinate_space.hpp",
+      "build/_deps/glm-src/glm/gtx/hash.hpp",
+      "build/_deps/glm-src/glm/gtx/integer.hpp",
+      "build/_deps/glm-src/glm/gtx/intersect.hpp",
+      "build/_deps/glm-src/glm/gtx/io.hpp",
+      "build/_deps/glm-src/glm/gtx/log_base.hpp",
+      "build/_deps/glm-src/glm/gtx/matrix_cross_product.hpp",
+      "build/_deps/glm-src/glm/gtx/matrix_decompose.hpp",
+      "build/_deps/glm-src/glm/gtx/matrix_factorisation.hpp",
+      "build/_deps/glm-src/glm/gtx/matrix_interpolation.hpp",
+      "build/_deps/glm-src/glm/gtx/matrix_major_storage.hpp",
+      "build/_deps/glm-src/glm/gtx/matrix_operation.hpp",
+      "build/_deps/glm-src/glm/gtx/matrix_query.hpp",
+      "build/_deps/glm-src/glm/gtx/matrix_transform_2d.hpp",
+      "build/_deps/glm-src/glm/gtx/mixed_product.hpp",
+      "build/_deps/glm-src/glm/gtx/norm.hpp",
+      "build/_deps/glm-src/glm/gtx/normal.hpp",
+      "build/_deps/glm-src/glm/gtx/normalize_dot.hpp",
+      "build/_deps/glm-src/glm/gtx/number_precision.hpp",
+      "build/_deps/glm-src/glm/gtx/optimum_pow.hpp",
+      "build/_deps/glm-src/glm/gtx/orthonormalize.hpp",
+      "build/_deps/glm-src/glm/gtx/pca.hpp",
+      "build/_deps/glm-src/glm/gtx/perpendicular.hpp",
+      "build/_deps/glm-src/glm/gtx/polar_coordinates.hpp",
+      "build/_deps/glm-src/glm/gtx/projection.hpp",
+      "build/_deps/glm-src/glm/gtx/quaternion.hpp",
+      "build/_deps/glm-src/glm/gtx/range.hpp",
+      "build/_deps/glm-src/glm/gtx/raw_data.hpp",
+      "build/_deps/glm-src/glm/gtx/rotate_normalized_axis.hpp",
+      "build/_deps/glm-src/glm/gtx/rotate_vector.hpp",
+      "build/_deps/glm-src/glm/gtx/scalar_multiplication.hpp",
+      "build/_deps/glm-src/glm/gtx/scalar_relational.hpp",
+      "build/_deps/glm-src/glm/gtx/spline.hpp",
+      "build/_deps/glm-src/glm/gtx/std_based_type.hpp",
+      "build/_deps/glm-src/glm/gtx/string_cast.hpp",
+      "build/_deps/glm-src/glm/gtx/texture.hpp",
+      "build/_deps/glm-src/glm/gtx/transform.hpp",
+      "build/_deps/glm-src/glm/gtx/transform2.hpp",
+      "build/_deps/glm-src/glm/gtx/type_aligned.hpp",
+      "build/_deps/glm-src/glm/gtx/type_trait.hpp",
+      "build/_deps/glm-src/glm/gtx/vec_swizzle.hpp",
+      "build/_deps/glm-src/glm/gtx/vector_angle.hpp",
+      "build/_deps/glm-src/glm/gtx/vector_query.hpp",
+      "build/_deps/glm-src/glm/gtx/wrap.hpp",
+      "build/_deps/glm-src/glm/simd/common.h",
+      "build/_deps/glm-src/glm/simd/exponential.h",
+      "build/_deps/glm-src/glm/simd/geometric.h",
+      "build/_deps/glm-src/glm/simd/integer.h",
+      "build/_deps/glm-src/glm/simd/matrix.h",
+      "build/_deps/glm-src/glm/simd/neon.h",
+      "build/_deps/glm-src/glm/simd/packing.h",
+      "build/_deps/glm-src/glm/simd/platform.h",
+      "build/_deps/glm-src/glm/simd/trigonometric.h",
+      "build/_deps/glm-src/glm/simd/vector_relational.h"
+    ],
+    "link": {}
+  },
+  "glslang::@92fb6202d5a0d7224726": {
+    "name": "glslang",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653"
+    ],
+    "sources": [
+      "build/_deps/glslang-src/glslang/CInterface/glslang_c_interface.cpp",
+      "build/_deps/glslang-src/glslang/Public/ShaderLang.h",
+      "build/_deps/glslang-src/glslang/Include/arrays.h",
+      "build/_deps/glslang-src/glslang/Include/BaseTypes.h",
+      "build/_deps/glslang-src/glslang/Include/Common.h",
+      "build/_deps/glslang-src/glslang/Include/ConstantUnion.h",
+      "build/_deps/glslang-src/glslang/Include/glslang_c_interface.h",
+      "build/_deps/glslang-src/glslang/Include/glslang_c_shader_types.h",
+      "build/_deps/glslang-src/glslang/Include/InfoSink.h",
+      "build/_deps/glslang-src/glslang/Include/InitializeGlobals.h",
+      "build/_deps/glslang-src/glslang/Include/intermediate.h",
+      "build/_deps/glslang-src/glslang/Include/PoolAlloc.h",
+      "build/_deps/glslang-src/glslang/Include/ResourceLimits.h",
+      "build/_deps/glslang-src/glslang/Include/ShHandle.h",
+      "build/_deps/glslang-src/glslang/Include/SpirvIntrinsics.h",
+      "build/_deps/glslang-src/glslang/Include/Types.h"
+    ],
+    "link": {}
+  },
+  "glslang-default-resource-limits::@92fb6202d5a0d7224726": {
+    "name": "glslang-default-resource-limits",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [],
+    "sources": [
+      "build/_deps/glslang-src/glslang/ResourceLimits/ResourceLimits.cpp",
+      "build/_deps/glslang-src/glslang/ResourceLimits/resource_limits_c.cpp",
+      "build/_deps/glslang-src/glslang/Public/ResourceLimits.h",
+      "build/_deps/glslang-src/glslang/Public/resource_limits_c.h"
+    ],
+    "link": {}
+  },
+  "imgui::@6890427a1f51a3e7e1df": {
+    "name": "imgui",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [
+      "glfw::@0bd4c09251d1995b3838"
+    ],
+    "sources": [
+      "external/imgui/imgui.cpp",
+      "external/imgui/imgui_draw.cpp",
+      "external/imgui/imgui_tables.cpp",
+      "external/imgui/imgui_widgets.cpp",
+      "external/imgui/imgui_demo.cpp",
+      "external/imgui/backends/imgui_impl_glfw.cpp",
+      "external/imgui/backends/imgui_impl_opengl3.cpp",
+      "external/imgui/misc/cpp/imgui_stdlib.cpp"
+    ],
+    "link": {}
+  },
+  "imguizmo::@6890427a1f51a3e7e1df": {
+    "name": "imguizmo",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [
+      "imgui::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838"
+    ],
+    "sources": [
+      "external/imguizmo/ImGuizmo.cpp"
+    ],
+    "link": {}
+  },
+  "lua54::@6890427a1f51a3e7e1df": {
+    "name": "lua54",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [],
+    "sources": [
+      "build/_deps/lua_src-src/lapi.c",
+      "build/_deps/lua_src-src/lauxlib.c",
+      "build/_deps/lua_src-src/lbaselib.c",
+      "build/_deps/lua_src-src/lcode.c",
+      "build/_deps/lua_src-src/lcorolib.c",
+      "build/_deps/lua_src-src/lctype.c",
+      "build/_deps/lua_src-src/ldblib.c",
+      "build/_deps/lua_src-src/ldebug.c",
+      "build/_deps/lua_src-src/ldo.c",
+      "build/_deps/lua_src-src/ldump.c",
+      "build/_deps/lua_src-src/lfunc.c",
+      "build/_deps/lua_src-src/lgc.c",
+      "build/_deps/lua_src-src/linit.c",
+      "build/_deps/lua_src-src/liolib.c",
+      "build/_deps/lua_src-src/llex.c",
+      "build/_deps/lua_src-src/lmathlib.c",
+      "build/_deps/lua_src-src/lmem.c",
+      "build/_deps/lua_src-src/loadlib.c",
+      "build/_deps/lua_src-src/lobject.c",
+      "build/_deps/lua_src-src/lopcodes.c",
+      "build/_deps/lua_src-src/loslib.c",
+      "build/_deps/lua_src-src/lparser.c",
+      "build/_deps/lua_src-src/lstate.c",
+      "build/_deps/lua_src-src/lstring.c",
+      "build/_deps/lua_src-src/lstrlib.c",
+      "build/_deps/lua_src-src/ltable.c",
+      "build/_deps/lua_src-src/ltablib.c",
+      "build/_deps/lua_src-src/ltm.c",
+      "build/_deps/lua_src-src/lundump.c",
+      "build/_deps/lua_src-src/lutf8lib.c",
+      "build/_deps/lua_src-src/lvm.c",
+      "build/_deps/lua_src-src/lzio.c"
+    ],
+    "link": {}
+  },
+  "miniz::@6890427a1f51a3e7e1df": {
+    "name": "miniz",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [],
+    "sources": [
+      "build/_deps/miniz_src-src/miniz.c",
+      "build/_deps/miniz_src-src/miniz_tdef.c",
+      "build/_deps/miniz_src-src/miniz_tinfl.c",
+      "build/_deps/miniz_src-src/miniz_zip.c"
+    ],
+    "link": {}
+  },
+  "sage_api::@dc9491be169b5bee911b": {
+    "name": "sage_api",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "sources": [
+      "tools/sage_api/main.cpp",
+      "build/audit-m00/tools/sage_api/sage_api_manifest.rc"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 9,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_bench::@a44f0ac069e85531cdee": {
+    "name": "sage_bench",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "sources": [
+      "bench/main.cpp",
+      "bench/Cases.cpp"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 9,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_build::@8c6fce85d589719072d8": {
+    "name": "sage_build",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "sources": [
+      "tools/sage_build/main.cpp",
+      "build/audit-m00/tools/sage_build/sage_build_manifest.rc"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 9,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_crash_probe::@a44f0ac069e85531cdee": {
+    "name": "sage_crash_probe",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "sources": [
+      "tests/crash_probe.cpp"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 9,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_editorstate_tests::@a44f0ac069e85531cdee": {
+    "name": "sage_editorstate_tests",
+    "type": "EXECUTABLE",
+    "dependencies": [],
+    "sources": [
+      "tests/editorstate_main.cpp",
+      "tests/test_editorstate.cpp",
+      "editor/src/EditorHistory.cpp",
+      "editor/src/EditorSelection.cpp"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_engine::@4088515cb4035b412499": {
+    "name": "sage_engine",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896"
+    ],
+    "sources": [
+      "engine/src/sage/anim/AnimGraph.cpp",
+      "engine/src/sage/anim/AnimGraphInstance.cpp",
+      "engine/src/sage/anim/AnimProperty.cpp",
+      "engine/src/sage/anim/AnimationSystem.cpp",
+      "engine/src/sage/anim/Animator.cpp",
+      "engine/src/sage/anim/ClipFile.cpp",
+      "engine/src/sage/anim/IK.cpp",
+      "engine/src/sage/anim/PropertyAnimator.cpp",
+      "engine/src/sage/anim/Tween.cpp",
+      "engine/src/sage/anim/PropertyClip.cpp",
+      "engine/src/sage/anim/Retarget.cpp",
+      "engine/src/sage/anim/Skeleton.cpp",
+      "engine/src/sage/audio/AudioEngine.cpp",
+      "engine/src/sage/audio/AudioSystem.cpp",
+      "engine/src/sage/audio/miniaudio_impl.cpp",
+      "engine/src/sage/ecs/RenderBatch.cpp",
+      "engine/src/sage/ecs/RenderBatch_Color.cpp",
+      "engine/src/sage/gi/BVH.cpp",
+      "engine/src/sage/gi/GI.cpp",
+      "engine/src/sage/gi/GIUpload.cpp",
+      "engine/src/sage/gi/LightBaker.cpp",
+      "engine/src/sage/gi/LightmapUV.cpp",
+      "engine/src/sage/ecs/CameraView.cpp",
+      "engine/src/sage/ecs/DayNightCycle.cpp",
+      "engine/src/sage/vars/Value.cpp",
+      "engine/src/sage/vars/ValueJson.cpp",
+      "engine/src/sage/vars/Table.cpp",
+      "engine/src/sage/vars/ScriptVars.cpp",
+      "engine/src/sage/ai/Blackboard.cpp",
+      "engine/src/sage/ai/World.cpp",
+      "engine/src/sage/ai/Types.cpp",
+      "engine/src/sage/ai/Graph.cpp",
+      "engine/src/sage/ai/GraphRuntime.cpp",
+      "engine/src/sage/ai/GraphDebug.cpp",
+      "engine/src/sage/ai/GraphValidate.cpp",
+      "engine/src/sage/ai/GraphNodes_Flow.cpp",
+      "engine/src/sage/ai/GraphNodes_Data.cpp",
+      "engine/src/sage/ai/GraphNodes_Decide.cpp",
+      "engine/src/sage/ai/GraphNodes_Behavior.cpp",
+      "engine/src/sage/ai/GraphNodes_AIContext.cpp",
+      "engine/src/sage/vars/Refs.cpp",
+      "engine/src/sage/events/Events.cpp",
+      "engine/src/sage/events/TypedBus.cpp",
+      "engine/src/sage/input/Keys.cpp",
+      "engine/src/sage/input/Binding.cpp",
+      "engine/src/sage/input/Devices.cpp",
+      "engine/src/sage/input/Action.cpp",
+      "engine/src/sage/input/Context.cpp",
+      "engine/src/sage/input/InputSystem.cpp",
+      "engine/src/sage/input/GlfwBridge.cpp",
+      "engine/src/sage/app/Application.cpp",
+      "engine/src/sage/app/EngineContext.cpp",
+      "engine/src/sage/core/EngineContextAccess.cpp",
+      "engine/src/sage/app/FatalReport.cpp",
+      "engine/src/sage/core/Config.cpp",
+      "engine/src/sage/core/JobSystem.cpp",
+      "engine/src/sage/core/Log.cpp",
+      "engine/src/sage/core/Paths.cpp",
+      "engine/src/sage/core/AtomicFile.cpp",
+      "engine/src/sage/core/ChildProcess.cpp",
+      "engine/src/sage/core/FormatVersion.cpp",
+      "engine/src/sage/core/Stats.cpp",
+      "engine/src/sage/core/Systems.cpp",
+      "engine/src/sage/core/Window.cpp",
+      "engine/src/sage/core/Display.cpp",
+      "engine/src/sage/core/Cpu.cpp",
+      "engine/src/sage/core/BorderlessWindow.cpp",
+      "engine/src/sage/core/Profiler.cpp",
+      "engine/src/sage/assets/SaveGame.cpp",
+      "engine/src/sage/net/NetConnection.cpp",
+      "engine/src/sage/net/NetHost.cpp",
+      "engine/src/sage/net/NetworkSystem.cpp",
+      "engine/src/sage/net/UdpSocket.cpp",
+      "engine/src/rhi/Conformance.cpp",
+      "engine/src/rhi/ResourceLedger.cpp",
+      "engine/src/rhi/null/NullDevice.cpp",
+      "engine/src/sage/assets/AssetCache.cpp",
+      "engine/src/sage/assets/AssetDatabase.cpp",
+      "engine/src/sage/assets/ModelData.cpp",
+      "engine/src/sage/assets/Pack.cpp",
+      "engine/src/sage/assets/GameBuild.cpp",
+      "engine/src/sage/assets/GameInfo.cpp",
+      "engine/src/sage/assets/UserContent.cpp",
+      "engine/src/sage/assets/VfsImage.cpp",
+      "engine/src/sage/assets/Zip.cpp",
+      "engine/src/sage/render/DebugDraw.cpp",
+      "engine/src/sage/render/DebugOverlay.cpp",
+      "engine/src/sage/render/Material.cpp",
+      "engine/src/sage/render/Mesh.cpp",
+      "engine/src/sage/render/FrameGraph.cpp",
+      "engine/src/sage/render/EffectChain.cpp",
+      "engine/src/sage/render/RenderGraph.cpp",
+      "engine/src/sage/render/RenderPipeline.cpp",
+      "engine/src/sage/render/ShaderLibrary.cpp",
+      "engine/src/sage/render/ShaderMaterial.cpp",
+      "engine/src/sage/render/ShaderParams.cpp",
+      "engine/src/sage/render/LightCookies.cpp",
+      "engine/src/sage/render/StandardPipeline.cpp",
+      "engine/src/sage/render/LodGroup.cpp",
+      "engine/src/sage/render/MeshSimplify.cpp",
+      "engine/src/sage/render/ScenePasses.cpp",
+      "engine/src/sage/render/SkinnedModelPass.cpp",
+      "engine/src/sage/render/ShadowAtlas.cpp",
+      "engine/src/sage/render/BillboardSystem.cpp",
+      "engine/src/sage/render/TextureGen.cpp",
+      "engine/src/sage/render/Reflection.cpp",
+      "engine/src/sage/render/SkyModel.cpp",
+      "engine/src/sage/render/SkyPresets.cpp",
+      "engine/src/sage/render/SkyDraw.cpp",
+      "engine/src/sage/core/CrashHandler.cpp",
+      "engine/src/sage/core/Problems.cpp",
+      "engine/src/sage/core/SystemScheduler.cpp",
+      "engine/src/sage/app/CoreSystems.cpp",
+      "engine/src/sage/render/MeshData.cpp",
+      "engine/src/sage/render/PrimitiveParams.cpp",
+      "engine/src/sage/render/MeshRaycast.cpp",
+      "engine/src/sage/assets/format/Blob.cpp",
+      "engine/src/sage/assets/format/MeshFormat.cpp",
+      "engine/src/sage/assets/format/TextureFormat.cpp",
+      "engine/src/sage/assets/import/Importer.cpp",
+      "engine/src/sage/assets/import/ImportSettings.cpp",
+      "engine/src/sage/assets/import/ObjImporter.cpp",
+      "engine/src/sage/assets/import/MeshNormalize.cpp",
+      "engine/src/sage/assets/import/PolygonTriangulate.cpp",
+      "engine/src/sage/assets/import/ObjMtl.cpp",
+      "engine/src/sage/assets/import/ModelProbe.cpp",
+      "engine/src/sage/assets/import/SkinInfluences.cpp",
+      "engine/src/sage/assets/import/TextureResolve.cpp",
+      "engine/src/sage/assets/import/Convert.cpp",
+      "engine/src/sage/assets/import/BlockbenchImporter.cpp",
+      "engine/src/sage/assets/import/BlendImporter.cpp",
+      "engine/src/sage/assets/import/FbxImporter.cpp",
+      "engine/src/sage/assets/import/FbxTree.cpp",
+      "engine/src/sage/assets/import/FbxAscii.cpp",
+      "engine/src/sage/core/Noise.cpp",
+      "engine/src/sage/render/MeshBuilder.cpp",
+      "engine/src/sage/scripting/ScriptApi_Procedural.cpp",
+      "engine/src/sage/scripting/ScriptApi_ProcGen.cpp",
+      "engine/src/sage/scripting/ScriptApi_Tasks.cpp",
+      "engine/src/sage/scripting/ScriptTasks.cpp",
+      "engine/src/sage/assets/import/FbxSkin.cpp",
+      "engine/src/sage/assets/Quarantine.cpp",
+      "engine/src/sage/assets/import/GltfAccessor.cpp",
+      "engine/src/sage/assets/import/GltfFile.cpp",
+      "engine/src/sage/assets/import/GltfImporter.cpp",
+      "engine/src/sage/render/Model.cpp",
+      "engine/src/sage/render/ModelLoader.cpp",
+      "engine/src/sage/render/ModelMaterial.cpp",
+      "engine/src/sage/render/Font.cpp",
+      "engine/src/sage/render/FontImage.cpp",
+      "engine/src/sage/render/GridRenderer.cpp",
+      "engine/src/sage/render/ParticleECS.cpp",
+      "engine/src/sage/render/ParticleSystem.cpp",
+      "engine/src/sage/render/ParticleSim.cpp",
+      "engine/src/sage/render/ParticleCurves.cpp",
+      "engine/src/sage/render/ParticleEffectIO.cpp",
+      "engine/src/sage/render/DebugView.cpp",
+      "engine/src/sage/render/LensFlare.cpp",
+      "engine/src/sage/render/LightClusters.cpp",
+      "engine/src/sage/render/PostProcessComponent.cpp",
+      "engine/src/sage/render/PostChainIO.cpp",
+      "engine/src/sage/render/PostEffect.cpp",
+      "engine/src/sage/render/PostFX.cpp",
+      "engine/src/sage/render/PostFXCatalog.cpp",
+      "engine/src/sage/render/PostFXImage.cpp",
+      "engine/src/sage/render/PostFXObjects.cpp",
+      "engine/src/sage/render/ObjectEffects.cpp",
+      "engine/src/sage/render/PostFXPasses.cpp",
+      "engine/src/sage/render/PostFXShaders_Color.cpp",
+      "engine/src/sage/render/PostFXShaders_Light.cpp",
+      "engine/src/sage/render/RenderTexture.cpp",
+      "engine/src/sage/render/Volumetrics.cpp",
+      "engine/src/sage/render/PrimitiveGenerator.cpp",
+      "engine/src/sage/render/ResourceCache.cpp",
+      "engine/src/sage/render/ResourceManager.cpp",
+      "engine/src/sage/render/ResourceManager_Materials.cpp",
+      "engine/src/sage/render/ResourceManager_Memory.cpp",
+      "engine/src/sage/render/TextureStreamer.cpp",
+      "engine/src/sage/render/VRAMBudgetManager.cpp",
+      "engine/src/sage/render/AlphaBleed.cpp",
+      "engine/src/sage/render/Screenshot.cpp",
+      "engine/src/sage/render/GIBinding.cpp",
+      "engine/src/sage/render/Shader.cpp",
+      "engine/src/sage/render/SkinnedModel.cpp",
+      "engine/src/sage/render/SkinnedModelBounds.cpp",
+      "engine/src/sage/render/SkinnedModel_Gltf.cpp",
+      "engine/src/sage/render/SkyRenderer.cpp",
+      "engine/src/sage/render/stb_truetype_impl.cpp",
+      "engine/src/sage/render/Skybox.cpp",
+      "engine/src/sage/render/Texture.cpp",
+      "engine/src/rhi/GraphicsDevice.cpp",
+      "engine/src/rhi/opengl/GLDebug.cpp",
+      "engine/src/rhi/opengl/OpenGLDevice.cpp",
+      "engine/src/rhi/opengl/OpenGLResources.cpp",
+      "engine/src/rhi/opengl/OpenGLCompute.cpp",
+      "engine/src/physics/CharacterMotor.cpp",
+      "engine/src/physics/PhysicsWorld.cpp",
+      "engine/src/physics/PhysicsScene.cpp",
+      "engine/src/physics/PhysicsScene_Characters.cpp",
+      "engine/src/physics/Ragdoll.cpp",
+      "engine/src/physics/builtin/BuiltinWorld.cpp",
+      "engine/src/physics/builtin/BuiltinWorld_Solver.cpp",
+      "engine/src/physics/builtin/Collide.cpp",
+      "engine/src/sage/scene/AiAgentComponent.cpp",
+      "engine/src/sage/scene/SceneLayer.cpp",
+      "engine/src/sage/scene/VisualScriptComponent.cpp",
+      "engine/src/sage/scene/CopyName.cpp",
+      "engine/src/sage/scene/ScaleLock.cpp",
+      "engine/src/sage/scene/CharacterFit.cpp",
+      "engine/src/sage/scene/Prefab.cpp",
+      "engine/src/sage/scene/SceneFlow.cpp",
+      "engine/src/sage/scene/BuiltinComponents.cpp",
+      "engine/src/sage/scene/ComponentRegistry.cpp",
+      "engine/src/sage/scene/SceneSerializer.cpp",
+      "engine/src/sage/scene/SceneSerializer_Components.cpp",
+      "engine/src/sage/scene/SceneSerializer_Environment.cpp",
+      "engine/src/sage/scene/SceneMigrations.cpp",
+      "engine/src/sage/scene/SceneValueJson.cpp",
+      "engine/src/sage/scene/Signals.cpp",
+      "engine/src/sage/scene/EnvironmentSchema.cpp",
+      "engine/src/sage/scripting/ScriptEngine.cpp",
+      "engine/src/sage/scripting/ScriptModules.cpp",
+      "engine/src/sage/scripting/ScriptApi.cpp",
+      "engine/src/sage/scripting/Languages.cpp",
+      "engine/src/sage/scripting/ProcessLanguage.cpp",
+      "engine/src/sage/scripting/ScriptLint.cpp",
+      "engine/src/sage/lang/SageLexer.cpp",
+      "engine/src/sage/lang/SageParser.cpp",
+      "engine/src/sage/lang/SageParser_Decl.cpp",
+      "engine/src/sage/lang/SageParser_Expr.cpp",
+      "engine/src/sage/lang/SageParser_Stmt.cpp",
+      "engine/src/sage/lang/SageCheck.cpp",
+      "engine/src/sage/lang/SageCheck_Body.cpp",
+      "engine/src/sage/lang/SageCheck_Decls.cpp",
+      "engine/src/sage/lang/SageCheck_Expr.cpp",
+      "engine/src/sage/lang/SageCheck_Api.cpp",
+      "engine/src/sage/lang/SageApi.cpp",
+      "engine/src/sage/lang/ApiRegistry.cpp",
+      "engine/src/sage/lang/SageCheck_Types.cpp",
+      "engine/src/sage/lang/SageCodegen.cpp",
+      "engine/src/sage/lang/SageCompiler.cpp",
+      "engine/src/sage/lang/SagePrelude.cpp",
+      "engine/src/sage/render/DebugLines.cpp",
+      "engine/src/sage/scripting/ScriptRuntime.cpp",
+      "engine/src/sage/scripting/LuaHandlerStore.cpp",
+      "engine/src/sage/scripting/ScriptFields.cpp",
+      "engine/src/sage/scripting/ScriptAdvice.cpp",
+      "engine/src/sage/scripting/ScriptingSystem.cpp",
+      "engine/src/sage/scripting/Plugins.cpp",
+      "engine/src/sage/scripting/lua/LuaBackend.cpp",
+      "engine/src/sage/scripting/lua/LuaFields.cpp",
+      "engine/src/sage/scripting/lua/LuaApi_Math.cpp",
+      "engine/src/sage/scripting/lua/LuaApi_Object.cpp",
+      "engine/src/sage/scripting/lua/LuaApi_Signals.cpp",
+      "engine/src/sage/scripting/lua/LuaApi_Standard.cpp",
+      "engine/src/sage/scripting/lua/LuaAnnotations.cpp",
+      "engine/src/sage/scripting/lua/LuaApi_Test.cpp",
+      "engine/src/sage/scripting/lua/LuaApi_Tweens.cpp",
+      "engine/src/sage/scripting/lua/LuaApi_Components.cpp",
+      "engine/src/sage/scripting/lua/LuaApi_Globals.cpp",
+      "engine/src/sage/scripting/ScriptApi_Math.cpp",
+      "engine/src/sage/scripting/ScriptApi_Net.cpp",
+      "engine/src/sage/scripting/ScriptApi_Components.cpp",
+      "engine/src/sage/scripting/ScriptApi_UI.cpp",
+      "engine/src/sage/scripting/ScriptApi_UIKit.cpp",
+      "engine/src/sage/scripting/ScriptApi_Vars.cpp",
+      "engine/src/sage/scripting/ScriptApi_AI.cpp",
+      "engine/src/sage/scripting/ScriptApi_AIGraph.cpp",
+      "engine/src/sage/scripting/ScriptApi_AIWorld.cpp",
+      "engine/src/sage/scripting/ScriptApi_AIBehavior.cpp",
+      "engine/src/sage/scripting/ScriptApi_Visual.cpp",
+      "engine/src/sage/scripting/ScriptApi_Tween.cpp",
+      "engine/src/sage/scripting/ScriptTween.cpp",
+      "engine/src/sage/scripting/ScriptApi_Animation.cpp",
+      "engine/src/sage/scripting/ScriptApi_Scene.cpp",
+      "engine/src/sage/scripting/ScriptApi_Input.cpp",
+      "engine/src/sage/scripting/ScriptApi_Effects.cpp",
+      "engine/src/sage/scripting/ScriptApi_Runtime.cpp",
+      "engine/src/sage/scripting/LuaJson.cpp",
+      "engine/src/sage/scripting/ScriptApi_Lighting.cpp",
+      "engine/src/sage/scripting/ScriptApi_Post.cpp",
+      "engine/src/sage/scripting/ScriptApi_Events.cpp",
+      "engine/src/sage/scripting/ScriptApi_Physics.cpp",
+      "engine/src/sage/ui/UIParts.cpp",
+      "engine/src/sage/ui/UIParts_Input.cpp",
+      "engine/src/sage/ui/UIParts_Controls.cpp",
+      "engine/src/sage/ui/UIParts_Progress.cpp",
+      "engine/src/sage/ui/UIControls.cpp",
+      "engine/src/sage/ui/UIParts_Look.cpp",
+      "engine/src/sage/ui/UIParts_Visual.cpp",
+      "engine/src/sage/ui/NineSlice.cpp",
+      "engine/src/sage/ui/SpriteSheet.cpp",
+      "engine/src/sage/ui/UISerialize.cpp",
+      "engine/src/sage/ui/Interface.cpp",
+      "engine/src/sage/ui/InterfaceSource.cpp",
+      "engine/src/sage/ui/UITree.cpp",
+      "engine/src/sage/ui/UIButton.cpp",
+      "engine/src/sage/ui/ShapeGeometry.cpp",
+      "engine/src/sage/ui/ShapePath.cpp",
+      "engine/src/sage/ui/UIRendererShapes.cpp",
+      "engine/src/sage/ui/UIParts_Shape.cpp",
+      "engine/src/sage/ui/UIRenderer.cpp",
+      "engine/src/sage/ui/UIIcons.cpp",
+      "engine/src/sage/ui/UISceneSystem.cpp",
+      "engine/src/sage/ui/UIMasks.cpp",
+      "engine/src/sage/ui/UIScroll.cpp",
+      "engine/src/sage/ui/UIPresets.cpp",
+      "engine/src/sage/ui/UIStyle.cpp",
+      "engine/src/sage/ui/UI.cpp",
+      "engine/src/sage/ui/UILayoutTools.cpp",
+      "engine/src/sage/ui/UIDemos.cpp",
+      "engine/src/sage/ui/UIShowcase.cpp",
+      "engine/src/physics/jolt/JoltWorld.cpp",
+      "engine/src/physics/jolt/JoltWorld_Bodies.cpp",
+      "engine/src/rhi/vulkan/VulkanCommon.cpp",
+      "engine/src/rhi/vulkan/VulkanDevice.cpp",
+      "engine/src/rhi/vulkan/VulkanImage.cpp",
+      "engine/src/rhi/vulkan/VulkanMemory.cpp",
+      "engine/src/rhi/vulkan/VulkanResources.cpp",
+      "engine/src/rhi/vulkan/VulkanPipeline.cpp",
+      "engine/src/rhi/vulkan/VulkanShader.cpp"
+    ],
+    "link": {}
+  },
+  "sage_exit_probe::@a44f0ac069e85531cdee": {
+    "name": "sage_exit_probe",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "sources": [
+      "tests/exit_probe.cpp"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 9,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_extension_fixture::@47f17c4b0045563f66a1": {
+    "name": "sage_extension_fixture",
+    "type": "MODULE_LIBRARY",
+    "dependencies": [
+      "glm::@9f2a6207bc1b49410d66"
+    ],
+    "sources": [
+      "tests/extensions/plugin.cpp"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_extension_tests::@47f17c4b0045563f66a1": {
+    "name": "sage_extension_tests",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499",
+      "sage_extension_fixture::@47f17c4b0045563f66a1"
+    ],
+    "sources": [
+      "tests/extensions/main.cpp",
+      "tests/test_component_registry.cpp"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 9,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_lifecycle_fixture_first::@e7d8e90cb4e846b3a5ad": {
+    "name": "sage_lifecycle_fixture_first",
+    "type": "MODULE_LIBRARY",
+    "dependencies": [],
+    "sources": [
+      "tests/lifecycle/plugin.cpp"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_lifecycle_fixture_second::@e7d8e90cb4e846b3a5ad": {
+    "name": "sage_lifecycle_fixture_second",
+    "type": "MODULE_LIBRARY",
+    "dependencies": [],
+    "sources": [
+      "tests/lifecycle/plugin.cpp"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_lifecycle_tests::@e7d8e90cb4e846b3a5ad": {
+    "name": "sage_lifecycle_tests",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "sage_lifecycle_fixture_first::@e7d8e90cb4e846b3a5ad",
+      "sage_lifecycle_fixture_second::@e7d8e90cb4e846b3a5ad"
+    ],
+    "sources": [
+      "tests/lifecycle/main.cpp",
+      "editor/src/PluginManager.cpp",
+      "engine/src/sage/core/EngineContextAccess.cpp",
+      "engine/src/sage/core/JobSystem.cpp",
+      "engine/src/sage/core/Log.cpp",
+      "engine/src/sage/core/Problems.cpp",
+      "engine/src/sage/core/CrashHandler.cpp",
+      "engine/src/sage/core/Paths.cpp"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_opengl_shader_lifetime_tests::@b3e797cb8ad623e20ce3": {
+    "name": "sage_opengl_shader_lifetime_tests",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "sources": [
+      "tests/render/ShaderLifetime.cpp"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 9,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_opengl_texture_upload_tests::@b3e797cb8ad623e20ce3": {
+    "name": "sage_opengl_texture_upload_tests",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "sources": [
+      "tests/render/TextureUpload.cpp"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 9,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_render_tests::@b3e797cb8ad623e20ce3": {
+    "name": "sage_render_tests",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "sources": [
+      "tests/render/main.cpp",
+      "tests/render/Fixture.cpp",
+      "tests/render/Checks_Frame.cpp",
+      "tests/render/Checks_Particles.cpp",
+      "tests/render/Checks_Animation.cpp",
+      "tests/render/Checks_Reflections.cpp",
+      "tests/render/Checks_Shadows.cpp",
+      "tests/render/Checks_ShadowQuality.cpp",
+      "tests/render/Checks_Scene.cpp",
+      "tests/render/Checks_Materials.cpp",
+      "tests/render/Checks_UI.cpp",
+      "tests/render/Checks_UIPixels.cpp",
+      "tests/render/Checks_UIControls.cpp",
+      "tests/render/Checks_UIShape.cpp",
+      "tests/render/Checks_Volumetrics.cpp",
+      "tests/render/Checks_Stability.cpp",
+      "tests/render/Checks_Textures.cpp",
+      "tests/render/Checks_Display.cpp",
+      "tests/render/Checks_Pipeline.cpp",
+      "tests/render/Checks_CameraPasses.cpp",
+      "tests/render/Checks_MaterialBlend.cpp",
+      "tests/render/Checks_Screenshot.cpp",
+      "tests/render/Checks_ImageEffects.cpp",
+      "tests/render/Checks_Lens.cpp",
+      "tests/render/RenderTestHarness.cpp"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 9,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_scene_save_tests::@47f17c4b0045563f66a1": {
+    "name": "sage_scene_save_tests",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "sources": [
+      "tests/scene_save_main.cpp",
+      "tests/test_scene_save_transaction.cpp",
+      "tests/test_gi.cpp"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 9,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_scheduler_tests::@47f17c4b0045563f66a1": {
+    "name": "sage_scheduler_tests",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "sources": [
+      "tests/scheduler_main.cpp",
+      "tests/test_scheduler_mutation.cpp"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 9,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_streaming_tests::@47f17c4b0045563f66a1": {
+    "name": "sage_streaming_tests",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "sources": [
+      "tests/main.cpp",
+      "tests/test_texture_streaming.cpp",
+      "tests/test_pack.cpp",
+      "tests/test_resources.cpp"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 9,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_tests::@a44f0ac069e85531cdee": {
+    "name": "sage_tests",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "imguizmo::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "imgui::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "sources": [
+      "tests/main.cpp",
+      "tests/test_math.cpp",
+      "tests/test_context_binding.cpp",
+      "tests/test_blockbench_formats.cpp",
+      "tests/test_reset_default.cpp",
+      "tests/test_procedural.cpp",
+      "tests/test_script_modules.cpp",
+      "tests/test_character_bodies.cpp",
+      "tests/test_script_typing.cpp",
+      "tests/test_mesh_colliders.cpp",
+      "tests/test_character_level.cpp",
+      "tests/test_collider_edit.cpp",
+      "tests/test_display.cpp",
+      "tests/test_serialization.cpp",
+      "tests/test_scene_save_transaction.cpp",
+      "tests/test_zip.cpp",
+      "tests/test_animation.cpp",
+      "tests/test_animgraph.cpp",
+      "tests/test_anim_layers.cpp",
+      "tests/test_pivot.cpp",
+      "tests/test_hierarchy.cpp",
+      "tests/test_scene_visibility.cpp",
+      "tests/test_scripting.cpp",
+      "tests/test_robustness.cpp",
+      "tests/test_config.cpp",
+      "tests/test_paths.cpp",
+      "tests/test_ui.cpp",
+      "tests/test_ui_kit.cpp",
+      "tests/test_image_font.cpp",
+      "tests/test_user_content.cpp",
+      "tests/test_ui_skins.cpp",
+      "tests/test_ui_shape.cpp",
+      "tests/test_ui_scroll.cpp",
+      "tests/test_ui_controls.cpp",
+      "tests/test_ui_stage8.cpp",
+      "tests/test_vars_events.cpp",
+      "tests/test_signals.cpp",
+      "tests/test_environment.cpp",
+      "tests/test_lua_runner.cpp",
+      "tests/test_lua_simple.cpp",
+      "tests/test_lua_standard.cpp",
+      "tests/test_multi_script.cpp",
+      "tests/test_ai.cpp",
+      "tests/test_ai_lua.cpp",
+      "tests/test_ai_graph.cpp",
+      "tests/test_ai_graph_lua.cpp",
+      "tests/test_visual_script.cpp",
+      "tests/test_ai_concept.cpp",
+      "tests/test_ai_behavior.cpp",
+      "tests/test_input.cpp",
+      "tests/test_eventbus.cpp",
+      "tests/test_framegraph.cpp",
+      "tests/test_render_pipeline.cpp",
+      "tests/test_shadow_stability.cpp",
+      "tests/test_editor_theme.cpp",
+      "tests/test_lod.cpp",
+      "tests/test_resources.cpp",
+      "tests/test_sagelua.cpp",
+      "tests/test_sagelua_engine.cpp",
+      "tests/test_scene_lossless.cpp",
+      "tests/test_drag_order.cpp",
+      "tests/test_hierarchy_rows.cpp",
+      "tests/test_console_log.cpp",
+      "tests/test_scale_lock.cpp",
+      "tests/test_problems.cpp",
+      "tests/test_asset_ux.cpp",
+      "tests/test_plugins.cpp",
+      "tests/test_panel_registry.cpp",
+      "tests/test_scene_flow.cpp",
+      "tests/test_component_registry.cpp",
+      "tests/test_engine_lifetime.cpp",
+      "tests/test_format_version.cpp",
+      "tests/test_jobsystem.cpp",
+      "tests/test_net.cpp",
+      "tests/test_builtinphysics.cpp",
+      "tests/test_character.cpp",
+      "tests/test_physics.cpp",
+      "tests/test_physics_contact.cpp",
+      "tests/test_tween.cpp",
+      "tests/test_gi.cpp",
+      "tests/test_picking.cpp",
+      "tests/test_assetformat.cpp",
+      "tests/test_import.cpp",
+      "tests/test_glb.cpp",
+      "tests/test_modelmaterial.cpp",
+      "tests/test_submesh.cpp",
+      "tests/test_texformat.cpp",
+      "tests/test_texturegen.cpp",
+      "tests/test_rhi.cpp",
+      "tests/test_pack.cpp",
+      "tests/test_components.cpp",
+      "tests/test_assetcache.cpp",
+      "tests/test_lighting.cpp",
+      "tests/test_scripting_lifecycle.cpp",
+      "tests/test_scripting_system.cpp",
+      "tests/test_project_startscene.cpp",
+      "tests/test_fbx.cpp",
+      "tests/test_audio.cpp",
+      "tests/test_game_info.cpp",
+      "tests/test_triggers.cpp",
+      "tests/test_particles.cpp",
+      "tests/test_clipfile.cpp",
+      "tests/test_editor_layouts.cpp",
+      "tests/test_dock_limits.cpp",
+      "tests/test_components_mesh_animation.cpp",
+      "tests/test_sky.cpp",
+      "tests/test_bench.cpp",
+      "tests/test_posteffect.cpp",
+      "tests/test_shader_params.cpp",
+      "tests/test_editorstate.cpp",
+      "tests/test_pathscope.cpp",
+      "tests/test_hotkeyscope.cpp",
+      "tests/test_copyname.cpp",
+      "tests/test_nineslice.cpp",
+      "tests/test_spritesheet.cpp",
+      "tests/test_script_api.cpp",
+      "tests/test_script_tasks.cpp",
+      "tests/test_cpu.cpp",
+      "tests/test_destroy_hierarchy.cpp",
+      "tests/test_propertyclip.cpp",
+      "tests/test_interface.cpp",
+      "tests/test_savegame.cpp",
+      "tests/test_colorpicker.cpp",
+      "tests/test_inspector_controls.cpp",
+      "tests/test_sprite_editor.cpp",
+      "tests/test_inspector_sections.cpp",
+      "tests/test_canvas_toolbar.cpp",
+      "tests/test_scene_layers.cpp",
+      "tests/test_editor_ui_kit.cpp",
+      "tests/test_external_game.cpp",
+      "editor/src/ExternalGame.cpp",
+      "tests/test_primitives.cpp",
+      "tests/test_viewport_toolbar.cpp",
+      "editor/src/panels/ViewportToolbarRules.cpp",
+      "tests/test_postchainui.cpp",
+      "editor/src/PathScope.cpp",
+      "editor/src/HotkeyScope.cpp",
+      "editor/src/EditorSelection.cpp",
+      "editor/src/DragSet.cpp",
+      "editor/src/ConsoleLog.cpp",
+      "editor/src/ProblemGroups.cpp",
+      "editor/src/EditorHistory.cpp",
+      "editor/src/Project.cpp",
+      "editor/src/ui/ColorPicker.cpp",
+      "editor/src/PostChainUi.cpp",
+      "editor/src/ParticleUi.cpp",
+      "editor/src/ui/UI.cpp",
+      "editor/src/ui/UIStyle.cpp",
+      "editor/src/EditorTheme.cpp",
+      "editor/src/panels/settings/SettingsUi.cpp",
+      "editor/src/EditorIcons.cpp",
+      "editor/src/EditorPrefs.cpp",
+      "editor/src/InspectorControls.cpp",
+      "editor/src/InspectorControls_Vector.cpp",
+      "editor/src/InspectorControls_Choice.cpp",
+      "editor/src/InspectorControls_Layout.cpp",
+      "editor/src/InspectorFields.cpp",
+      "editor/src/sprite/SpriteEditModel.cpp",
+      "editor/src/Localization.cpp",
+      "editor/src/LuaPlugins.cpp",
+      "editor/src/LogicKinds.cpp",
+      "editor/src/LuaPlugins_Graph.cpp",
+      "editor/src/aigraph/AiGraphExtensions.cpp",
+      "editor/src/LuaPluginsFiles.cpp",
+      "editor/src/ObjectCatalog.cpp",
+      "editor/src/gizmo/ColliderEdit.cpp",
+      "editor/src/EditorTools.cpp",
+      "editor/src/gizmo/Handles.cpp",
+      "editor/src/gizmo/ColliderHandles.cpp",
+      "editor/src/gizmo/LightGizmo.cpp",
+      "editor/src/PanelRegistry.cpp",
+      "editor/src/PanelWindows.cpp",
+      "editor/src/ui/Commands.cpp",
+      "editor/src/ui/SuggestInput.cpp"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "libimgui.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "libimguizmo.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 9,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "libimgui.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "tinyobjloader::@d1ba97a9c00728bf4d7c": {
+    "name": "tinyobjloader",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [],
+    "sources": [
+      "build/_deps/tinyobjloader-src/tiny_obj_loader.h",
+      "build/_deps/tinyobjloader-src/tiny_obj_loader.cc"
+    ],
+    "link": {}
+  },
+  "uninstall::@9e5c034ef7dbbd36bb54": {
+    "name": "uninstall",
+    "type": "UTILITY",
+    "dependencies": [],
+    "sources": [
+      "build/_deps/glfw-build/CMakeFiles/uninstall",
+      "build/_deps/glfw-build/CMakeFiles/uninstall.rule"
+    ],
+    "link": {}
+  },
+  "update_mappings::@0bd4c09251d1995b3838": {
+    "name": "update_mappings",
+    "type": "UTILITY",
+    "dependencies": [],
+    "sources": [
+      "build/_deps/glfw-src/src/mappings.h.in",
+      "build/_deps/glfw-src/CMake/GenerateMappings.cmake",
+      "build/_deps/glfw-build/src/CMakeFiles/update_mappings",
+      "build/_deps/glfw-build/src/CMakeFiles/update_mappings.rule"
+    ],
+    "link": {}
+  },
+  "volk::@6890427a1f51a3e7e1df": {
+    "name": "volk",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [],
+    "sources": [
+      "build/_deps/volk_src-src/volk.c"
+    ],
+    "link": {}
+  }
+}

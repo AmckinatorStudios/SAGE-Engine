@@ -1,0 +1,1372 @@
+[
+  {
+    "file": "engine/src/physics/PhysicsScene.cpp",
+    "line": 364,
+    "text": "const std::string file = sage::AssetDatabase::Instance().LocatePath(path);"
+  },
+  {
+    "file": "engine/src/physics/Ragdoll.cpp",
+    "line": 49,
+    "text": "auto cylinder = ResourceManager::Instance().GetCylinder();"
+  },
+  {
+    "file": "engine/src/rhi/GraphicsDevice.cpp",
+    "line": 132,
+    "text": "GraphicsDevice& GraphicsDevice::Get() {"
+  },
+  {
+    "file": "engine/src/sage/ai/Blackboard.cpp",
+    "line": 10,
+    "text": "vars::Value Blackboard::Get(const std::string& name, const vars::Value& fallback) const {"
+  },
+  {
+    "file": "engine/src/sage/ai/GraphDebug.cpp",
+    "line": 5,
+    "text": "GraphDebugger& GraphDebugger::Get() {"
+  },
+  {
+    "file": "engine/src/sage/ai/GraphRuntime.cpp",
+    "line": 125,
+    "text": "GraphDebugger& dbg = GraphDebugger::Get();"
+  },
+  {
+    "file": "engine/src/sage/ai/GraphRuntime.cpp",
+    "line": 212,
+    "text": "GraphDebugger& dbg = GraphDebugger::Get();"
+  },
+  {
+    "file": "engine/src/sage/ai/GraphRuntime.cpp",
+    "line": 275,
+    "text": "GraphDebugger& dbg = GraphDebugger::Get();"
+  },
+  {
+    "file": "engine/src/sage/ai/GraphRuntime.cpp",
+    "line": 309,
+    "text": "GraphDebugger& dbg = GraphDebugger::Get();"
+  },
+  {
+    "file": "engine/src/sage/ai/GraphRuntime.cpp",
+    "line": 392,
+    "text": "if (m_paused) return !GraphDebugger::Get().IsPaused(m_runId);"
+  },
+  {
+    "file": "engine/src/sage/ai/GraphRuntime.cpp",
+    "line": 497,
+    "text": "GraphDebugger& dbg = GraphDebugger::Get();"
+  },
+  {
+    "file": "engine/src/sage/ai/GraphRuntime.cpp",
+    "line": 508,
+    "text": "GraphDebugger& dbg = GraphDebugger::Get();"
+  },
+  {
+    "file": "engine/src/sage/ai/GraphRuntime.cpp",
+    "line": 616,
+    "text": "GraphDebugger& dbg = GraphDebugger::Get();"
+  },
+  {
+    "file": "engine/src/sage/ai/GraphRuntime.cpp",
+    "line": 734,
+    "text": "GraphDebugger& dbg = GraphDebugger::Get();"
+  },
+  {
+    "file": "engine/src/sage/ai/World.cpp",
+    "line": 70,
+    "text": "Blackboard& TaskContext::Instance() {"
+  },
+  {
+    "file": "engine/src/sage/ai/World.cpp",
+    "line": 343,
+    "text": "if (GraphDebugger::Get().Enabled)"
+  },
+  {
+    "file": "engine/src/sage/ai/World.cpp",
+    "line": 344,
+    "text": "GraphDebugger::Get().Log(0, \"\", 0, \"decision\", \"'\" + task + \"' не запущена: \" + run->Error, m_time);"
+  },
+  {
+    "file": "engine/src/sage/ai/World.cpp",
+    "line": 364,
+    "text": "if (GraphDebugger::Get().Enabled) {"
+  },
+  {
+    "file": "engine/src/sage/ai/World.cpp",
+    "line": 367,
+    "text": "GraphDebugger::Get().TaskStarted(run->Id, parentRun, agentId, task, def->Origin, graph ? task : \"\","
+  },
+  {
+    "file": "engine/src/sage/ai/World.cpp",
+    "line": 370,
+    "text": "if (RunDebug* rd = GraphDebugger::Get().FindRun(run->Id)) rd->Script = true;"
+  },
+  {
+    "file": "engine/src/sage/ai/World.cpp",
+    "line": 560,
+    "text": "if (GraphDebugger::Get().Enabled) GraphDebugger::Get().TaskFinished(r.Id, StatusName(status), r.Error, m_time);"
+  },
+  {
+    "file": "engine/src/sage/ai/World.cpp",
+    "line": 599,
+    "text": "if (GraphDebugger::Get().Enabled) GraphDebugger::Get().TaskFinished(r.Id, \"cancelled\", r.Error, m_time);"
+  },
+  {
+    "file": "engine/src/sage/ai/World.cpp",
+    "line": 637,
+    "text": "if (GraphDebugger::Get().Enabled) GraphDebugger::Get().SetFrame(m_frame);"
+  },
+  {
+    "file": "engine/src/sage/anim/AnimationSystem.cpp",
+    "line": 60,
+    "text": "const uint64_t gen = ResourceManager::Instance().AssetsGeneration();"
+  },
+  {
+    "file": "engine/src/sage/anim/AnimationSystem.cpp",
+    "line": 79,
+    "text": "am.Model = ResourceManager::Instance().GetSkinnedModel(path);"
+  },
+  {
+    "file": "engine/src/sage/anim/AnimationSystem.cpp",
+    "line": 140,
+    "text": "sage::anim::LoadClip(sage::AssetDatabase::Instance().LocatePath(am.ClipPath));"
+  },
+  {
+    "file": "engine/src/sage/anim/AnimationSystem.cpp",
+    "line": 180,
+    "text": "LoadAnimGraph(sage::AssetDatabase::Instance().LocatePath(am.GraphPath)));"
+  },
+  {
+    "file": "engine/src/sage/anim/AnimationSystem.cpp",
+    "line": 219,
+    "text": "out = LoadClip(sage::AssetDatabase::Instance().LocatePath(path));"
+  },
+  {
+    "file": "engine/src/sage/anim/AnimationSystem.cpp",
+    "line": 252,
+    "text": "const ClipAsset asset = LoadClip(sage::AssetDatabase::Instance().LocatePath(layer.ClipPath));"
+  },
+  {
+    "file": "engine/src/sage/app/Application.cpp",
+    "line": 77,
+    "text": ": Application(EngineContext::CurrentOrNull(), config) {}"
+  },
+  {
+    "file": "engine/src/sage/app/Application.cpp",
+    "line": 279,
+    "text": "ResourceManager::Instance().PumpAsyncUploads();"
+  },
+  {
+    "file": "engine/src/sage/app/EngineContext.cpp",
+    "line": 36,
+    "text": "// разрушении спрашивают EngineContext::Current() (кэш ресурсов, воркеры),"
+  },
+  {
+    "file": "engine/src/sage/assets/AssetDatabase.cpp",
+    "line": 156,
+    "text": "AssetDatabase& AssetDatabase::Instance() { return EngineContext::Current().Assets(); }"
+  },
+  {
+    "file": "engine/src/sage/assets/GameInfo.cpp",
+    "line": 156,
+    "text": "EngineContext::CurrentOrNull() ? sage::AssetDatabase::Instance().LocatePath(path) : path;"
+  },
+  {
+    "file": "engine/src/sage/assets/Quarantine.cpp",
+    "line": 41,
+    "text": "const fs::path disk = sage::PathFromUtf8(sage::AssetDatabase::Instance().LocatePath(ref));"
+  },
+  {
+    "file": "engine/src/sage/audio/AudioEngine.cpp",
+    "line": 179,
+    "text": "const std::string resolved = sage::AssetDatabase::Instance().LocatePath(path);"
+  },
+  {
+    "file": "engine/src/sage/audio/AudioEngine.cpp",
+    "line": 584,
+    "text": "const std::string resolved = sage::AssetDatabase::Instance().LocatePath(path);"
+  },
+  {
+    "file": "engine/src/sage/audio/AudioEngine.cpp",
+    "line": 611,
+    "text": "const std::string resolved = sage::AssetDatabase::Instance().LocatePath(path);"
+  },
+  {
+    "file": "engine/src/sage/core/Config.cpp",
+    "line": 468,
+    "text": "EngineConfig& EngineConfig::Get() { return EngineContext::Current().Config(); }"
+  },
+  {
+    "file": "engine/src/sage/core/Config.h",
+    "line": 18,
+    "text": "//   ... затем окно строится из cfg, а слои читают EngineConfig::Get()."
+  },
+  {
+    "file": "engine/src/sage/core/EngineContext.h",
+    "line": 24,
+    "text": "//   3. ЗАВИСИМОСТЬ НЕ ВИДНА В ПОДПИСИ. `ResourceManager::Instance()` посреди"
+  },
+  {
+    "file": "engine/src/sage/core/EngineContext.h",
+    "line": 34,
+    "text": "// ссылкой в конструкторе или параметром. `EngineContext::Current()` оставлен"
+  },
+  {
+    "file": "engine/src/sage/core/EngineContext.h",
+    "line": 36,
+    "text": "// `X::Instance()`; это не рекомендуемый способ, а переходный мост."
+  },
+  {
+    "file": "engine/src/sage/core/EngineContext.h",
+    "line": 132,
+    "text": "// спрашивающие EngineContext::Current() при своём сносе (кэш ресурсов,"
+  },
+  {
+    "file": "engine/src/sage/core/EngineContext.h",
+    "line": 136,
+    "text": "ScopedEngineContext() : m_previous(EngineContext::CurrentOrNull()) {"
+  },
+  {
+    "file": "engine/src/sage/core/EngineContextAccess.cpp",
+    "line": 6,
+    "text": "EngineContext& EngineContext::Current() {"
+  },
+  {
+    "file": "engine/src/sage/core/JobSystem.cpp",
+    "line": 61,
+    "text": "JobSystem& JobSystem::Get() { return EngineContext::Current().Jobs(); }"
+  },
+  {
+    "file": "engine/src/sage/core/JobSystem.cpp",
+    "line": 122,
+    "text": "EngineContext* context = m_owner ? m_owner : EngineContext::CurrentOrNull();"
+  },
+  {
+    "file": "engine/src/sage/core/JobSystem.cpp",
+    "line": 187,
+    "text": "EngineContext* context = m_owner ? m_owner : EngineContext::CurrentOrNull();"
+  },
+  {
+    "file": "engine/src/sage/core/Profiler.cpp",
+    "line": 93,
+    "text": "slot.Pool.push_back(sage::rhi::GraphicsDevice::Get().CreateTimestampQuery());"
+  },
+  {
+    "file": "engine/src/sage/core/Profiler.cpp",
+    "line": 104,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/core/Profiler.cpp",
+    "line": 113,
+    "text": "s.GpuTimers ? &sage::rhi::GraphicsDevice::Get() : nullptr;"
+  },
+  {
+    "file": "engine/src/sage/core/Profiler.cpp",
+    "line": 174,
+    "text": "s.GpuTimers = sage::rhi::GraphicsDevice::Get().SupportsGpuTimers();"
+  },
+  {
+    "file": "engine/src/sage/core/Profiler.cpp",
+    "line": 203,
+    "text": "if (sample.GpuBegin.Valid()) sage::rhi::GraphicsDevice::Get().WriteTimestamp(sample.GpuBegin);"
+  },
+  {
+    "file": "engine/src/sage/core/Profiler.cpp",
+    "line": 218,
+    "text": "if (sample.GpuEnd.Valid()) sage::rhi::GraphicsDevice::Get().WriteTimestamp(sample.GpuEnd);"
+  },
+  {
+    "file": "engine/src/sage/ecs/RenderBatch.cpp",
+    "line": 255,
+    "text": "const int caps = sage::rhi::GraphicsDevice::Get().Capabilities().MaxTextureUnits;"
+  },
+  {
+    "file": "engine/src/sage/ecs/RenderBatch.cpp",
+    "line": 294,
+    "text": "t.Tex = ResourceManager::Instance().GetTexture("
+  },
+  {
+    "file": "engine/src/sage/ecs/RenderBatch.cpp",
+    "line": 411,
+    "text": "sage::JobSystem::Get().ParallelFor(m_cull.size(), [&](std::size_t begin, std::size_t end) {"
+  },
+  {
+    "file": "engine/src/sage/ecs/RenderBatch.cpp",
+    "line": 660,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/ecs/RenderBatch.cpp",
+    "line": 784,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/ecs/RenderBatch_Color.cpp",
+    "line": 46,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/ecs/RenderBatch_Color.cpp",
+    "line": 55,
+    "text": "sage::render::LightCookies::Current().Prepare(env);"
+  },
+  {
+    "file": "engine/src/sage/ecs/RenderBatch_Color.cpp",
+    "line": 455,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/ecs/RenderBatch_Color.cpp",
+    "line": 480,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/gi/GI.cpp",
+    "line": 58,
+    "text": "return ModelLoader::LoadMeshData(sage::AssetDatabase::Instance().LocatePath(p));"
+  },
+  {
+    "file": "engine/src/sage/gi/GIUpload.h",
+    "line": 43,
+    "text": "p.Gpu = sage::rhi::GraphicsDevice::Get().CreateTexture2D(d, p.Texels.data());"
+  },
+  {
+    "file": "engine/src/sage/gi/GIUpload.h",
+    "line": 61,
+    "text": "v.Gpu = sage::rhi::GraphicsDevice::Get().CreateTexture3D(d, (const float*)rgb.data());"
+  },
+  {
+    "file": "engine/src/sage/lang/ApiRegistry.cpp",
+    "line": 48,
+    "text": "ApiRegistry& ApiRegistry::Instance() {"
+  },
+  {
+    "file": "engine/src/sage/lang/SageApi.cpp",
+    "line": 89,
+    "text": "const uint64_t version = ApiRegistry::Instance().Version();"
+  },
+  {
+    "file": "engine/src/sage/lang/SageApi.cpp",
+    "line": 94,
+    "text": "for (const ApiEntry& e : ApiRegistry::Instance().All()) {"
+  },
+  {
+    "file": "engine/src/sage/render/BillboardSystem.h",
+    "line": 137,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/BillboardSystem.h",
+    "line": 167,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/BillboardSystem.h",
+    "line": 195,
+    "text": "m_geometry = sage::rhi::GraphicsDevice::Get().CreateGeometry(layout);"
+  },
+  {
+    "file": "engine/src/sage/render/DebugDraw.cpp",
+    "line": 96,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/DebugDraw.cpp",
+    "line": 408,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/DebugOverlay.cpp",
+    "line": 26,
+    "text": "m_geometry = sage::rhi::GraphicsDevice::Get().CreateGeometry(layout);"
+  },
+  {
+    "file": "engine/src/sage/render/DebugOverlay.cpp",
+    "line": 68,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/EffectChain.cpp",
+    "line": 34,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/EffectChain.cpp",
+    "line": 45,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/Font.cpp",
+    "line": 203,
+    "text": "font->m_atlas = sage::rhi::GraphicsDevice::Get().CreateTexture2D(desc, atlas.data());"
+  },
+  {
+    "file": "engine/src/sage/render/FontImage.cpp",
+    "line": 128,
+    "text": "font->m_atlas = sage::rhi::GraphicsDevice::Get().CreateTexture2D(desc, cover.data());"
+  },
+  {
+    "file": "engine/src/sage/render/Framebuffer.h",
+    "line": 40,
+    "text": "m_target = sage::rhi::GraphicsDevice::Get().CreateRenderTarget(desc);"
+  },
+  {
+    "file": "engine/src/sage/render/GridRenderer.cpp",
+    "line": 150,
+    "text": "m_fsTri = sage::rhi::GraphicsDevice::Get().CreateGeometry(layout);"
+  },
+  {
+    "file": "engine/src/sage/render/GridRenderer.cpp",
+    "line": 158,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/LensFlare.cpp",
+    "line": 419,
+    "text": "return GraphicsDevice::Get().CreateRenderTarget(d);"
+  },
+  {
+    "file": "engine/src/sage/render/LensFlare.cpp",
+    "line": 446,
+    "text": "if (!m_fsTri) m_fsTri = GraphicsDevice::Get().CreateGeometry(VertexLayout{});"
+  },
+  {
+    "file": "engine/src/sage/render/LensFlare.cpp",
+    "line": 452,
+    "text": "GraphicsDevice& device = GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/LensFlare.cpp",
+    "line": 487,
+    "text": "GraphicsDevice& device = GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/LensFlare.cpp",
+    "line": 599,
+    "text": "GraphicsDevice& device = GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/LensFlare.cpp",
+    "line": 653,
+    "text": "GraphicsDevice& device = GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/LightClusters.cpp",
+    "line": 134,
+    "text": "lights.push_back(glm::vec4(0.0f, 0.0f, p.Range, (float)LightCookies::Current().SlotOf(p.Cookie)));"
+  },
+  {
+    "file": "engine/src/sage/render/LightClusters.cpp",
+    "line": 145,
+    "text": "lights.push_back(glm::vec4(0.0f, 0.0f, s.Range, (float)LightCookies::Current().SlotOf(s.Cookie)));"
+  },
+  {
+    "file": "engine/src/sage/render/LightClusters.cpp",
+    "line": 273,
+    "text": "m_texture = sage::rhi::GraphicsDevice::Get().CreateTexture2D(desc, m_data.Texels.data());"
+  },
+  {
+    "file": "engine/src/sage/render/LightClusters.cpp",
+    "line": 281,
+    "text": "LightCookies::Current().Upload(shader);"
+  },
+  {
+    "file": "engine/src/sage/render/LightClusters.cpp",
+    "line": 289,
+    "text": "LightCookies::Current().Upload(shader);"
+  },
+  {
+    "file": "engine/src/sage/render/LightClusters.cpp",
+    "line": 294,
+    "text": "LightCookies::Current().Upload(shader);"
+  },
+  {
+    "file": "engine/src/sage/render/LightCookies.cpp",
+    "line": 21,
+    "text": "LightCookies& LightCookies::Current() {"
+  },
+  {
+    "file": "engine/src/sage/render/LightCookies.cpp",
+    "line": 50,
+    "text": "const std::string file = sage::AssetDatabase::Instance().LocatePath(path);"
+  },
+  {
+    "file": "engine/src/sage/render/LightCookies.cpp",
+    "line": 98,
+    "text": "m_texture = sage::rhi::GraphicsDevice::Get().CreateTexture2D(desc, atlas.data());"
+  },
+  {
+    "file": "engine/src/sage/render/LightingUpload.h",
+    "line": 28,
+    "text": "sage::render::LightCookies::Current().Upload(shader);"
+  },
+  {
+    "file": "engine/src/sage/render/LightingUpload.h",
+    "line": 48,
+    "text": "shader.SetInt(prefix + \"cookie\", sage::render::LightCookies::Current().SlotOf(light.Cookie));"
+  },
+  {
+    "file": "engine/src/sage/render/LightingUpload.h",
+    "line": 70,
+    "text": "shader.SetInt(prefix + \"cookie\", sage::render::LightCookies::Current().SlotOf(light.Cookie));"
+  },
+  {
+    "file": "engine/src/sage/render/Mesh.cpp",
+    "line": 109,
+    "text": "m_geometry = GraphicsDevice::Get().CreateGeometry(layout);"
+  },
+  {
+    "file": "engine/src/sage/render/ModelLoader.cpp",
+    "line": 48,
+    "text": "return sage::assets::ImporterRegistry::Instance().CanImport(ExtensionLower(path));"
+  },
+  {
+    "file": "engine/src/sage/render/ModelLoader.cpp",
+    "line": 101,
+    "text": "if (sage::assets::ImporterRegistry::Instance().Import(path, scene, err)) {"
+  },
+  {
+    "file": "engine/src/sage/render/ModelLoader.cpp",
+    "line": 148,
+    "text": "if (!sage::assets::ImporterRegistry::Instance().Import(path, fresh, err)) return false;"
+  },
+  {
+    "file": "engine/src/sage/render/ModelMaterial.cpp",
+    "line": 560,
+    "text": "if (!sage::assets::ImporterRegistry::Instance().Import(modelPath, scene, err)) {"
+  },
+  {
+    "file": "engine/src/sage/render/ModelMaterial.cpp",
+    "line": 619,
+    "text": "const std::string modelPath = sage::AssetDatabase::Instance().LocatePath(ref);"
+  },
+  {
+    "file": "engine/src/sage/render/ObjectEffects.cpp",
+    "line": 108,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/ParticleSystem.cpp",
+    "line": 459,
+    "text": "const std::string real = sage::AssetDatabase::Instance().LocatePath(path);"
+  },
+  {
+    "file": "engine/src/sage/render/ParticleSystem.cpp",
+    "line": 609,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/ParticleSystem.cpp",
+    "line": 668,
+    "text": "e.Tex = ResourceManager::Instance().GetTexture(fx.Texture, filter, !sheet && !nearest, false, true);"
+  },
+  {
+    "file": "engine/src/sage/render/ParticleSystem.cpp",
+    "line": 678,
+    "text": "const std::string real = sage::AssetDatabase::Instance().LocatePath(fx.Frames[i]);"
+  },
+  {
+    "file": "engine/src/sage/render/ParticleSystem.cpp",
+    "line": 719,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/ParticleSystem.cpp",
+    "line": 883,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/PostChainIO.cpp",
+    "line": 10,
+    "text": "const PostEffectKind* kind = PostEffectCatalog::Instance().Find(effect.Kind);"
+  },
+  {
+    "file": "engine/src/sage/render/PostChainIO.cpp",
+    "line": 23,
+    "text": "const PostEffectKind* kind = PostEffectCatalog::Instance().Find(effect.Kind);"
+  },
+  {
+    "file": "engine/src/sage/render/PostEffect.cpp",
+    "line": 14,
+    "text": "PostEffectCatalog& PostEffectCatalog::Instance() {"
+  },
+  {
+    "file": "engine/src/sage/render/PostEffect.cpp",
+    "line": 15,
+    "text": "return sage::EngineContext::Current().PostEffects();"
+  },
+  {
+    "file": "engine/src/sage/render/PostEffect.cpp",
+    "line": 49,
+    "text": "if (const PostEffectKind* k = PostEffectCatalog::Instance().Find(kindId)) {"
+  },
+  {
+    "file": "engine/src/sage/render/PostEffect.cpp",
+    "line": 71,
+    "text": "const PostEffectKind* k = PostEffectCatalog::Instance().Find(e.Kind);"
+  },
+  {
+    "file": "engine/src/sage/render/PostEffect.cpp",
+    "line": 131,
+    "text": "const PostEffectCatalog& catalog = PostEffectCatalog::Instance();"
+  },
+  {
+    "file": "engine/src/sage/render/PostEffect.cpp",
+    "line": 150,
+    "text": "const PostEffectCatalog& catalog = PostEffectCatalog::Instance();"
+  },
+  {
+    "file": "engine/src/sage/render/PostEffect.cpp",
+    "line": 228,
+    "text": "const PostEffectCatalog& catalog = PostEffectCatalog::Instance();"
+  },
+  {
+    "file": "engine/src/sage/render/PostFX.cpp",
+    "line": 45,
+    "text": "m_scratch.Fullscreen = GraphicsDevice::Get().CreateGeometry(VertexLayout{});"
+  },
+  {
+    "file": "engine/src/sage/render/PostFX.cpp",
+    "line": 78,
+    "text": "GraphicsDevice& device = GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/PostFX.cpp",
+    "line": 102,
+    "text": "GraphicsDevice& device = GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/PostFX.cpp",
+    "line": 179,
+    "text": "const PostEffectKind* kind = PostEffectCatalog::Instance().Find(effect.Kind);"
+  },
+  {
+    "file": "engine/src/sage/render/PostFX.cpp",
+    "line": 230,
+    "text": "sage::rhi::GraphicsDevice& dev = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/PostFXObjects.cpp",
+    "line": 81,
+    "text": "const PostEffectKind* kind = PostEffectCatalog::Instance().Find(effect.Kind);"
+  },
+  {
+    "file": "engine/src/sage/render/PostFXPasses.cpp",
+    "line": 641,
+    "text": "std::shared_ptr<Shader> shader = ResourceManager::Instance().GetScreenShader(e.Source);"
+  },
+  {
+    "file": "engine/src/sage/render/PostFXShaders_Color.cpp",
+    "line": 628,
+    "text": "return GraphicsDevice::Get().CreateRenderTarget(d);"
+  },
+  {
+    "file": "engine/src/sage/render/PostProcessComponent.cpp",
+    "line": 41,
+    "text": "if (!sage::EngineConfig::Get().ScreenSpaceGI)"
+  },
+  {
+    "file": "engine/src/sage/render/PrimitiveGenerator.cpp",
+    "line": 8,
+    "text": "std::shared_ptr<Mesh> PrimitiveGenerator::Get(MeshRef::Type type, bool keepCpuData) {"
+  },
+  {
+    "file": "engine/src/sage/render/PrimitiveGenerator.cpp",
+    "line": 25,
+    "text": "std::shared_ptr<Mesh> PrimitiveGenerator::Get(MeshRef::Type type, const PrimitiveParams& params,"
+  },
+  {
+    "file": "engine/src/sage/render/Reflection.cpp",
+    "line": 173,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/Reflection.cpp",
+    "line": 202,
+    "text": "sage::rhi::GraphicsDevice& dev = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/Reflection.cpp",
+    "line": 250,
+    "text": "sage::rhi::GraphicsDevice& dev = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/Reflection.cpp",
+    "line": 415,
+    "text": "sage::rhi::GraphicsDevice& dev = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/Reflection.cpp",
+    "line": 510,
+    "text": "m_target = sage::rhi::GraphicsDevice::Get().CreateRenderTarget(desc);"
+  },
+  {
+    "file": "engine/src/sage/render/Reflection.cpp",
+    "line": 522,
+    "text": "sage::rhi::GraphicsDevice& dev = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/RenderGraph.cpp",
+    "line": 81,
+    "text": "return m_device ? *m_device : sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/RenderPipeline.cpp",
+    "line": 104,
+    "text": "return m_device ? *m_device : sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/RenderTexture.cpp",
+    "line": 18,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/RenderTexture.cpp",
+    "line": 26,
+    "text": "sage::rhi::GraphicsDevice::Get().BindDefaultFramebuffer();"
+  },
+  {
+    "file": "engine/src/sage/render/RenderTexture.cpp",
+    "line": 39,
+    "text": "RenderTextureRegistry& RenderTextureRegistry::Instance() {"
+  },
+  {
+    "file": "engine/src/sage/render/RenderTexture.cpp",
+    "line": 40,
+    "text": "return sage::EngineContext::Current().RenderTextures();"
+  },
+  {
+    "file": "engine/src/sage/render/ResourceManager.cpp",
+    "line": 46,
+    "text": "ResourceManager& ResourceManager::Instance() {"
+  },
+  {
+    "file": "engine/src/sage/render/ResourceManager.cpp",
+    "line": 47,
+    "text": "return sage::EngineContext::Current().Resources();"
+  },
+  {
+    "file": "engine/src/sage/render/ResourceManagerDetail.h",
+    "line": 25,
+    "text": "return sage::AssetDatabase::Instance().LocatePath(path);"
+  },
+  {
+    "file": "engine/src/sage/render/ScenePasses.cpp",
+    "line": 114,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/ScenePasses.cpp",
+    "line": 144,
+    "text": "if (Plan.MainClearDepth && !Plan.Before.empty()) sage::rhi::GraphicsDevice::Get().Clear(false, true);"
+  },
+  {
+    "file": "engine/src/sage/render/ScenePasses.cpp",
+    "line": 162,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/ScenePasses.cpp",
+    "line": 210,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/ScenePasses.cpp",
+    "line": 266,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/ScenePasses.cpp",
+    "line": 267,
+    "text": "RenderTextureRegistry& registry = RenderTextureRegistry::Instance();"
+  },
+  {
+    "file": "engine/src/sage/render/Screenshot.cpp",
+    "line": 24,
+    "text": "sage::rhi::GraphicsDevice::Get().ReadPixelsRGB(0, 0, width, height, pixels.data());"
+  },
+  {
+    "file": "engine/src/sage/render/Shader.cpp",
+    "line": 146,
+    "text": "m_program = sage::rhi::GraphicsDevice::Get().CreateShaderProgram(vSrc, fSrc);"
+  },
+  {
+    "file": "engine/src/sage/render/Shader.cpp",
+    "line": 156,
+    "text": "m_program = sage::rhi::GraphicsDevice::Get().CreateShaderProgram(vertexSrc, fragmentSrc);"
+  },
+  {
+    "file": "engine/src/sage/render/ShaderLibrary.cpp",
+    "line": 326,
+    "text": "sage::rhi::GraphicsDevice& device = m_device ? *m_device : sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/ShaderLibrary.cpp",
+    "line": 410,
+    "text": "sage::rhi::ShaderProgram* ShaderLibrary::Get(const std::string& name) const {"
+  },
+  {
+    "file": "engine/src/sage/render/ShaderLibrary.h",
+    "line": 97,
+    "text": "// device == nullptr — текущее устройство процесса (GraphicsDevice::Get())."
+  },
+  {
+    "file": "engine/src/sage/render/ShadowAtlas.cpp",
+    "line": 25,
+    "text": "return sage::rhi::GraphicsDevice::Get().CreateTexture2D(desc, pixel).release();"
+  },
+  {
+    "file": "engine/src/sage/render/ShadowAtlas.cpp",
+    "line": 89,
+    "text": "m_target = sage::rhi::GraphicsDevice::Get().CreateRenderTarget(desc);"
+  },
+  {
+    "file": "engine/src/sage/render/ShadowAtlas.cpp",
+    "line": 216,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/ShadowAtlas.cpp",
+    "line": 238,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/ShadowMap.h",
+    "line": 105,
+    "text": "m_targets.push_back(sage::rhi::GraphicsDevice::Get().CreateRenderTarget(desc));"
+  },
+  {
+    "file": "engine/src/sage/render/ShadowMap.h",
+    "line": 276,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/ShadowMap.h",
+    "line": 297,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/ShadowMap.h",
+    "line": 552,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/SkinnedModel.cpp",
+    "line": 70,
+    "text": "m_geometry = GraphicsDevice::Get().CreateGeometry(layout);"
+  },
+  {
+    "file": "engine/src/sage/render/SkinnedModel.cpp",
+    "line": 343,
+    "text": "tex = sage::rhi::GraphicsDevice::Get().CreateTexture2D(desc, staging.data()).release();"
+  },
+  {
+    "file": "engine/src/sage/render/SkinnedModel.cpp",
+    "line": 451,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/SkinnedModel.cpp",
+    "line": 568,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/SkinnedModel.cpp",
+    "line": 725,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/SkinnedModel.cpp",
+    "line": 824,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/SkinnedModelPass.cpp",
+    "line": 33,
+    "text": "else if (!mat.TexturePath.empty()) m.Albedo = ResourceManager::Instance().GetTexture(mat.TexturePath);"
+  },
+  {
+    "file": "engine/src/sage/render/Skybox.cpp",
+    "line": 38,
+    "text": "GraphicsDevice& device = GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/Skybox.cpp",
+    "line": 48,
+    "text": "m_cubemap = GraphicsDevice::Get().CreateTextureCube(faces);"
+  },
+  {
+    "file": "engine/src/sage/render/Skybox.cpp",
+    "line": 53,
+    "text": "GraphicsDevice& device = GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/Skybox.cpp",
+    "line": 342,
+    "text": "GraphicsDevice& device = GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/SkyDraw.cpp",
+    "line": 18,
+    "text": ": ResourceManager::Instance().GetSkybox(sky.CubemapDir);"
+  },
+  {
+    "file": "engine/src/sage/render/SkyDraw.cpp",
+    "line": 20,
+    "text": "return sky.HasFaces() ? ResourceManager::Instance().GetSkyboxFaces(sky.FacePaths)"
+  },
+  {
+    "file": "engine/src/sage/render/SkyDraw.cpp",
+    "line": 25,
+    "text": ": ResourceManager::Instance().GetSkyboxImage(sky.ImagePath, sky.ImageLayout);"
+  },
+  {
+    "file": "engine/src/sage/render/SkyRenderer.cpp",
+    "line": 328,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/SkyRenderer.cpp",
+    "line": 336,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/render/SkyRenderer.cpp",
+    "line": 401,
+    "text": "tex = ResourceManager::Instance().GetTexture("
+  },
+  {
+    "file": "engine/src/sage/render/Texture.cpp",
+    "line": 20,
+    "text": "return GraphicsDevice::Get().MaxAnisotropy();"
+  },
+  {
+    "file": "engine/src/sage/render/Texture.cpp",
+    "line": 90,
+    "text": "m_texture = GraphicsDevice::Get().CreateTexture2D(desc, pixels);"
+  },
+  {
+    "file": "engine/src/sage/render/Texture.cpp",
+    "line": 135,
+    "text": "m_texture = GraphicsDevice::Get().CreateTexture2D(desc, rgba.data());"
+  },
+  {
+    "file": "engine/src/sage/render/Texture.cpp",
+    "line": 148,
+    "text": "void Bind(int unit) const override { sage::rhi::GraphicsDevice::Get().BindTexture2D(unit, m_handle); }"
+  },
+  {
+    "file": "engine/src/sage/render/Texture.cpp",
+    "line": 184,
+    "text": "m_texture = GraphicsDevice::Get().CreateTexture2D(desc, pixelsRGBA);"
+  },
+  {
+    "file": "engine/src/sage/render/Texture.cpp",
+    "line": 201,
+    "text": "auto replacement = GraphicsDevice::Get().CreateTexture2D(desc, pixelsRGBA);"
+  },
+  {
+    "file": "engine/src/sage/render/Volumetrics.cpp",
+    "line": 658,
+    "text": "return GraphicsDevice::Get().CreateTexture3D(d, v.data());"
+  },
+  {
+    "file": "engine/src/sage/render/Volumetrics.cpp",
+    "line": 666,
+    "text": "return GraphicsDevice::Get().CreateRenderTarget(d);"
+  },
+  {
+    "file": "engine/src/sage/render/Volumetrics.cpp",
+    "line": 735,
+    "text": "GraphicsDevice& device = GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/scene/SceneMigrations.cpp",
+    "line": 73,
+    "text": "sage::AssetDatabase& db = sage::AssetDatabase::Instance();"
+  },
+  {
+    "file": "engine/src/sage/scene/SceneSerializer.cpp",
+    "line": 244,
+    "text": "mr.MaterialPtr = ResourceManager::Instance().GetMaterial(mr.MaterialPath);"
+  },
+  {
+    "file": "engine/src/sage/scene/SceneSerializer.cpp",
+    "line": 252,
+    "text": "slot.Ptr = ResourceManager::Instance().GetMaterial(slot.Path);"
+  },
+  {
+    "file": "engine/src/sage/scene/SceneSerializer.cpp",
+    "line": 272,
+    "text": "mr.MeshPtr = animated ? nullptr : ResourceManager::Instance().GetModel(mr.Ref.path, mr.Ref.part);"
+  },
+  {
+    "file": "engine/src/sage/scene/SceneSerializer.cpp",
+    "line": 275,
+    "text": "mr.MeshPtr = ResourceManager::Instance().GetPrimitive(mr.Ref.type, mr.Ref.prim);"
+  },
+  {
+    "file": "engine/src/sage/scene/SceneSerializer_Components.cpp",
+    "line": 20,
+    "text": "const sage::AssetGuid guid = sage::AssetDatabase::Instance().GuidOf(path);"
+  },
+  {
+    "file": "engine/src/sage/scene/SceneSerializer_Components.cpp",
+    "line": 31,
+    "text": "const std::string resolved = sage::AssetDatabase::Instance().Resolve(guid, path);"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi.cpp",
+    "line": 68,
+    "text": "sage::lang::ApiRegistry::Instance().Add(function.Meta);"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi.cpp",
+    "line": 84,
+    "text": "sage::lang::ApiRegistry::Instance().RemoveOrigin(origin);"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi.h",
+    "line": 437,
+    "text": "sage::lang::ApiRegistry::Instance().Add(std::move(e));"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Animation.cpp",
+    "line": 252,
+    "text": "ResourceManager::Instance().GetSkinnedModel(path);"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Effects.cpp",
+    "line": 201,
+    "text": "const std::string real = sage::AssetDatabase::Instance().LocatePath(path);"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Events.cpp",
+    "line": 235,
+    "text": "sage::render::RenderTextureRegistry::Instance().GetOrCreate(rt.Target, rt.Width,"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Events.cpp",
+    "line": 250,
+    "text": "return sage::render::RenderTextureRegistry::Instance().Find(name) != nullptr;"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Lighting.cpp",
+    "line": 272,
+    "text": "sage::EngineConfig& cfg = sage::EngineConfig::Get();"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Lighting.cpp",
+    "line": 292,
+    "text": "return sage::EngineConfig::Get().Volumetrics;"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Post.cpp",
+    "line": 68,
+    "text": "if (!sage::render::PostEffectCatalog::Instance().Find(kind))"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Post.cpp",
+    "line": 156,
+    "text": "for (const sage::render::PostEffectKind* k : sage::render::PostEffectCatalog::Instance().All())"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Procedural.cpp",
+    "line": 207,
+    "text": "std::shared_ptr<Material> m = ResourceManager::Instance().GetMaterial(name);"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Procedural.cpp",
+    "line": 596,
+    "text": "sage::assets::vfs::LoadImage(sage::AssetDatabase::Instance().LocatePath(path), &W, &H, &ch, 4);"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Procedural.cpp",
+    "line": 644,
+    "text": "ResourceManager::Instance().RegisterMaterial(name, m);"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Procedural.cpp",
+    "line": 654,
+    "text": "ResourceManager::Instance().RefreshMaterialTextures(*m);"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Procedural.cpp",
+    "line": 730,
+    "text": "ResourceManager& rm = ResourceManager::Instance();"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Procedural.cpp",
+    "line": 755,
+    "text": "unsigned char* data = sage::assets::vfs::LoadImage(sage::AssetDatabase::Instance().LocatePath(path), &w, &h,"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Scene.cpp",
+    "line": 254,
+    "text": "const std::string file = sage::AssetDatabase::Instance().LocatePath(path);"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Scene.cpp",
+    "line": 280,
+    "text": "mr.MeshPtr = ResourceManager::Instance().GetCube();"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Scene.cpp",
+    "line": 289,
+    "text": "mr.MeshPtr = ResourceManager::Instance().GetModel(path);"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Scene.cpp",
+    "line": 301,
+    "text": "mr.MeshPtr = ResourceManager::Instance().GetSphere();"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Scene.cpp",
+    "line": 306,
+    "text": "mr.MeshPtr = ResourceManager::Instance().GetPlane();"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Scene.cpp",
+    "line": 311,
+    "text": "mr.MeshPtr = ResourceManager::Instance().GetCylinder();"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Scene.cpp",
+    "line": 316,
+    "text": "mr.MeshPtr = ResourceManager::Instance().GetCone();"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Scene.cpp",
+    "line": 323,
+    "text": "mr.MeshPtr = ResourceManager::Instance().GetCapsule();"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Scene.cpp",
+    "line": 401,
+    "text": "ResourceManager::Instance().RegisterTexture(name, tex);"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Scene.cpp",
+    "line": 418,
+    "text": "sage::EngineConfig::Get().DebugView = name;"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Scene.cpp",
+    "line": 422,
+    "text": "return sage::EngineConfig::Get().DebugView;"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Scene.cpp",
+    "line": 453,
+    "text": "return ResourceManager::Instance().MakeMaterial(name);"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Scene.cpp",
+    "line": 460,
+    "text": "return ResourceManager::Instance().GetMaterial(path);"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Scene.cpp",
+    "line": 476,
+    "text": "if (mat) ResourceManager::Instance().ResolveMaterialTextures(*mat);"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Scene.cpp",
+    "line": 486,
+    "text": "path.empty() ? nullptr : ResourceManager::Instance().GetMaterial(path));"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Scene.cpp",
+    "line": 507,
+    "text": "slot.Ptr = path.empty() ? nullptr : ResourceManager::Instance().GetMaterial(path);"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Scene.cpp",
+    "line": 523,
+    "text": "std::shared_ptr<Material> mat = ResourceManager::Instance().GetMaterial(path);"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Scene.cpp",
+    "line": 536,
+    "text": "std::shared_ptr<Material> mat = ResourceManager::Instance().GetMaterial(path);"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Scene.cpp",
+    "line": 562,
+    "text": "? ResourceManager::Instance().GetShader(vertexPath, fragmentPath)"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Scene.cpp",
+    "line": 588,
+    "text": "const std::string& projectDir = sage::AssetDatabase::Instance().ProjectDir();"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_Scene.cpp",
+    "line": 598,
+    "text": "return ResourceManager::Instance().ReloadMaterial(path);"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_UI.cpp",
+    "line": 237,
+    "text": "return sage::ui::SpriteSheet::SidecarPath(sage::AssetDatabase::Instance().LocatePath(path));"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_UI.cpp",
+    "line": 244,
+    "text": "sage::assets::vfs::LoadImage(sage::AssetDatabase::Instance().LocatePath(path), &w, &h, &ch, 4);"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_UI.cpp",
+    "line": 643,
+    "text": "? ResourceManager::Instance().GetTexture(path, TextureFilter::Nearest, false)"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_UI.cpp",
+    "line": 644,
+    "text": ": ResourceManager::Instance().GetTexture(path, TextureFilter::Trilinear, true,"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_UI.cpp",
+    "line": 796,
+    "text": "im.Tex = im.Sharp() ? ResourceManager::Instance().GetTexture(path, TextureFilter::Nearest, false)"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_UI.cpp",
+    "line": 797,
+    "text": ": ResourceManager::Instance().GetTexture(path, TextureFilter::Trilinear, true,"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_UI.cpp",
+    "line": 855,
+    "text": "std::shared_ptr<Texture> tex = ResourceManager::Instance().GetTexture(path);"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptApi_UIKit.cpp",
+    "line": 57,
+    "text": "sage::ui::SpriteSheet::SidecarPath(sage::AssetDatabase::Instance().LocatePath(imagePath));"
+  },
+  {
+    "file": "engine/src/sage/scripting/ScriptEngine.cpp",
+    "line": 286,
+    "text": "const std::filesystem::path disk = sage::AssetDatabase::Instance().LocatePath(ref);"
+  },
+  {
+    "file": "engine/src/sage/ui/InterfaceSource.cpp",
+    "line": 43,
+    "text": "const std::string real = sage::AssetDatabase::Instance().LocatePath(path);"
+  },
+  {
+    "file": "engine/src/sage/ui/UIControls.cpp",
+    "line": 429,
+    "text": "const std::string real = sage::AssetDatabase::Instance().LocatePath(im->Path);"
+  },
+  {
+    "file": "engine/src/sage/ui/UIMasks.cpp",
+    "line": 58,
+    "text": "m.Tex = sharp ? ResourceManager::Instance().GetTexture(m.Image, TextureFilter::Nearest, false)"
+  },
+  {
+    "file": "engine/src/sage/ui/UIMasks.cpp",
+    "line": 59,
+    "text": ": ResourceManager::Instance().GetTexture(m.Image);"
+  },
+  {
+    "file": "engine/src/sage/ui/UIParts_Look.cpp",
+    "line": 165,
+    "text": "look.Tex = look.Sharp() ? ResourceManager::Instance().GetTexture("
+  },
+  {
+    "file": "engine/src/sage/ui/UIParts_Look.cpp",
+    "line": 171,
+    "text": ": ResourceManager::Instance().GetTexture(look.Texture, TextureFilter::Trilinear,"
+  },
+  {
+    "file": "engine/src/sage/ui/UIParts_Progress.cpp",
+    "line": 121,
+    "text": "bar.OrderTex = ResourceManager::Instance().GetTexture(bar.MaskImage);"
+  },
+  {
+    "file": "engine/src/sage/ui/UIRenderer.cpp",
+    "line": 174,
+    "text": "m_geometry = sage::rhi::GraphicsDevice::Get().CreateGeometry(layout);"
+  },
+  {
+    "file": "engine/src/sage/ui/UIRenderer.cpp",
+    "line": 180,
+    "text": "const sage::EngineConfig& cfg = sage::EngineConfig::Get();"
+  },
+  {
+    "file": "engine/src/sage/ui/UIRenderer.cpp",
+    "line": 724,
+    "text": "std::string file = sage::AssetDatabase::Instance().LocatePath(path);"
+  },
+  {
+    "file": "engine/src/sage/ui/UIRenderer.cpp",
+    "line": 883,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "engine/src/sage/ui/UISerialize.cpp",
+    "line": 175,
+    "text": "im.Tex = im.Sharp() ? ResourceManager::Instance().GetTexture(im.Path, TextureFilter::Nearest,"
+  },
+  {
+    "file": "engine/src/sage/ui/UISerialize.cpp",
+    "line": 177,
+    "text": ": ResourceManager::Instance().GetTexture(im.Path, TextureFilter::Trilinear,"
+  },
+  {
+    "file": "engine/src/sage/ui/UIStyle.cpp",
+    "line": 110,
+    "text": "const std::string real = sage::AssetDatabase::Instance().LocatePath(path);"
+  },
+  {
+    "file": "engine/src/sage/vars/Table.cpp",
+    "line": 19,
+    "text": "Value Table::Get(const std::string& name) const {"
+  },
+  {
+    "file": "engine/src/sage/scripting/lua/LuaBackend.cpp",
+    "line": 340,
+    "text": "Backend::Instance* Backend::Get(InstanceId id) {"
+  },
+  {
+    "file": "engine/src/sage/scripting/lua/LuaBackend.cpp",
+    "line": 345,
+    "text": "const Backend::Instance* Backend::Get(InstanceId id) const {"
+  },
+  {
+    "file": "engine/src/sage/assets/import/Convert.cpp",
+    "line": 76,
+    "text": "return ImporterRegistry::Instance().CanImport(ext);"
+  },
+  {
+    "file": "engine/src/sage/assets/import/Convert.cpp",
+    "line": 98,
+    "text": "if (!ImporterRegistry::Instance().Import(sourcePath, scene, r.Error)) return r;"
+  },
+  {
+    "file": "engine/src/sage/assets/import/Importer.cpp",
+    "line": 131,
+    "text": "ImporterRegistry& ImporterRegistry::Instance() {"
+  },
+  {
+    "file": "engine/src/sage/assets/import/Importer.cpp",
+    "line": 132,
+    "text": "return sage::EngineContext::Current().Importers();"
+  },
+  {
+    "file": "engine/src/rhi/opengl/OpenGLDevice.cpp",
+    "line": 128,
+    "text": "if (const GLRenderTarget* t = GLRenderTarget::Current()) t->ClearGBuffer();"
+  },
+  {
+    "file": "engine/src/rhi/opengl/OpenGLDevice.cpp",
+    "line": 132,
+    "text": "if (const GLRenderTarget* t = GLRenderTarget::Current()) t->SetGBufferWrites(on);"
+  },
+  {
+    "file": "engine/src/rhi/opengl/OpenGLResources.cpp",
+    "line": 627,
+    "text": "const GLRenderTarget* GLRenderTarget::Current() { return s_boundTarget; }"
+  }
+]

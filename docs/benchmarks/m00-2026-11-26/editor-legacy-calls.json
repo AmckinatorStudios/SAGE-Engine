@@ -1,0 +1,1332 @@
+[
+  {
+    "file": "editor/src/AssetCovers.cpp",
+    "line": 93,
+    "text": "const thumbs::Thumb t = thumbs::IsImage(full) ? thumbs::Get(full, thumbs::Size::Tile) : thumbs::Thumb{};"
+  },
+  {
+    "file": "editor/src/AssetCovers.cpp",
+    "line": 156,
+    "text": "thumbs::Thumb t = thumbs::Get(imageFile, thumbs::Size::Large);"
+  },
+  {
+    "file": "editor/src/AssetCovers.cpp",
+    "line": 158,
+    "text": "const thumbs::Thumb small = thumbs::Get(imageFile, thumbs::Size::Tile);"
+  },
+  {
+    "file": "editor/src/AssetPreview.cpp",
+    "line": 77,
+    "text": "m_sphere = ResourceManager::Instance().GetPrimitive(MeshRef::Type::Sphere);"
+  },
+  {
+    "file": "editor/src/AssetPreview.cpp",
+    "line": 148,
+    "text": "m_shapeMesh = ResourceManager::Instance().GetPrimitive(shape, params);"
+  },
+  {
+    "file": "editor/src/AssetPreview.cpp",
+    "line": 177,
+    "text": "const uint64_t gen = ResourceManager::Instance().AssetsGeneration();"
+  },
+  {
+    "file": "editor/src/AssetPreview.cpp",
+    "line": 220,
+    "text": "ResourceManager::Instance().ResolveMaterialTextures(*material);"
+  },
+  {
+    "file": "editor/src/AssetPreview.cpp",
+    "line": 303,
+    "text": "const std::string file = sage::AssetDatabase::Instance().LocatePath(path);"
+  },
+  {
+    "file": "editor/src/AssetPreview.cpp",
+    "line": 310,
+    "text": "auto* context = sage::EngineContext::CurrentOrNull();"
+  },
+  {
+    "file": "editor/src/AssetPreview.cpp",
+    "line": 446,
+    "text": "mr.MeshPtr = ResourceManager::Instance().GetModel(mr.Ref.path, mr.Ref.part);"
+  },
+  {
+    "file": "editor/src/AssetPreview.cpp",
+    "line": 448,
+    "text": "mr.MeshPtr = ResourceManager::Instance().GetPrimitive(mr.Ref.type, mr.Ref.prim);"
+  },
+  {
+    "file": "editor/src/AssetPreview.cpp",
+    "line": 451,
+    "text": "mr.MaterialPtr = ResourceManager::Instance().GetMaterial(mr.MaterialPath);"
+  },
+  {
+    "file": "editor/src/AssetPreview.cpp",
+    "line": 513,
+    "text": "sage::rhi::GraphicsDevice& device = sage::Application::Get().Device();"
+  },
+  {
+    "file": "editor/src/AssetSlot.cpp",
+    "line": 76,
+    "text": "const thumbs::Thumb t = thumbs::Get(path, thumbs::Size::Tile);"
+  },
+  {
+    "file": "editor/src/AssetSlot.cpp",
+    "line": 111,
+    "text": "shot = ResourceManager::Instance().GetMaterial(key);"
+  },
+  {
+    "file": "editor/src/AssetSlot.cpp",
+    "line": 113,
+    "text": "provisional = ResourceManager::Instance().PendingAsyncTextures() > 0;"
+  },
+  {
+    "file": "editor/src/AssetSlot.cpp",
+    "line": 116,
+    "text": "provisional = ResourceManager::Instance().PendingAsyncTextures() > 0;"
+  },
+  {
+    "file": "editor/src/AssetSlot.cpp",
+    "line": 232,
+    "text": "case Kind::Model:    return sage::assets::ImporterRegistry::Instance().Extensions();"
+  },
+  {
+    "file": "editor/src/CreateAssetDialog.cpp",
+    "line": 380,
+    "text": "sage::AssetDatabase::Instance().ScanProject(host.CurrentProject().Dir().string());"
+  },
+  {
+    "file": "editor/src/CursorCapture.cpp",
+    "line": 34,
+    "text": "sage::Application::Get().GetWindow().ForgetWindow((GLFWwindow*)handle);"
+  },
+  {
+    "file": "editor/src/CursorCapture.cpp",
+    "line": 58,
+    "text": "const bool captured = sage::Application::Get().GetWindow().CursorCaptured();"
+  },
+  {
+    "file": "editor/src/CursorCapture.cpp",
+    "line": 69,
+    "text": "Window& window = sage::Application::Get().GetWindow();"
+  },
+  {
+    "file": "editor/src/CursorCapture.cpp",
+    "line": 76,
+    "text": "Window& window = sage::Application::Get().GetWindow();"
+  },
+  {
+    "file": "editor/src/EditorLayer.cpp",
+    "line": 236,
+    "text": "ResourceManager::Instance().Clear();"
+  },
+  {
+    "file": "editor/src/EditorLayer.cpp",
+    "line": 286,
+    "text": "sage::Application::Get().GetWindow().SetCursorCaptureTarget((GLFWwindow*)m_game.PlatformWindow());"
+  },
+  {
+    "file": "editor/src/EditorLayer.cpp",
+    "line": 313,
+    "text": "ResourceManager::Instance().ReloadChangedShaders();"
+  },
+  {
+    "file": "editor/src/EditorLayer.cpp",
+    "line": 325,
+    "text": "if (const int n = ResourceManager::Instance().ReloadChangedAssets(32); n > 0) {"
+  },
+  {
+    "file": "editor/src/EditorLayer.cpp",
+    "line": 453,
+    "text": "// а весь рендер читает глобальный EngineConfig::Get(). Эти два объекта не были"
+  },
+  {
+    "file": "editor/src/EditorLayer.cpp",
+    "line": 493,
+    "text": "sage::Application& app = sage::Application::Get();"
+  },
+  {
+    "file": "editor/src/EditorLayer.cpp",
+    "line": 498,
+    "text": "const sage::EngineConfig& cfg = sage::EngineConfig::Get();"
+  },
+  {
+    "file": "editor/src/EditorLayer.cpp",
+    "line": 690,
+    "text": "sage::rhi::GraphicsDevice::Get().ReadPixelsRGB(fx, fbH - 1 - fy, 1, 1, px);"
+  },
+  {
+    "file": "editor/src/EditorLayer.cpp",
+    "line": 792,
+    "text": "const bool captured = sage::Application::Get().GetWindow().CursorCaptured();"
+  },
+  {
+    "file": "editor/src/EditorLayer_Animation.cpp",
+    "line": 123,
+    "text": "const std::string full = resource.empty() ? std::string() : sage::AssetDatabase::Instance().LocatePath(resource);"
+  },
+  {
+    "file": "editor/src/EditorLayer_Assets.cpp",
+    "line": 143,
+    "text": "sage::AssetDatabase::Instance().ScanProject(m_project.Dir().string());"
+  },
+  {
+    "file": "editor/src/EditorLayer_Assets.cpp",
+    "line": 237,
+    "text": "ref, ResourceManager::Instance().GetMaterial(ref));"
+  },
+  {
+    "file": "editor/src/EditorLayer_Assets.cpp",
+    "line": 286,
+    "text": "std::shared_ptr<Mesh> mesh = ResourceManager::Instance().GetModel(ref);"
+  },
+  {
+    "file": "editor/src/EditorLayer_Assets.cpp",
+    "line": 318,
+    "text": "matRef, ResourceManager::Instance().GetMaterial(matRef));"
+  },
+  {
+    "file": "editor/src/EditorLayer_Assets.cpp",
+    "line": 332,
+    "text": "sage::scene::InstantiatePrefab(*m_scene, sage::AssetDatabase::Instance().LocatePath(ref));"
+  },
+  {
+    "file": "editor/src/EditorLayer_Assets.cpp",
+    "line": 389,
+    "text": "sage::AssetDatabase::Instance().Register(file.string(), \"material\");"
+  },
+  {
+    "file": "editor/src/EditorLayer_Assets.cpp",
+    "line": 436,
+    "text": "newId = sage::scene::InstantiatePrefab(*m_scene, sage::AssetDatabase::Instance().LocatePath(ref));"
+  },
+  {
+    "file": "editor/src/EditorLayer_Assets.cpp",
+    "line": 449,
+    "text": "std::shared_ptr<Mesh> mesh = ResourceManager::Instance().GetModel(ref);"
+  },
+  {
+    "file": "editor/src/EditorLayer_Assets.cpp",
+    "line": 580,
+    "text": "AssignMaterial(mr, useRef, ResourceManager::Instance().GetMaterial(useRef));"
+  },
+  {
+    "file": "editor/src/EditorLayer_Assets.cpp",
+    "line": 611,
+    "text": "newId = sage::scene::InstantiatePrefabAt(*m_scene, sage::AssetDatabase::Instance().LocatePath(ref),"
+  },
+  {
+    "file": "editor/src/EditorLayer_Assets.cpp",
+    "line": 632,
+    "text": "ResourceManager::Instance().GetModel(ref)));"
+  },
+  {
+    "file": "editor/src/EditorLayer_Build.cpp",
+    "line": 279,
+    "text": "req.AssetIndex = sage::AssetDatabase::Instance().ExportIndex();"
+  },
+  {
+    "file": "editor/src/EditorLayer_Edit.cpp",
+    "line": 303,
+    "text": "mr.MeshPtr = ResourceManager::Instance().GetPrimitive(type);"
+  },
+  {
+    "file": "editor/src/EditorLayer_InterfaceDoc.cpp",
+    "line": 110,
+    "text": "const std::string real = sage::AssetDatabase::Instance().LocatePath(assetRef);"
+  },
+  {
+    "file": "editor/src/EditorLayer_InterfaceDoc.cpp",
+    "line": 165,
+    "text": "real = sage::AssetDatabase::Instance().LocatePath(ref);"
+  },
+  {
+    "file": "editor/src/EditorLayer_Project.cpp",
+    "line": 343,
+    "text": "ResourceManager::Instance().ForgetProjectAssets();"
+  },
+  {
+    "file": "editor/src/EditorLayer_Project.cpp",
+    "line": 427,
+    "text": "glfwSetWindowTitle(sage::Application::Get().GetWindow().Handle(), title.c_str());"
+  },
+  {
+    "file": "editor/src/EditorLayer_Project.cpp",
+    "line": 472,
+    "text": "if (m_project.Loaded()) sage::AssetDatabase::Instance().ScanProject(m_project.Dir().string());"
+  },
+  {
+    "file": "editor/src/EditorLayer_Prompts.cpp",
+    "line": 214,
+    "text": "if (sage::Application::Get().GetWindow().SecondsSinceInput() < 3.0) return 0;"
+  },
+  {
+    "file": "editor/src/EditorLayer_Prompts.cpp",
+    "line": 337,
+    "text": "if (closing) sage::Application::Get().Close();"
+  },
+  {
+    "file": "editor/src/EditorLayer_Startup.cpp",
+    "line": 78,
+    "text": "sage::Application& app = sage::Application::Get();"
+  },
+  {
+    "file": "editor/src/EditorLayer_Startup.cpp",
+    "line": 85,
+    "text": "ResourceManager::Instance().SetKeepMeshCpuData(true);"
+  },
+  {
+    "file": "editor/src/EditorLayer_Startup.cpp",
+    "line": 89,
+    "text": "ResourceManager::Instance().SetStreamMaterialTextures(true);"
+  },
+  {
+    "file": "editor/src/EditorLayer_Startup.cpp",
+    "line": 131,
+    "text": "return glfwGetWindowAttrib(sage::Application::Get().GetWindow().Handle(), GLFW_HOVERED) != 0;"
+  },
+  {
+    "file": "editor/src/EditorLayer_Startup.cpp",
+    "line": 317,
+    "text": "sage::Application::Get().GetWindow().SetFileDropCallback("
+  },
+  {
+    "file": "editor/src/EditorLayer_StartupHooks.cpp",
+    "line": 355,
+    "text": "sage::AssetDatabase::Instance().ScanProject(m_project.Dir().string());"
+  },
+  {
+    "file": "editor/src/EditorLayer_StartupHooks.cpp",
+    "line": 361,
+    "text": "ResourceManager::Instance().GetMaterial(mat));"
+  },
+  {
+    "file": "editor/src/EditorLayer_StartupHooks.cpp",
+    "line": 387,
+    "text": "sage::AssetDatabase::Instance().ScanProject(m_project.Dir().string());"
+  },
+  {
+    "file": "editor/src/EditorLayer_StatusBar.cpp",
+    "line": 155,
+    "text": "const Sage::UI::Style& ui = Sage::UI::Get();"
+  },
+  {
+    "file": "editor/src/EditorLayer_StatusBar.cpp",
+    "line": 180,
+    "text": "std::snprintf(fps, sizeof(fps), \"%.0f\", sage::Application::Get().Fps());"
+  },
+  {
+    "file": "editor/src/EditorLayer_StatusBar.cpp",
+    "line": 318,
+    "text": "s.Fps = sage::Application::Get().Fps();"
+  },
+  {
+    "file": "editor/src/EditorLayer_Ui.cpp",
+    "line": 408,
+    "text": "if (OnCloseRequest()) sage::Application::Get().Close();"
+  },
+  {
+    "file": "editor/src/EditorPlaySession.cpp",
+    "line": 99,
+    "text": "sage::ai::GraphDebugger::Get().Reset();"
+  },
+  {
+    "file": "editor/src/EditorPlaySession.cpp",
+    "line": 100,
+    "text": "sage::ai::GraphDebugger::Get().Enabled = true;"
+  },
+  {
+    "file": "editor/src/EditorPlaySession.cpp",
+    "line": 200,
+    "text": "sage::ai::GraphDebugger::Get().Enabled = false;"
+  },
+  {
+    "file": "editor/src/EditorSceneRenderer.cpp",
+    "line": 46,
+    "text": "m_outlineTri = sage::rhi::GraphicsDevice::Get().CreateGeometry(sage::rhi::VertexLayout{});"
+  },
+  {
+    "file": "editor/src/EditorSceneRenderer.cpp",
+    "line": 77,
+    "text": "const bool enabled = scene.Reflections.Enabled && sage::EngineConfig::Get().Reflections;"
+  },
+  {
+    "file": "editor/src/EditorSceneRenderer.cpp",
+    "line": 94,
+    "text": "sage::rhi::GraphicsDevice& d = sage::Application::Get().Device();"
+  },
+  {
+    "file": "editor/src/EditorSceneRenderer.cpp",
+    "line": 111,
+    "text": "const sage::EngineConfig& cfg = sage::EngineConfig::Get();"
+  },
+  {
+    "file": "editor/src/EditorSceneRenderer.cpp",
+    "line": 138,
+    "text": "ShadowBinding b(*m_shadows, sage::EngineConfig::Get().Shadows);"
+  },
+  {
+    "file": "editor/src/EditorSceneRenderer.cpp",
+    "line": 155,
+    "text": "Window& window = sage::Application::Get().GetWindow();"
+  },
+  {
+    "file": "editor/src/EditorSceneRenderer.cpp",
+    "line": 192,
+    "text": "Window& window = sage::Application::Get().GetWindow();"
+  },
+  {
+    "file": "editor/src/EditorSceneRenderer.cpp",
+    "line": 193,
+    "text": "const sage::EngineConfig& cfg = sage::EngineConfig::Get();"
+  },
+  {
+    "file": "editor/src/EditorSceneRenderer.cpp",
+    "line": 244,
+    "text": "sage::rhi::GraphicsDevice& device = sage::Application::Get().Device();"
+  },
+  {
+    "file": "editor/src/EditorSceneRenderer.cpp",
+    "line": 254,
+    "text": "color.OcclusionCulling = sage::EngineConfig::Get().OcclusionCulling;"
+  },
+  {
+    "file": "editor/src/EditorSceneRenderer.cpp",
+    "line": 330,
+    "text": "sage::rhi::GraphicsDevice& device = sage::Application::Get().Device();"
+  },
+  {
+    "file": "editor/src/EditorSceneRenderer.cpp",
+    "line": 382,
+    "text": "sage::rhi::GraphicsDevice& device = sage::Application::Get().Device();"
+  },
+  {
+    "file": "editor/src/EditorSceneRenderer.cpp",
+    "line": 412,
+    "text": "sage::rhi::GraphicsDevice& device = sage::Application::Get().Device();"
+  },
+  {
+    "file": "editor/src/EditorSceneRenderer.cpp",
+    "line": 746,
+    "text": "sage::rhi::GraphicsDevice::Get().BindDefaultFramebuffer();"
+  },
+  {
+    "file": "editor/src/EditorSceneRenderer.cpp",
+    "line": 758,
+    "text": "sage::rhi::GraphicsDevice::Get().BindDefaultFramebuffer();"
+  },
+  {
+    "file": "editor/src/EditorSceneRenderer.cpp",
+    "line": 773,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "editor/src/EditorSceneRenderer.cpp",
+    "line": 790,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "editor/src/EditorSceneRenderer_Game.cpp",
+    "line": 50,
+    "text": "sage::rhi::GraphicsDevice& device = sage::Application::Get().Device();"
+  },
+  {
+    "file": "editor/src/EditorSceneRenderer_Game.cpp",
+    "line": 93,
+    "text": "sage::Application::Get().Device().BindDefaultFramebuffer();"
+  },
+  {
+    "file": "editor/src/EditorSceneRenderer_Game.cpp",
+    "line": 145,
+    "text": "sage::rhi::GraphicsDevice& device = sage::Application::Get().Device();"
+  },
+  {
+    "file": "editor/src/EditorSceneRenderer_Game.cpp",
+    "line": 250,
+    "text": "sage::rhi::GraphicsDevice& device = sage::Application::Get().Device();"
+  },
+  {
+    "file": "editor/src/EditorSceneRenderer_Gizmos.cpp",
+    "line": 196,
+    "text": "if (!col.MeshPath.empty()) src = ResourceManager::Instance().GetModel(col.MeshPath);"
+  },
+  {
+    "file": "editor/src/FileBrowser.cpp",
+    "line": 120,
+    "text": "const thumbs::Thumb t = thumbs::Get(full, thumbs::Size::Tile);"
+  },
+  {
+    "file": "editor/src/ModelHierarchy.cpp",
+    "line": 20,
+    "text": "const std::string path = sage::AssetDatabase::Instance().LocatePath(modelRef);"
+  },
+  {
+    "file": "editor/src/ModelHierarchy.cpp",
+    "line": 90,
+    "text": "ResourceManager::Instance().GetModel(modelRef, (int)g), (int)g));"
+  },
+  {
+    "file": "editor/src/ModelImportDialog.cpp",
+    "line": 66,
+    "text": "if (reload) ResourceManager::Instance().ReloadModel(model.string());"
+  },
+  {
+    "file": "editor/src/ModelMaterialImport.cpp",
+    "line": 93,
+    "text": "sage::AssetDatabase::Instance().Register(path.string(), \"material\");"
+  },
+  {
+    "file": "editor/src/ModelMaterialImport.cpp",
+    "line": 118,
+    "text": "const std::string modelPath = sage::AssetDatabase::Instance().LocatePath(mr.Ref.path);"
+  },
+  {
+    "file": "editor/src/ModelMaterialImport.cpp",
+    "line": 183,
+    "text": "mr.MaterialPtr = ResourceManager::Instance().GetMaterial(ref);"
+  },
+  {
+    "file": "editor/src/ModelMaterialImport.cpp",
+    "line": 203,
+    "text": "mr.Slots[i].Ptr = ResourceManager::Instance().GetMaterial(ref);"
+  },
+  {
+    "file": "editor/src/ModelMaterialImport.cpp",
+    "line": 280,
+    "text": "if (!ModelLoader::LoadImportSettings(sage::AssetDatabase::Instance().LocatePath(modelRef))"
+  },
+  {
+    "file": "editor/src/ModelMaterialImport.cpp",
+    "line": 286,
+    "text": "ResourceManager::Instance().GetSkinnedModel(modelRef);"
+  },
+  {
+    "file": "editor/src/ModelMaterialImport.cpp",
+    "line": 381,
+    "text": "const std::string modelPath = sage::AssetDatabase::Instance().LocatePath(modelRef);"
+  },
+  {
+    "file": "editor/src/ModelMaterialImport.cpp",
+    "line": 392,
+    "text": "ResourceManager::Instance().GetSkinnedModel(modelRef);"
+  },
+  {
+    "file": "editor/src/ModelMaterialImport.cpp",
+    "line": 443,
+    "text": "sage::AssetDatabase::Instance().Register(file.string(), \"animation\");"
+  },
+  {
+    "file": "editor/src/PostChainUi.cpp",
+    "line": 206,
+    "text": "const PostEffectCatalog& catalog = PostEffectCatalog::Instance();"
+  },
+  {
+    "file": "editor/src/Project.cpp",
+    "line": 104,
+    "text": "sage::AssetDatabase::Instance().Clear();"
+  },
+  {
+    "file": "editor/src/Project.cpp",
+    "line": 105,
+    "text": "sage::AssetDatabase::Instance().ScanProject(m_dir.string());"
+  },
+  {
+    "file": "editor/src/Project.cpp",
+    "line": 171,
+    "text": "if (sage::lang::ApiRegistry::Instance().All().empty()) ScriptEngine probe;"
+  },
+  {
+    "file": "editor/src/Project.cpp",
+    "line": 173,
+    "text": "for (sage::lang::ApiEntry e : sage::lang::ApiRegistry::Instance().All())"
+  },
+  {
+    "file": "editor/src/Project.cpp",
+    "line": 176,
+    "text": "std::ofstream(apiDir / \"sage_api.json\", std::ios::binary) << sage::lang::ApiRegistry::Instance().ToJson();"
+  },
+  {
+    "file": "editor/src/ShaderParamsUi.cpp",
+    "line": 46,
+    "text": "const std::string located = sage::AssetDatabase::Instance().LocatePath(path);"
+  },
+  {
+    "file": "editor/src/UIImageSource.cpp",
+    "line": 48,
+    "text": "for (const std::string& n : sage::render::RenderTextureRegistry::Instance().Names()) names.insert(n);"
+  },
+  {
+    "file": "editor/src/aigraph/AiDebugPanel.cpp",
+    "line": 52,
+    "text": "sage::ai::GraphDebugger& dbg = sage::ai::GraphDebugger::Get();"
+  },
+  {
+    "file": "editor/src/aigraph/AiGraphCanvas.cpp",
+    "line": 284,
+    "text": "sage::ai::GraphDebugger& dbg = sage::ai::GraphDebugger::Get();"
+  },
+  {
+    "file": "editor/src/aigraph/AiGraphPanel.cpp",
+    "line": 585,
+    "text": "sage::ai::GraphDebugger& dbg = sage::ai::GraphDebugger::Get();"
+  },
+  {
+    "file": "editor/src/aigraph/AiGraphPanel_Check.cpp",
+    "line": 73,
+    "text": "for (const sage::ai::DebugEntry& e : sage::ai::GraphDebugger::Get().History()) {"
+  },
+  {
+    "file": "editor/src/aigraph/AiGraphPanel_Sides.cpp",
+    "line": 55,
+    "text": "sage::ai::GraphDebugger& dbg = sage::ai::GraphDebugger::Get();"
+  },
+  {
+    "file": "editor/src/aigraph/AiGraphPanel_Sides.cpp",
+    "line": 273,
+    "text": "sage::ai::GraphDebugger& dbg = sage::ai::GraphDebugger::Get();"
+  },
+  {
+    "file": "editor/src/aigraph/AiGraphPanel_Sides.cpp",
+    "line": 394,
+    "text": "sage::ai::GraphDebugger& dbg = sage::ai::GraphDebugger::Get();"
+  },
+  {
+    "file": "editor/src/animws/AnimInspectorPanel.cpp",
+    "line": 62,
+    "text": "const fs::path model = sage::PathFromUtf8(sage::AssetDatabase::Instance().LocatePath(modelRef));"
+  },
+  {
+    "file": "editor/src/animws/AnimInspectorPanel.cpp",
+    "line": 187,
+    "text": ": sage::AssetDatabase::Instance().LocatePath(stage.ClipPath()) =="
+  },
+  {
+    "file": "editor/src/animws/AnimInspectorPanel.cpp",
+    "line": 188,
+    "text": "sage::AssetDatabase::Instance().LocatePath(file);"
+  },
+  {
+    "file": "editor/src/animws/AnimInspectorPanel.cpp",
+    "line": 262,
+    "text": "sage::AssetDatabase::Instance().LocatePath(real->GraphPath))),"
+  },
+  {
+    "file": "editor/src/animws/AnimStage.cpp",
+    "line": 79,
+    "text": "mr.MeshPtr = ResourceManager::Instance().GetPlane();"
+  },
+  {
+    "file": "editor/src/animws/AnimStage.cpp",
+    "line": 630,
+    "text": "sage::AssetDatabase::Instance().Register(file.string(), \"animation\");"
+  },
+  {
+    "file": "editor/src/panels/AnimationPanel.cpp",
+    "line": 53,
+    "text": "const fs::path mine = fs::weakly_canonical(fs::path(sage::AssetDatabase::Instance().LocatePath(m_path)), ec);"
+  },
+  {
+    "file": "editor/src/panels/AnimationPanel.cpp",
+    "line": 64,
+    "text": "fs::weakly_canonical(fs::path(sage::AssetDatabase::Instance().LocatePath(pa.ClipPath)), e2);"
+  },
+  {
+    "file": "editor/src/panels/AnimationPanel.cpp",
+    "line": 304,
+    "text": "if (!ref.empty()) OpenClip(host, sage::AssetDatabase::Instance().LocatePath(ref));"
+  },
+  {
+    "file": "editor/src/panels/AnimationPanel_Stage.cpp",
+    "line": 130,
+    "text": "sage::AssetDatabase::Instance().LocatePath(am.ClipPath) == m_path)"
+  },
+  {
+    "file": "editor/src/panels/AnimationPanel_Stage.cpp",
+    "line": 168,
+    "text": "sage::AssetDatabase::Instance().Register(m_path, \"animation\");"
+  },
+  {
+    "file": "editor/src/panels/AssetsPanel.cpp",
+    "line": 351,
+    "text": "const auto& broken = sage::AssetDatabase::Instance().Broken();"
+  },
+  {
+    "file": "editor/src/panels/AssetsPanel.cpp",
+    "line": 368,
+    "text": "sage::AssetDatabase::Instance().ClearBroken();"
+  },
+  {
+    "file": "editor/src/panels/AssetsPanel.cpp",
+    "line": 369,
+    "text": "sage::AssetDatabase::Instance().ScanProject(project.Dir().string());"
+  },
+  {
+    "file": "editor/src/panels/AssetsPanel_Files.cpp",
+    "line": 117,
+    "text": "sage::AssetDatabase& db = sage::AssetDatabase::Instance();"
+  },
+  {
+    "file": "editor/src/panels/AssetsPanel_Files.cpp",
+    "line": 190,
+    "text": "sage::AssetDatabase::Instance().ScanProject(host.CurrentProject().Dir().string());"
+  },
+  {
+    "file": "editor/src/panels/AssetsPanel_Files.cpp",
+    "line": 209,
+    "text": "sage::AssetDatabase::Instance().ScanProject(host.CurrentProject().Dir().string());"
+  },
+  {
+    "file": "editor/src/panels/AssetsPanel_Files.cpp",
+    "line": 424,
+    "text": "if (sage::assets::ImporterRegistry::Instance().Import(source.string(), scene, err)) {"
+  },
+  {
+    "file": "editor/src/panels/AssetsPanel_Import.cpp",
+    "line": 100,
+    "text": "auto* context = sage::EngineContext::CurrentOrNull();"
+  },
+  {
+    "file": "editor/src/panels/AssetsPanel_Item.cpp",
+    "line": 239,
+    "text": "sage::AssetDatabase::Instance().ScanProject(host.CurrentProject().Dir().string());"
+  },
+  {
+    "file": "editor/src/panels/AssetsPanel_Tile.cpp",
+    "line": 217,
+    "text": "const thumbs::Thumb t = thumbs::Get(cover, thumbs::Size::Tile);"
+  },
+  {
+    "file": "editor/src/panels/AssetsPanel_Tile.cpp",
+    "line": 228,
+    "text": "const thumbs::Thumb t = thumbs::Get(path, thumbs::Size::Tile);"
+  },
+  {
+    "file": "editor/src/panels/AssetsPanel_Tile.cpp",
+    "line": 273,
+    "text": "shot = ResourceManager::Instance().GetMaterial(key);"
+  },
+  {
+    "file": "editor/src/panels/AssetsPanel_Tile.cpp",
+    "line": 275,
+    "text": "provisional = ResourceManager::Instance().PendingAsyncTextures() > 0;"
+  },
+  {
+    "file": "editor/src/panels/AssetsPanel_Tile.cpp",
+    "line": 278,
+    "text": "provisional = ResourceManager::Instance().PendingAsyncTextures() > 0;"
+  },
+  {
+    "file": "editor/src/panels/AssetsPanel_Tile.cpp",
+    "line": 317,
+    "text": "if (sage::editor::foldercolors::Get(path, tint)) style.Color = ImVec4(tint.r, tint.g, tint.b, 1.0f);"
+  },
+  {
+    "file": "editor/src/panels/AssetsPanel_Tile.cpp",
+    "line": 356,
+    "text": "} else if (!isDir && visible && thumbs::IsImage(path) && !thumbs::Get(path, thumbs::Size::Tile).Failed) {"
+  },
+  {
+    "file": "editor/src/panels/AssetsPanel_Tile.cpp",
+    "line": 528,
+    "text": "if (sage::editor::foldercolors::Get(item.Path, tint)) style.Color = ImVec4(tint.r, tint.g, tint.b, 1.0f);"
+  },
+  {
+    "file": "editor/src/panels/AssetsPanel_View.cpp",
+    "line": 442,
+    "text": "sage::editor::foldercolors::Get(dir, tint);"
+  },
+  {
+    "file": "editor/src/panels/ConsolePanel.cpp",
+    "line": 178,
+    "text": "const Sage::UI::Style& ui = Sage::UI::Get();"
+  },
+  {
+    "file": "editor/src/panels/GamePanel.cpp",
+    "line": 66,
+    "text": "const Sage::UI::Style& ui = Sage::UI::Get();"
+  },
+  {
+    "file": "editor/src/panels/GamePanel.cpp",
+    "line": 86,
+    "text": "const float pad = Sage::UI::Get().SpacingSM;"
+  },
+  {
+    "file": "editor/src/panels/InputPanel.cpp",
+    "line": 68,
+    "text": "const Sage::UI::Style& ui = Sage::UI::Get();"
+  },
+  {
+    "file": "editor/src/panels/InputPanel.cpp",
+    "line": 184,
+    "text": "const Sage::UI::Style& ui = Sage::UI::Get();"
+  },
+  {
+    "file": "editor/src/panels/InputPanel.cpp",
+    "line": 277,
+    "text": "const Sage::UI::Style& ui = Sage::UI::Get();"
+  },
+  {
+    "file": "editor/src/panels/InputPanelDetail.h",
+    "line": 135,
+    "text": "return ImGui::CalcTextSize(text).x + Sage::UI::Get().PaddingControl * 1.5f;"
+  },
+  {
+    "file": "editor/src/panels/InputPanel_Modals.cpp",
+    "line": 202,
+    "text": "const float bw = (ImGui::GetContentRegionAvail().x - Sage::UI::Get().SpacingSM) * 0.5f;"
+  },
+  {
+    "file": "editor/src/panels/InputPanel_Modals.cpp",
+    "line": 207,
+    "text": "ImGui::SameLine(0.0f, Sage::UI::Get().SpacingSM);"
+  },
+  {
+    "file": "editor/src/panels/InputPanel_Properties.cpp",
+    "line": 41,
+    "text": "const Sage::UI::Style& ui = Sage::UI::Get();"
+  },
+  {
+    "file": "editor/src/panels/InspectorPanel.cpp",
+    "line": 131,
+    "text": "mr.MaterialPtr = ResourceManager::Instance().GetMaterial(mr.MaterialPath);"
+  },
+  {
+    "file": "editor/src/panels/InspectorPanel.cpp",
+    "line": 138,
+    "text": ": ResourceManager::Instance().GetMaterial(slot.Path);"
+  },
+  {
+    "file": "editor/src/panels/InspectorPanel.cpp",
+    "line": 144,
+    "text": "ResourceManager::Instance().GetMaterial(host.InspectedAssetPath().string())) {"
+  },
+  {
+    "file": "editor/src/panels/InspectorPanel_Effects.cpp",
+    "line": 105,
+    "text": "const std::string real = sage::AssetDatabase::Instance().LocatePath(load.Path);"
+  },
+  {
+    "file": "editor/src/panels/InspectorPanel_Effects.cpp",
+    "line": 172,
+    "text": "sage::PathFromUtf8(sage::AssetDatabase::Instance().LocatePath(ref)), ec);"
+  },
+  {
+    "file": "editor/src/panels/InspectorPanel_Entity.cpp",
+    "line": 704,
+    "text": "mesh->MeshPtr = ResourceManager::Instance().GetModel(mesh->Ref.path, mesh->Ref.part);"
+  },
+  {
+    "file": "editor/src/panels/InspectorPanel_Geometry.cpp",
+    "line": 66,
+    "text": "mr.MeshPtr = ResourceManager::Instance().GetPrimitive(mr.Ref.type, mr.Ref.prim);"
+  },
+  {
+    "file": "editor/src/panels/InspectorPanel_Geometry.cpp",
+    "line": 134,
+    "text": "mr.MeshPtr = ResourceManager::Instance().GetPrimitive(mr.Ref.type, mr.Ref.prim);"
+  },
+  {
+    "file": "editor/src/panels/InspectorPanel_Material.cpp",
+    "line": 114,
+    "text": "ResourceManager::Instance().ResolveMaterialTextures(material);"
+  },
+  {
+    "file": "editor/src/panels/InspectorPanel_Material.cpp",
+    "line": 140,
+    "text": "std::shared_ptr<Material> material = ResourceManager::Instance().GetMaterial(pathStr);"
+  },
+  {
+    "file": "editor/src/panels/InspectorPanel_Material.cpp",
+    "line": 177,
+    "text": "ResourceManager::Instance().RefreshMaterialTextures(*material);"
+  },
+  {
+    "file": "editor/src/panels/InspectorPanel_Material.cpp",
+    "line": 252,
+    "text": "material->SaveToFile(sage::AssetDatabase::Instance().LocatePath(pathStr));"
+  },
+  {
+    "file": "editor/src/panels/InspectorPanel_Material.cpp",
+    "line": 259,
+    "text": "if (ImGui::Button(T(\"Revert\"))) ResourceManager::Instance().ReloadMaterial(pathStr);"
+  },
+  {
+    "file": "editor/src/panels/InspectorPanel_Material.cpp",
+    "line": 489,
+    "text": "std::shared_ptr<Mesh> mesh = ResourceManager::Instance().ReloadModel(path);"
+  },
+  {
+    "file": "editor/src/panels/InspectorPanel_Material.cpp",
+    "line": 507,
+    "text": "!fs::exists(sage::AssetDatabase::Instance().LocatePath(slot.Path), ec))"
+  },
+  {
+    "file": "editor/src/panels/InspectorPanel_Material.cpp",
+    "line": 511,
+    "text": "!fs::exists(sage::AssetDatabase::Instance().LocatePath(mr.MaterialPath), ec)) {"
+  },
+  {
+    "file": "editor/src/panels/InspectorPanel_Material.cpp",
+    "line": 519,
+    "text": "if (!slot.Path.empty()) ResourceManager::Instance().ReloadMaterial(slot.Path);"
+  },
+  {
+    "file": "editor/src/panels/InspectorPanel_Material.cpp",
+    "line": 521,
+    "text": "ResourceManager::Instance().ReloadMaterial(mr.MaterialPath);"
+  },
+  {
+    "file": "editor/src/panels/InspectorPanel_Material.cpp",
+    "line": 588,
+    "text": "ResourceManager::Instance().GetPrimitive(chosen));"
+  },
+  {
+    "file": "editor/src/panels/InspectorPanel_Material.cpp",
+    "line": 647,
+    "text": "mr.MeshPtr = animated ? nullptr : ResourceManager::Instance().GetModel(mr.Ref.path, mr.Ref.part);"
+  },
+  {
+    "file": "editor/src/panels/InspectorPanel_Material.cpp",
+    "line": 756,
+    "text": "ResourceManager::Instance().GetMaterial(host.CurrentProject().AssetRef(path)));"
+  },
+  {
+    "file": "editor/src/panels/InspectorPanel_Material.cpp",
+    "line": 793,
+    "text": ": ResourceManager::Instance().GetMaterial(r.Path));"
+  },
+  {
+    "file": "editor/src/panels/InspectorPanel_Material.cpp",
+    "line": 900,
+    "text": ": ResourceManager::Instance().GetMaterial(r.Path);"
+  },
+  {
+    "file": "editor/src/panels/ProblemsView.cpp",
+    "line": 141,
+    "text": "const Sage::UI::Style& ui = Sage::UI::Get();"
+  },
+  {
+    "file": "editor/src/panels/SettingsPanel.cpp",
+    "line": 122,
+    "text": "if (m_trial.Tick(sage::Application::Get().GetWindow(), glfwGetTime()))"
+  },
+  {
+    "file": "editor/src/panels/SettingsPanel.cpp",
+    "line": 140,
+    "text": "const Sage::UI::Style& st = Sage::UI::Get();"
+  },
+  {
+    "file": "editor/src/panels/SettingsPanel.cpp",
+    "line": 293,
+    "text": "const Sage::UI::Style& st = Sage::UI::Get();"
+  },
+  {
+    "file": "editor/src/panels/SettingsPanel.cpp",
+    "line": 360,
+    "text": "ImGui::Dummy(ImVec2(0.0f, Sage::UI::Get().SpacingSM));"
+  },
+  {
+    "file": "editor/src/panels/SettingsPanel.cpp",
+    "line": 369,
+    "text": "m_trial.Revert(sage::Application::Get().GetWindow());"
+  },
+  {
+    "file": "editor/src/panels/SettingsPanel_Screen.cpp",
+    "line": 231,
+    "text": "if (m_trial.Begin(sage::Application::Get().GetWindow(), r, glfwGetTime(), 15.0, &m_trialError))"
+  },
+  {
+    "file": "editor/src/panels/SettingsPanel_Sections.cpp",
+    "line": 92,
+    "text": "const float gap = Sage::UI::Get().SpacingSM;"
+  },
+  {
+    "file": "editor/src/panels/SettingsPanel_Sections.cpp",
+    "line": 240,
+    "text": "const float gap = Sage::UI::Get().SpacingXS;"
+  },
+  {
+    "file": "editor/src/panels/SettingsPanel_Sections.cpp",
+    "line": 329,
+    "text": "const float gap = Sage::UI::Get().SpacingXS;"
+  },
+  {
+    "file": "editor/src/panels/SettingsPanel_Sections.cpp",
+    "line": 472,
+    "text": "sage::rhi::GraphicsDevice& device = sage::rhi::GraphicsDevice::Get();"
+  },
+  {
+    "file": "editor/src/panels/SettingsPanel_Sections.cpp",
+    "line": 535,
+    "text": "ImGui::SetNextItemWidth(-(bw + Sage::UI::Get().SpacingXS));"
+  },
+  {
+    "file": "editor/src/panels/SettingsPanel_Sections.cpp",
+    "line": 545,
+    "text": "ImGui::SameLine(0.0f, Sage::UI::Get().SpacingXS);"
+  },
+  {
+    "file": "editor/src/panels/TopBarPanel.cpp",
+    "line": 91,
+    "text": "const Sage::UI::Style& ui = Sage::UI::Get();"
+  },
+  {
+    "file": "editor/src/panels/TweenPanel.cpp",
+    "line": 73,
+    "text": "glm::vec4 TweenPanel::Current(entt::registry& reg, entt::entity target, const anim::PropertyType& p) const {"
+  },
+  {
+    "file": "editor/src/panels/ViewportPanel.cpp",
+    "line": 336,
+    "text": "float dt = sage::Application::Get().DeltaTime();"
+  },
+  {
+    "file": "editor/src/panels/ViewportPanel_Info.cpp",
+    "line": 65,
+    "text": "const Sage::UI::Style& ui = Sage::UI::Get();"
+  },
+  {
+    "file": "editor/src/panels/ViewportTools.cpp",
+    "line": 246,
+    "text": "const float pad = Sage::UI::Get().SpacingSM;"
+  },
+  {
+    "file": "editor/src/panels/ViewportTools.cpp",
+    "line": 254,
+    "text": "ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(EditorTheme::KitMetrics().TagGap, Sage::UI::Get().SpacingXS));"
+  },
+  {
+    "file": "editor/src/panels/ViewportTools.cpp",
+    "line": 266,
+    "text": "const float groupGap = Sage::UI::Get().SpacingMD;               // между группами"
+  },
+  {
+    "file": "editor/src/ProjectLauncher/ProjectCard.cpp",
+    "line": 87,
+    "text": "const Sage::UI::Style& ui = Sage::UI::Get();"
+  },
+  {
+    "file": "editor/src/ProjectLauncher/ProjectCard.cpp",
+    "line": 95,
+    "text": "const Sage::UI::Style& ui = Sage::UI::Get();"
+  },
+  {
+    "file": "editor/src/ProjectLauncher/ProjectLauncher.cpp",
+    "line": 184,
+    "text": "const Sage::UI::Style& ui = Sage::UI::Get();"
+  },
+  {
+    "file": "editor/src/ProjectLauncher/ProjectLauncher.cpp",
+    "line": 272,
+    "text": "const Sage::UI::Style& ui = Sage::UI::Get();"
+  },
+  {
+    "file": "editor/src/ProjectLauncher/ProjectLauncher.cpp",
+    "line": 338,
+    "text": "const Sage::UI::Style& ui = Sage::UI::Get();"
+  },
+  {
+    "file": "editor/src/ProjectLauncher/ProjectLauncher.cpp",
+    "line": 363,
+    "text": "const Sage::UI::Style& ui = Sage::UI::Get();"
+  },
+  {
+    "file": "editor/src/ProjectLauncher/ProjectLauncher_Dialogs.cpp",
+    "line": 34,
+    "text": "const Sage::UI::Style& ui = Sage::UI::Get();"
+  },
+  {
+    "file": "editor/src/ProjectLauncher/ProjectThumbnail.cpp",
+    "line": 304,
+    "text": "const float k = EditorTheme::Current().Dark ? 0.55f : 0.22f;"
+  },
+  {
+    "file": "editor/src/selftest/PrimitiveShowcase.cpp",
+    "line": 59,
+    "text": "g.Renderer().MeshPtr = ResourceManager::Instance().GetPrimitive(g.Renderer().Ref.type, p);"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestAiGraph.cpp",
+    "line": 113,
+    "text": "for (const auto& [id, r] : sage::ai::GraphDebugger::Get().Runs())"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestAiGraphFrame.cpp",
+    "line": 63,
+    "text": "for (const auto& [id, r] : sage::ai::GraphDebugger::Get().Runs())"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestAiGraphFrame.cpp",
+    "line": 73,
+    "text": "for (const auto& [id, r] : sage::ai::GraphDebugger::Get().Runs())"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestAnimGraph.cpp",
+    "line": 149,
+    "text": "if (!m_animGraph.HasGraph() || m_animGraph.Path() != sage::AssetDatabase::Instance().LocatePath(m_project.AssetRef(created)))"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestAnimWorkspace.cpp",
+    "line": 328,
+    "text": "sage::AssetDatabase::Instance().ScanProject(m_project.Dir().string());"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestAnimWorkspace.cpp",
+    "line": 371,
+    "text": "const std::string path = sage::AssetDatabase::Instance().LocatePath(ref);"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestAnimWorkspace.cpp",
+    "line": 512,
+    "text": "const std::string boxClip = pa ? sage::AssetDatabase::Instance().LocatePath(pa->ClipPath) : std::string();"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestAnimWorkspace.cpp",
+    "line": 528,
+    "text": "createdSkeletal = sage::AssetDatabase::Instance().LocatePath(heroAm.ClipPath);"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestCursorLock.cpp",
+    "line": 29,
+    "text": "auto& window = sage::Application::Get().GetWindow();"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestCursorLock.cpp",
+    "line": 120,
+    "text": "auto& window = sage::Application::Get().GetWindow();"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestFixtureScene.cpp",
+    "line": 43,
+    "text": "AssignMaterial(mr, ref, ResourceManager::Instance().GetMaterial(ref));"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestFrames.cpp",
+    "line": 755,
+    "text": "sage::EngineConfig& cfg = sage::EngineConfig::Get();"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestPrimitives.cpp",
+    "line": 39,
+    "text": "ResourceManager& rm = ResourceManager::Instance();"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestProjectAndAssets.cpp",
+    "line": 564,
+    "text": "auto material = ResourceManager::Instance().GetMaterial(matPath);"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestProjectAndAssets.cpp",
+    "line": 641,
+    "text": "ResourceManager::Instance().GetMaterial(matFile.string());"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestProjectAndAssets.cpp",
+    "line": 695,
+    "text": "mr.MeshPtr = ResourceManager::Instance().GetPrimitive(MeshRef::Type::Sphere);"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestRenderStability.cpp",
+    "line": 42,
+    "text": "const sage::EngineConfig& cfg = sage::EngineConfig::Get();"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestSceneAndPlay.cpp",
+    "line": 26,
+    "text": "auto& rm = ResourceManager::Instance();"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestSelection_CatalogAndLiveFiles.cpp",
+    "line": 152,
+    "text": "sage::AssetDatabase::Instance().ScanProject(m_project.Dir().string());"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestSelection_CatalogAndLiveFiles.cpp",
+    "line": 173,
+    "text": "} else if (!fs::exists(sage::AssetDatabase::Instance().LocatePath(am->ClipPath), ec)) {"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestSelection_CatalogAndLiveFiles.cpp",
+    "line": 205,
+    "text": "ResourceManager::Instance().GetSkinnedModel("
+  },
+  {
+    "file": "editor/src/selftest/SelfTestSelection_CatalogAndLiveFiles.cpp",
+    "line": 208,
+    "text": "ResourceManager::Instance().GetModel(m_project.AssetRef(rigDir / \"rig.gltf\"));"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestSelection_CatalogAndLiveFiles.cpp",
+    "line": 247,
+    "text": "sage::AssetDatabase::Instance().ScanProject(m_project.Dir().string());"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestSelection_CatalogAndLiveFiles.cpp",
+    "line": 258,
+    "text": "ResourceManager::Instance().GetModel(m_project.AssetRef(plain));"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestSelection_CatalogAndLiveFiles.cpp",
+    "line": 306,
+    "text": "const thumbs::Thumb first = thumbs::Get(wide);"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestSelection_CatalogAndLiveFiles.cpp",
+    "line": 315,
+    "text": "ready = thumbs::Get(wide);"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestSelection_CatalogAndLiveFiles.cpp",
+    "line": 388,
+    "text": "thumbs::Thumb bad = thumbs::Get(fake);"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestSelection_CatalogAndLiveFiles.cpp",
+    "line": 391,
+    "text": "bad = thumbs::Get(fake);"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestSelection_CatalogAndLiveFiles.cpp",
+    "line": 498,
+    "text": "ResourceManager& rm = ResourceManager::Instance();"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestSelection_IconsAndDialogs.cpp",
+    "line": 89,
+    "text": "if (!foldercolors::Get(full, got) || std::fabs(got.b - want.b) > 0.001f) {"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestSelection_IconsAndDialogs.cpp",
+    "line": 99,
+    "text": "if (ok && (!foldercolors::Get(full, reloaded) ||"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestSelection_IconsAndDialogs.cpp",
+    "line": 107,
+    "text": "if (ok && foldercolors::Get(full, cleared)) {"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestSelection_IconsAndDialogs.cpp",
+    "line": 365,
+    "text": "sage::AssetDatabase::Instance().ScanProject(m_project.Dir().string());"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestSelection_IconsAndDialogs.cpp",
+    "line": 370,
+    "text": "wall.Renderer().MeshPtr = ResourceManager::Instance().GetPrimitive(MeshRef::Type::Cube);"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestSelection_IconsAndDialogs.cpp",
+    "line": 418,
+    "text": "ResourceManager::Instance().GetPrimitive(MeshRef::Type::Cube);"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestSelection_IconsAndDialogs.cpp",
+    "line": 436,
+    "text": "other.Renderer().MeshPtr = ResourceManager::Instance().GetPrimitive(MeshRef::Type::Cube);"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestSelection_ObjectsAndMarkers.cpp",
+    "line": 470,
+    "text": "if (!foldercolors::Get(dir, got) || std::abs(got.g - 0.80f) > 0.001f) {"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestSelection_ObjectsAndMarkers.cpp",
+    "line": 479,
+    "text": "if (!foldercolors::Get(dir, reloaded) || std::abs(reloaded.g - 0.80f) > 0.001f) {"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestSelection_ObjectsAndMarkers.cpp",
+    "line": 490,
+    "text": "if (!foldercolors::Get(moved, after) || std::abs(after.g - 0.80f) > 0.001f) {"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestSelection_SceneBasics.cpp",
+    "line": 374,
+    "text": "std::shared_ptr<Mesh> mesh = ResourceManager::Instance().GetModel(cr.OutputPath);"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestShaders.cpp",
+    "line": 41,
+    "text": "else if (!ResourceManager::Instance().GetScreenShader(screenMade.string()))"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestShaders.cpp",
+    "line": 45,
+    "text": "auto mat = ResourceManager::Instance().GetMaterial(matPath);"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestShaders.cpp",
+    "line": 108,
+    "text": "ResourceManager::Instance().ReloadChangedShaders();"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestTools_AssetsAndPanels.cpp",
+    "line": 28,
+    "text": "sage::AssetDatabase::Instance().ScanProject(m_project.Dir().string());"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestTools_AssetsAndPanels.cpp",
+    "line": 41,
+    "text": "const std::string full = sage::AssetDatabase::Instance().LocatePath(ref);"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestTools_AssetsAndPanels.cpp",
+    "line": 144,
+    "text": "if (ok && !ResourceManager::Instance().GetModel(ref)) {"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestTools_AssetsAndPanels.cpp",
+    "line": 174,
+    "text": "bmr.MeshPtr = ResourceManager::Instance().GetPrimitive(MeshRef::Type::Cube);"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestTools_AssetsAndPanels.cpp",
+    "line": 308,
+    "text": "const sage::EngineConfig& live = sage::EngineConfig::Get();"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestTools_Authoring.cpp",
+    "line": 418,
+    "text": "mmr.MeshPtr = ResourceManager::Instance().GetModel(mmr.Ref.path, mmr.Ref.part);"
+  },
+  {
+    "file": "editor/src/selftest/SelfTestTools_Authoring.cpp",
+    "line": 545,
+    "text": "sage::AssetDatabase::Instance().ScanProject(m_project.Dir().string());"
+  },
+  {
+    "file": "editor/src/sprite/SpriteEditor.cpp",
+    "line": 169,
+    "text": "m_disk = path.empty() ? std::string() : sage::AssetDatabase::Instance().LocatePath(path);"
+  },
+  {
+    "file": "editor/src/sprite/SpriteEditor_Inspector.cpp",
+    "line": 563,
+    "text": "const fs::path dir = sage::PathFromUtf8(sage::AssetDatabase::Instance().LocatePath(m_atlasFolder));"
+  },
+  {
+    "file": "editor/src/ui/UI.cpp",
+    "line": 306,
+    "text": "const EditorTheme::Metrics& m = EditorTheme::Current().Metric;"
+  },
+  {
+    "file": "editor/src/panels/settings/SettingsUi.cpp",
+    "line": 47,
+    "text": "const Sage::UI::Style& ui = Sage::UI::Get();"
+  },
+  {
+    "file": "editor/src/panels/settings/SettingsUi.cpp",
+    "line": 73,
+    "text": "const Sage::UI::Style& ui = Sage::UI::Get();"
+  },
+  {
+    "file": "editor/src/panels/settings/SettingsUi.cpp",
+    "line": 148,
+    "text": "ImGui::Dummy(ImVec2(0.0f, Sage::UI::Get().SpacingMD));"
+  },
+  {
+    "file": "editor/src/panels/settings/SettingsUi.cpp",
+    "line": 210,
+    "text": "ImGui::Dummy(ImVec2(0.0f, Sage::UI::Get().SpacingXS));"
+  }
+]

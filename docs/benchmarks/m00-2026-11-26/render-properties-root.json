@@ -1,0 +1,6 @@
+{
+  "exit": 3221225477,
+  "seconds": 17.74874490000002,
+  "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine",
+  "reason": "Investigate relative engine/assets/fonts path failure under CTest working directory"
+}

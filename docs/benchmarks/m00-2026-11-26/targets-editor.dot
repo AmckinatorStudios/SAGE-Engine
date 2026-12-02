@@ -1,0 +1,166 @@
+digraph "SAGEEngine" {
+node [
+  fontsize = "12"
+];
+subgraph clusterLegend {
+  label = "Legend";
+  color = black;
+  edge [ style = invis ];
+  legendNode0 [ label = "Executable", shape = egg ];
+  legendNode1 [ label = "Static Library", shape = octagon ];
+  legendNode2 [ label = "Shared Library", shape = doubleoctagon ];
+  legendNode3 [ label = "Module Library", shape = tripleoctagon ];
+  legendNode4 [ label = "Interface Library", shape = pentagon ];
+  legendNode5 [ label = "Object Library", shape = hexagon ];
+  legendNode6 [ label = "Unknown Library", shape = septagon ];
+  legendNode7 [ label = "Custom Target", shape = box ];
+  legendNode0 -> legendNode1 [ style = solid ];
+  legendNode0 -> legendNode2 [ style = solid ];
+  legendNode0 -> legendNode3;
+  legendNode1 -> legendNode4 [ label = "Interface", style = dashed ];
+  legendNode2 -> legendNode5 [ label = "Private", style = dotted ];
+  legendNode3 -> legendNode6 [ style = solid ];
+  legendNode0 -> legendNode7;
+}
+    "node0" [ label = "EnTT\n(EnTT::EnTT)", shape = pentagon ];
+    "node1" [ label = "GenericCodeGen", shape = octagon ];
+    "node2" [ label = "Jolt\n(Jolt::Jolt)", shape = octagon ];
+    "node3" [ label = "MachineIndependent", shape = octagon ];
+    "node3" -> "node1" [ style = dotted ] // MachineIndependent -> GenericCodeGen
+    "node4" [ label = "OSDependent", shape = octagon ];
+    "node3" -> "node4" [ style = dotted ] // MachineIndependent -> OSDependent
+    "node5" [ label = "SPIRV\n(glslang::SPIRV)", shape = octagon ];
+    "node5" -> "node3" [ style = dotted ] // SPIRV -> MachineIndependent
+    "node6" [ label = "SPVRemapper\n(glslang::SPVRemapper)", shape = octagon ];
+    "node7" [ label = "SageEditor", shape = egg ];
+    "node7" -> "node7"  // SageEditor -> SageEditor
+    "node8" [ label = "gdi32", shape = septagon ];
+    "node7" -> "node8" [ style = dotted ] // SageEditor -> gdi32
+    "node9" [ label = "imgui", shape = octagon ];
+    "node10" [ label = "glfw", shape = octagon ];
+    "node11" [ label = "Threads::Threads", shape = pentagon ];
+    "node10" -> "node11" [ style = dotted ] // glfw -> Threads::Threads
+    "node9" -> "node10"  // imgui -> glfw
+    "node12" [ label = "opengl32", shape = septagon ];
+    "node9" -> "node12"  // imgui -> opengl32
+    "node7" -> "node9" [ style = dotted ] // SageEditor -> imgui
+    "node13" [ label = "imguizmo", shape = octagon ];
+    "node13" -> "node9"  // imguizmo -> imgui
+    "node7" -> "node13" [ style = dotted ] // SageEditor -> imguizmo
+    "node14" [ label = "nlohmann_json\n(nlohmann_json::nlohmann_json)", shape = pentagon ];
+    "node7" -> "node14" [ style = dotted ] // SageEditor -> nlohmann_json
+    "node15" [ label = "sage_engine\n(sage::engine)", shape = octagon ];
+    "node15" -> "node0"  // sage_engine -> EnTT
+    "node15" -> "node2" [ style = dotted ] // sage_engine -> Jolt
+    "node15" -> "node5" [ style = dotted ] // sage_engine -> SPIRV
+    "node16" [ label = "dbghelp", shape = septagon ];
+    "node15" -> "node16"  // sage_engine -> dbghelp
+    "node17" [ label = "glad", shape = octagon ];
+    "node15" -> "node17"  // sage_engine -> glad
+    "node15" -> "node10"  // sage_engine -> glfw
+    "node18" [ label = "glm\n(glm::glm)", shape = octagon ];
+    "node19" [ label = "glm-header-only\n(glm::glm-header-only)", shape = pentagon ];
+    "node18" -> "node19"  // glm -> glm-header-only
+    "node15" -> "node18"  // sage_engine -> glm
+    "node20" [ label = "glslang\n(glslang::glslang)", shape = octagon ];
+    "node20" -> "node3" [ style = dotted ] // glslang -> MachineIndependent
+    "node20" -> "node4" [ style = dotted ] // glslang -> OSDependent
+    "node15" -> "node20" [ style = dotted ] // sage_engine -> glslang
+    "node21" [ label = "glslang-default-resource-limits\n(glslang::glslang-default-resource-limits)", shape = octagon ];
+    "node15" -> "node21" [ style = dotted ] // sage_engine -> glslang-default-resource-limits
+    "node22" [ label = "miniaudio", shape = pentagon ];
+    "node15" -> "node22" [ style = dotted ] // sage_engine -> miniaudio
+    "node23" [ label = "miniz", shape = octagon ];
+    "node15" -> "node23" [ style = dotted ] // sage_engine -> miniz
+    "node15" -> "node14"  // sage_engine -> nlohmann_json
+    "node24" [ label = "ole32", shape = septagon ];
+    "node15" -> "node24"  // sage_engine -> ole32
+    "node15" -> "node12"  // sage_engine -> opengl32
+    "node25" [ label = "shell32", shape = septagon ];
+    "node15" -> "node25"  // sage_engine -> shell32
+    "node26" [ label = "sol2", shape = pentagon ];
+    "node27" [ label = "lua54", shape = octagon ];
+    "node26" -> "node27" [ style = dashed ] // sol2 -> lua54
+    "node15" -> "node26"  // sage_engine -> sol2
+    "node28" [ label = "stb", shape = pentagon ];
+    "node15" -> "node28"  // sage_engine -> stb
+    "node29" [ label = "tinygltf", shape = pentagon ];
+    "node15" -> "node29" [ style = dotted ] // sage_engine -> tinygltf
+    "node30" [ label = "tinyobjloader", shape = octagon ];
+    "node15" -> "node30" [ style = dotted ] // sage_engine -> tinyobjloader
+    "node31" [ label = "uuid", shape = septagon ];
+    "node15" -> "node31"  // sage_engine -> uuid
+    "node32" [ label = "vma", shape = pentagon ];
+    "node33" [ label = "Vulkan-Headers\n(Vulkan::Headers)", shape = pentagon ];
+    "node32" -> "node33" [ style = dashed ] // vma -> Vulkan-Headers
+    "node15" -> "node32" [ style = dotted ] // sage_engine -> vma
+    "node34" [ label = "volk", shape = octagon ];
+    "node34" -> "node33"  // volk -> Vulkan-Headers
+    "node15" -> "node34" [ style = dotted ] // sage_engine -> volk
+    "node35" [ label = "ws2_32", shape = septagon ];
+    "node15" -> "node35"  // sage_engine -> ws2_32
+    "node7" -> "node15" [ style = dotted ] // SageEditor -> sage_engine
+    "node36" [ label = "user32", shape = septagon ];
+    "node7" -> "node36" [ style = dotted ] // SageEditor -> user32
+    "node37" [ label = "SagePlayer", shape = egg ];
+    "node37" -> "node37"  // SagePlayer -> SagePlayer
+    "node37" -> "node14" [ style = dotted ] // SagePlayer -> nlohmann_json
+    "node37" -> "node15" [ style = dotted ] // SagePlayer -> sage_engine
+    "node38" [ label = "TestGame", shape = egg ];
+    "node38" -> "node38"  // TestGame -> TestGame
+    "node38" -> "node14" [ style = dotted ] // TestGame -> nlohmann_json
+    "node38" -> "node15" [ style = dotted ] // TestGame -> sage_engine
+    "node39" [ label = "example_stats", shape = tripleoctagon ];
+    "node39" -> "node7" [ style = dotted ] // example_stats -> SageEditor
+    "node39" -> "node39"  // example_stats -> example_stats
+    "node40" [ label = "sage_api", shape = egg ];
+    "node40" -> "node15" [ style = dotted ] // sage_api -> sage_engine
+    "node41" [ label = "sage_bench", shape = egg ];
+    "node41" -> "node14" [ style = dotted ] // sage_bench -> nlohmann_json
+    "node41" -> "node15" [ style = dotted ] // sage_bench -> sage_engine
+    "node42" [ label = "sage_build", shape = egg ];
+    "node42" -> "node14" [ style = dotted ] // sage_build -> nlohmann_json
+    "node42" -> "node15" [ style = dotted ] // sage_build -> sage_engine
+    "node43" [ label = "sage_crash_probe", shape = egg ];
+    "node43" -> "node15" [ style = dotted ] // sage_crash_probe -> sage_engine
+    "node44" [ label = "sage_editorstate_tests", shape = egg ];
+    "node45" [ label = "sage_exit_probe", shape = egg ];
+    "node45" -> "node15" [ style = dotted ] // sage_exit_probe -> sage_engine
+    "node46" [ label = "sage_extension_fixture", shape = tripleoctagon ];
+    "node46" -> "node0" [ style = dotted ] // sage_extension_fixture -> EnTT
+    "node46" -> "node18" [ style = dotted ] // sage_extension_fixture -> glm
+    "node46" -> "node14" [ style = dotted ] // sage_extension_fixture -> nlohmann_json
+    "node47" [ label = "sage_extension_tests", shape = egg ];
+    "node47" -> "node15" [ style = dotted ] // sage_extension_tests -> sage_engine
+    "node47" -> "node46"  // sage_extension_tests -> sage_extension_fixture
+    "node48" [ label = "sage_lifecycle_fixture_first", shape = tripleoctagon ];
+    "node49" [ label = "sage_lifecycle_fixture_second", shape = tripleoctagon ];
+    "node50" [ label = "sage_lifecycle_tests", shape = egg ];
+    "node50" -> "node11" [ style = dotted ] // sage_lifecycle_tests -> Threads::Threads
+    "node50" -> "node16" [ style = dotted ] // sage_lifecycle_tests -> dbghelp
+    "node50" -> "node48"  // sage_lifecycle_tests -> sage_lifecycle_fixture_first
+    "node50" -> "node49"  // sage_lifecycle_tests -> sage_lifecycle_fixture_second
+    "node51" [ label = "sage_opengl_shader_lifetime_tests", shape = egg ];
+    "node51" -> "node17" [ style = dotted ] // sage_opengl_shader_lifetime_tests -> glad
+    "node51" -> "node10" [ style = dotted ] // sage_opengl_shader_lifetime_tests -> glfw
+    "node51" -> "node15" [ style = dotted ] // sage_opengl_shader_lifetime_tests -> sage_engine
+    "node52" [ label = "sage_opengl_texture_upload_tests", shape = egg ];
+    "node52" -> "node17" [ style = dotted ] // sage_opengl_texture_upload_tests -> glad
+    "node52" -> "node10" [ style = dotted ] // sage_opengl_texture_upload_tests -> glfw
+    "node52" -> "node15" [ style = dotted ] // sage_opengl_texture_upload_tests -> sage_engine
+    "node53" [ label = "sage_render_tests", shape = egg ];
+    "node53" -> "node10" [ style = dotted ] // sage_render_tests -> glfw
+    "node53" -> "node15" [ style = dotted ] // sage_render_tests -> sage_engine
+    "node54" [ label = "sage_scene_save_tests", shape = egg ];
+    "node54" -> "node15" [ style = dotted ] // sage_scene_save_tests -> sage_engine
+    "node55" [ label = "sage_scheduler_tests", shape = egg ];
+    "node55" -> "node15" [ style = dotted ] // sage_scheduler_tests -> sage_engine
+    "node56" [ label = "sage_streaming_tests", shape = egg ];
+    "node56" -> "node15" [ style = dotted ] // sage_streaming_tests -> sage_engine
+    "node57" [ label = "sage_tests", shape = egg ];
+    "node57" -> "node9" [ style = dotted ] // sage_tests -> imgui
+    "node57" -> "node13" [ style = dotted ] // sage_tests -> imguizmo
+    "node57" -> "node14" [ style = dotted ] // sage_tests -> nlohmann_json
+    "node57" -> "node15" [ style = dotted ] // sage_tests -> sage_engine
+    "node57" -> "node29" [ style = dotted ] // sage_tests -> tinygltf
+}

@@ -1,0 +1,62 @@
+{
+  "startup_marker_seconds": {
+    "samples": [
+      0.6863795999997819,
+      0.5127279000007547,
+      0.48832670000047074,
+      0.4754078000005393,
+      0.4890218000000459
+    ],
+    "median": 0.4890218000000459,
+    "min": 0.4754078000005393,
+    "max": 0.6863795999997819
+  },
+  "incremental_seconds": {
+    "samples": [
+      4.411448099999689,
+      4.614583800001128,
+      4.614165099999809,
+      4.634357999999338,
+      4.735752500000672
+    ],
+    "median": 4.614583800001128
+  },
+  "testgame_memory": [
+    {
+      "name": "testgame-0",
+      "seconds": 15.117022900001757,
+      "peak_sampled_working_set": 360747008,
+      "peak_sampled_private_bytes": 400945152
+    },
+    {
+      "name": "testgame-1",
+      "seconds": 0.8854204999988724,
+      "peak_sampled_working_set": 129949696,
+      "peak_sampled_private_bytes": 232980480
+    },
+    {
+      "name": "testgame-2",
+      "seconds": 0.8629623000015272,
+      "peak_sampled_working_set": 129576960,
+      "peak_sampled_private_bytes": 231178240
+    },
+    {
+      "name": "testgame-3",
+      "seconds": 0.8494399000010162,
+      "peak_sampled_working_set": 129691648,
+      "peak_sampled_private_bytes": 233324544
+    },
+    {
+      "name": "testgame-4",
+      "seconds": 0.8841480000010051,
+      "peak_sampled_working_set": 129654784,
+      "peak_sampled_private_bytes": 235118592
+    },
+    {
+      "name": "testgame-smoke",
+      "seconds": 29.82508659999803,
+      "peak_sampled_working_set": 145031168,
+      "peak_sampled_private_bytes": 235241472
+    }
+  ]
+}

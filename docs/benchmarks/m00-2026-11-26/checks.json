@@ -1,0 +1,50 @@
+[
+  {
+    "command": "python scripts\\check_asset_slots.py",
+    "exit": 0
+  },
+  {
+    "command": "python scripts\\check_components.py",
+    "exit": 0
+  },
+  {
+    "command": "python scripts\\check_file_size.py",
+    "exit": 0
+  },
+  {
+    "command": "python scripts\\check_imgui_pairs.py",
+    "exit": 0
+  },
+  {
+    "command": "python scripts\\check_layers.py",
+    "exit": 0
+  },
+  {
+    "command": "python scripts\\check_localization.py",
+    "exit": 1
+  },
+  {
+    "command": "python scripts\\check_menu_style.py",
+    "exit": 0
+  },
+  {
+    "command": "python scripts\\check_paths.py",
+    "exit": 0
+  },
+  {
+    "command": "python scripts\\check_popup_ids.py",
+    "exit": 0
+  },
+  {
+    "command": "python scripts\\check_release_ui.py",
+    "exit": 0
+  },
+  {
+    "command": "python scripts\\check_rhi_boundary.py",
+    "exit": 0
+  },
+  {
+    "command": "python scripts\\check_ui_kit.py",
+    "exit": 0
+  }
+]

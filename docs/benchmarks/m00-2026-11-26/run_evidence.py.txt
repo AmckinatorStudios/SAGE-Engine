@@ -1,0 +1,32 @@
+import subprocess,pathlib,json,time,os,ctypes,statistics
+root=pathlib.Path(__file__).resolve().parents[2]; build=root/'build/audit-m00'; out=build/'artifacts'; records=[]
+class Memory(ctypes.Structure):
+    _fields_=[('cb',ctypes.c_ulong),('faults',ctypes.c_ulong)]+[(x,ctypes.c_size_t) for x in ['peak_working','working','peak_paged','paged','peak_nonpaged','nonpaged','pagefile','peak_pagefile','private']]
+def run(name,cmd,cwd=None,env=None,timeout=180,marker=None,marker_file=None):
+    cwd=cwd or out; cwd.mkdir(parents=True,exist_ok=True)
+    if marker_file and marker_file.exists():marker_file.unlink()
+    start=time.perf_counter(); samples=[];ready=None;timedout=False
+    with (out/(name+'.log')).open('wb') as f:
+        p=subprocess.Popen([str(x) for x in cmd],cwd=cwd,env=dict(os.environ,PYTHONIOENCODING='utf-8',**(env or {})),stdout=f,stderr=subprocess.STDOUT)
+        while p.poll() is None:
+            m=Memory();m.cb=ctypes.sizeof(m)
+            if ctypes.windll.psapi.GetProcessMemoryInfo(ctypes.c_void_p(int(p._handle)),ctypes.byref(m),m.cb):samples.append([time.perf_counter()-start,m.working,m.private])
+            if marker_file and ready is None and marker_file.exists() and marker in marker_file.read_bytes():ready=time.perf_counter()-start
+            if time.perf_counter()-start>timeout:timedout=True;p.kill();p.wait();break
+            time.sleep(.01)
+    rec={'name':name,'command':[str(x) for x in cmd],'cwd':str(cwd),'env':env or {},'exit':p.returncode,'timeout':timedout,'seconds':time.perf_counter()-start,'startup_marker_seconds':ready,'peak_sampled_working_set':max((s[1] for s in samples),default=None),'peak_sampled_private_bytes':max((s[2] for s in samples),default=None)}
+    (out/(name+'-memory.json')).write_text(json.dumps(samples));records.append(rec);(out/'runs.json').write_text(json.dumps(records,indent=2));print(name,rec['exit'],round(rec['seconds'],3),flush=True)
+    return rec
+run('ctest',['ctest','--test-dir',build,'--output-on-failure','--timeout','180'],timeout=900)
+run('render-properties',[build/'tests/render/sage_render_tests.exe','--properties','--references',root/'tests/render/references'],timeout=240)
+run('exit-probe',[build/'tests/sage_exit_probe.exe'],timeout=60)
+for i in range(3):run('bench-'+str(i),[build/'tests/sage_bench.exe'],timeout=120)
+game=build/'tests/integration/testgame';base={'SAGE_TESTGAME_AUTOPILOT':'1','SAGE_WINDOW_WIDTH':'1280','SAGE_WINDOW_HEIGHT':'720','SAGE_VSYNC':'0','SAGE_FRAME_CAP':'0','SAGE_QUALITY':'medium','SAGE_BACKEND':'opengl','SAGE_SCREENSHOT_AT_FRAME':'120'}
+for i in range(5):
+    env=dict(base,SAGE_SCREENSHOT_PATH=str(out/('testgame-'+str(i)+'.png')))
+    run('testgame-'+str(i),[game/'TestGame.exe'],cwd=game,env=env,timeout=90,marker=b'TESTGAME: started',marker_file=game/'sage_engine.log')
+
+env=dict(base,SAGE_FRAME_CAP="60",SAGE_SCREENSHOT_AT_FRAME="1800",SAGE_SCREENSHOT_PATH=str(out/"testgame-smoke.png"))
+run("testgame-smoke",[game/"TestGame.exe"],cwd=game,env=env,timeout=90)
+
+run("player-smoke",[build/"runtime/SagePlayer.exe",build/"player-fixture/project.sageproj"],env={"SAGE_BACKEND":"opengl","SAGE_VSYNC":"0","SAGE_SCREENSHOT_AT_FRAME":"10","SAGE_SCREENSHOT_PATH":str(out/"player-smoke.png")},timeout=60)

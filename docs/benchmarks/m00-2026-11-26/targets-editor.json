@@ -1,0 +1,2649 @@
+{
+  "GenericCodeGen::@92fb6202d5a0d7224726": {
+    "name": "GenericCodeGen",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [],
+    "link": {}
+  },
+  "Jolt::@73a5d639fd0db30d1896": {
+    "name": "Jolt",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [],
+    "link": {}
+  },
+  "MachineIndependent::@92fb6202d5a0d7224726": {
+    "name": "MachineIndependent",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653"
+    ],
+    "link": {}
+  },
+  "OSDependent::@f9e4efb89af260e1e653": {
+    "name": "OSDependent",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [],
+    "link": {}
+  },
+  "SPIRV::@914a34d8f013d8ee5b57": {
+    "name": "SPIRV",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653"
+    ],
+    "link": {}
+  },
+  "SPVRemapper::@914a34d8f013d8ee5b57": {
+    "name": "SPVRemapper",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [],
+    "link": {}
+  },
+  "SageEditor::@ed37844f285895dce70e": {
+    "name": "SageEditor",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "imgui::@6890427a1f51a3e7e1df",
+      "imguizmo::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "glslang::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "-mwindows",
+          "role": "flags"
+        },
+        {
+          "backtrace": 3,
+          "fragment": "-Wl,--strip-debug",
+          "role": "flags"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "-Wl,--export-all-symbols",
+          "role": "flags"
+        },
+        {
+          "backtrace": 5,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 5,
+          "fragment": "libimgui.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 5,
+          "fragment": "libimguizmo.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 6,
+          "fragment": "-lgdi32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 6,
+          "fragment": "-luser32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 11,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 16,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 16,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 17,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 18,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 18,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 18,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 18,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 18,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 5,
+          "fragment": "libimgui.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 18,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "SagePlayer::@dcf6d6b3a78d87189fa9": {
+    "name": "SagePlayer",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "glslang::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "-Wl,--strip-debug",
+          "role": "flags"
+        },
+        {
+          "backtrace": 5,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 11,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 11,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 15,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 15,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 16,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 17,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 17,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 17,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 17,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 17,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 17,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "TestGame::@12b9446702ae54d2cdc4": {
+    "name": "TestGame",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "glslang::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "-Wl,--strip-debug",
+          "role": "flags"
+        },
+        {
+          "backtrace": 5,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 11,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 11,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 15,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 15,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 16,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 17,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 17,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 17,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 17,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 17,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 17,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "example_stats::@3653ea29b1b7a48d4eb9": {
+    "name": "example_stats",
+    "type": "MODULE_LIBRARY",
+    "dependencies": [
+      "SageEditor::@ed37844f285895dce70e"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "-Wl,--strip-debug",
+          "role": "flags"
+        },
+        {
+          "backtrace": 5,
+          "fragment": "editor\\libSageEditor.dll.a",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "glad::@6890427a1f51a3e7e1df": {
+    "name": "glad",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [],
+    "link": {}
+  },
+  "glfw::@0bd4c09251d1995b3838": {
+    "name": "glfw",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [],
+    "link": {}
+  },
+  "glm::@9f2a6207bc1b49410d66": {
+    "name": "glm",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [],
+    "link": {}
+  },
+  "glslang::@92fb6202d5a0d7224726": {
+    "name": "glslang",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653"
+    ],
+    "link": {}
+  },
+  "glslang-default-resource-limits::@92fb6202d5a0d7224726": {
+    "name": "glslang-default-resource-limits",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [],
+    "link": {}
+  },
+  "imgui::@6890427a1f51a3e7e1df": {
+    "name": "imgui",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [
+      "glfw::@0bd4c09251d1995b3838"
+    ],
+    "link": {}
+  },
+  "imguizmo::@6890427a1f51a3e7e1df": {
+    "name": "imguizmo",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [
+      "imgui::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838"
+    ],
+    "link": {}
+  },
+  "lua54::@6890427a1f51a3e7e1df": {
+    "name": "lua54",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [],
+    "link": {}
+  },
+  "miniz::@6890427a1f51a3e7e1df": {
+    "name": "miniz",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [],
+    "link": {}
+  },
+  "sage_api::@dc9491be169b5bee911b": {
+    "name": "sage_api",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "glslang::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 9,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_bench::@a44f0ac069e85531cdee": {
+    "name": "sage_bench",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "glslang::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 9,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_build::@8c6fce85d589719072d8": {
+    "name": "sage_build",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "glslang::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 9,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_crash_probe::@a44f0ac069e85531cdee": {
+    "name": "sage_crash_probe",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "glslang::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 9,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_editorstate_tests::@a44f0ac069e85531cdee": {
+    "name": "sage_editorstate_tests",
+    "type": "EXECUTABLE",
+    "dependencies": [],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_engine::@4088515cb4035b412499": {
+    "name": "sage_engine",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "glslang::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896"
+    ],
+    "link": {}
+  },
+  "sage_exit_probe::@a44f0ac069e85531cdee": {
+    "name": "sage_exit_probe",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "glslang::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 9,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_extension_fixture::@47f17c4b0045563f66a1": {
+    "name": "sage_extension_fixture",
+    "type": "MODULE_LIBRARY",
+    "dependencies": [
+      "glm::@9f2a6207bc1b49410d66"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_extension_tests::@47f17c4b0045563f66a1": {
+    "name": "sage_extension_tests",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "glslang::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499",
+      "sage_extension_fixture::@47f17c4b0045563f66a1"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 9,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_lifecycle_fixture_first::@e7d8e90cb4e846b3a5ad": {
+    "name": "sage_lifecycle_fixture_first",
+    "type": "MODULE_LIBRARY",
+    "dependencies": [],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_lifecycle_fixture_second::@e7d8e90cb4e846b3a5ad": {
+    "name": "sage_lifecycle_fixture_second",
+    "type": "MODULE_LIBRARY",
+    "dependencies": [],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_lifecycle_tests::@e7d8e90cb4e846b3a5ad": {
+    "name": "sage_lifecycle_tests",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "sage_lifecycle_fixture_first::@e7d8e90cb4e846b3a5ad",
+      "sage_lifecycle_fixture_second::@e7d8e90cb4e846b3a5ad"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_opengl_shader_lifetime_tests::@b3e797cb8ad623e20ce3": {
+    "name": "sage_opengl_shader_lifetime_tests",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "glslang::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 9,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_opengl_texture_upload_tests::@b3e797cb8ad623e20ce3": {
+    "name": "sage_opengl_texture_upload_tests",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "glslang::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 9,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_render_tests::@b3e797cb8ad623e20ce3": {
+    "name": "sage_render_tests",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "glslang::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 9,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_scene_save_tests::@47f17c4b0045563f66a1": {
+    "name": "sage_scene_save_tests",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "glslang::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 9,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_scheduler_tests::@47f17c4b0045563f66a1": {
+    "name": "sage_scheduler_tests",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "glslang::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 9,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_streaming_tests::@47f17c4b0045563f66a1": {
+    "name": "sage_streaming_tests",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "glslang::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 9,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "sage_tests::@a44f0ac069e85531cdee": {
+    "name": "sage_tests",
+    "type": "EXECUTABLE",
+    "dependencies": [
+      "miniz::@6890427a1f51a3e7e1df",
+      "lua54::@6890427a1f51a3e7e1df",
+      "glad::@6890427a1f51a3e7e1df",
+      "imgui::@6890427a1f51a3e7e1df",
+      "imguizmo::@6890427a1f51a3e7e1df",
+      "volk::@6890427a1f51a3e7e1df",
+      "glfw::@0bd4c09251d1995b3838",
+      "glm::@9f2a6207bc1b49410d66",
+      "tinyobjloader::@d1ba97a9c00728bf4d7c",
+      "glslang-default-resource-limits::@92fb6202d5a0d7224726",
+      "GenericCodeGen::@92fb6202d5a0d7224726",
+      "glslang::@92fb6202d5a0d7224726",
+      "MachineIndependent::@92fb6202d5a0d7224726",
+      "OSDependent::@f9e4efb89af260e1e653",
+      "SPIRV::@914a34d8f013d8ee5b57",
+      "Jolt::@73a5d639fd0db30d1896",
+      "sage_engine::@4088515cb4035b412499"
+    ],
+    "link": {
+      "commandFragments": [
+        {
+          "fragment": "-O3 -DNDEBUG",
+          "role": "flags"
+        },
+        {
+          "fragment": "",
+          "role": "flags"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "engine\\libsage_engine.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "libimgui.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "libimguizmo.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "libglad.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glm-build\\glm\\libglm.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 7,
+          "fragment": "liblua54.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\tinyobjloader-build\\libtinyobjloader.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 8,
+          "fragment": "libminiz.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 9,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\jolt-build\\libJolt.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "libvolk.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libglslang-default-resource-limits.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 10,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\SPIRV\\libSPIRV.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libMachineIndependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 12,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\OSDependent\\Windows\\libOSDependent.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 13,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glslang-build\\glslang\\libGenericCodeGen.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-ldbghelp",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lws2_32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lshell32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lole32",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-luuid",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 2,
+          "fragment": "libimgui.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 4,
+          "fragment": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\_deps\\glfw-build\\src\\libglfw3.a",
+          "role": "libraries"
+        },
+        {
+          "backtrace": 14,
+          "fragment": "-lopengl32",
+          "role": "libraries"
+        },
+        {
+          "fragment": "-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32",
+          "role": "libraries"
+        }
+      ],
+      "language": "CXX"
+    }
+  },
+  "tinyobjloader::@d1ba97a9c00728bf4d7c": {
+    "name": "tinyobjloader",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [],
+    "link": {}
+  },
+  "uninstall::@9e5c034ef7dbbd36bb54": {
+    "name": "uninstall",
+    "type": "UTILITY",
+    "dependencies": [],
+    "link": {}
+  },
+  "update_mappings::@0bd4c09251d1995b3838": {
+    "name": "update_mappings",
+    "type": "UTILITY",
+    "dependencies": [],
+    "link": {}
+  },
+  "volk::@6890427a1f51a3e7e1df": {
+    "name": "volk",
+    "type": "STATIC_LIBRARY",
+    "dependencies": [],
+    "link": {}
+  }
+}

@@ -1,0 +1,77 @@
+[
+  {
+    "file": "runtime/src/PlayerLayer.cpp",
+    "line": 76,
+    "text": "sage::Application& app = sage::Application::Get();"
+  },
+  {
+    "file": "runtime/src/PlayerLayer.cpp",
+    "line": 114,
+    "text": "sage::Application& app = sage::Application::Get();"
+  },
+  {
+    "file": "runtime/src/PlayerLayer.cpp",
+    "line": 121,
+    "text": "const sage::EngineConfig& cfg = sage::EngineConfig::Get();"
+  },
+  {
+    "file": "runtime/src/PlayerLayer.cpp",
+    "line": 209,
+    "text": "sage::AssetDatabase::Instance().Clear();"
+  },
+  {
+    "file": "runtime/src/PlayerLayer.cpp",
+    "line": 216,
+    "text": "sage::AssetDatabase::Instance().LoadIndex(assetIndex);"
+  },
+  {
+    "file": "runtime/src/PlayerLayer.cpp",
+    "line": 218,
+    "text": "sage::AssetDatabase::Instance().ScanProject(\".\");"
+  },
+  {
+    "file": "runtime/src/PlayerLayer.cpp",
+    "line": 317,
+    "text": "Window& window = sage::Application::Get().GetWindow();"
+  },
+  {
+    "file": "runtime/src/PlayerLayer.cpp",
+    "line": 343,
+    "text": "sage::Application::Get().Close();"
+  },
+  {
+    "file": "runtime/src/PlayerLayer.cpp",
+    "line": 363,
+    "text": "ResourceManager::Instance().Clear();"
+  },
+  {
+    "file": "runtime/src/PlayerLayer.cpp",
+    "line": 368,
+    "text": "sage::Application& app = sage::Application::Get();"
+  },
+  {
+    "file": "runtime/src/PlayerLayer_Render.cpp",
+    "line": 62,
+    "text": "sage::Application& app = sage::Application::Get();"
+  },
+  {
+    "file": "runtime/src/PlayerLayer_Render.cpp",
+    "line": 66,
+    "text": "const sage::EngineConfig& cfg = sage::EngineConfig::Get();"
+  },
+  {
+    "file": "runtime/src/PlayerLayer_Render.cpp",
+    "line": 527,
+    "text": "sage::Application& app = sage::Application::Get();"
+  },
+  {
+    "file": "runtime/src/PlayerLayer_Scene.cpp",
+    "line": 106,
+    "text": "sage::Application& app = sage::Application::Get();"
+  },
+  {
+    "file": "runtime/src/PlayerLayer_Scene.cpp",
+    "line": 129,
+    "text": "m_scripts->BindWindow(&sage::Application::Get().GetWindow());"
+  }
+]

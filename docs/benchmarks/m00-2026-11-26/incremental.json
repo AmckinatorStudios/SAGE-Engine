@@ -1,0 +1,27 @@
+{
+  "target": "sage_bench",
+  "translation_unit": "engine/src/sage/core/Log.cpp",
+  "method": "timestamp-only touch; build; restore original timestamp after all five samples",
+  "samples": [
+    {
+      "seconds": 4.411448099999689,
+      "exit": 0
+    },
+    {
+      "seconds": 4.614583800001128,
+      "exit": 0
+    },
+    {
+      "seconds": 4.614165099999809,
+      "exit": 0
+    },
+    {
+      "seconds": 4.634357999999338,
+      "exit": 0
+    },
+    {
+      "seconds": 4.735752500000672,
+      "exit": 0
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "exit": 0,
+  "complete": true,
+  "targets": [
+    "sage_lifecycle_tests",
+    "sage_bench",
+    "sage_exit_probe",
+    "SagePlayer",
+    "sage_render_tests",
+    "sage_extension_tests",
+    "sage_scheduler_tests",
+    "sage_streaming_tests",
+    "sage_scene_save_tests",
+    "sage_editorstate_tests",
+    "sage_opengl_texture_upload_tests",
+    "sage_opengl_shader_lifetime_tests",
+    "TestGame"
+  ]
+}

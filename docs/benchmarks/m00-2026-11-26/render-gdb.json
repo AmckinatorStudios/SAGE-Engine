@@ -1,0 +1,5 @@
+{
+  "timeout_seconds": 120,
+  "result": "debugger timed out before reaching prior crash; no stack trace obtained",
+  "command": "gdb --batch -ex \"set pagination off\" -ex run -ex \"thread apply all bt\" --args build/audit-m00/tests/render/sage_render_tests.exe --properties --references tests/render/references"
+}

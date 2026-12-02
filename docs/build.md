@@ -183,6 +183,15 @@ cmake --build build --config Release
 ```
 Или открой папку в Visual Studio через "Open Folder" — она сама подхватит CMake.
 
+При сборке SageEditor с MinGW GCC CMake копирует используемые DLL рантайма
+компилятора рядом с `SageEditor.exe`. Запускай редактор из этой папки.
+На Windows с графической сессией smoke-тест проверяет запуск и отрисовку
+стартового окна с системным `PATH`:
+
+```powershell
+ctest --test-dir build -C Release --output-on-failure -R '^sage_editor_mingw_startup$'
+```
+
 ### macOS (Apple Silicon)
 ```bash
 brew install cmake ninja

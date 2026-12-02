@@ -1,0 +1,802 @@
+{
+  "measured_at_utc": "2026-11-25T12:14:51.954037+00:00",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "verification_and_device": [
+    "\u001b[37m[15:14:49.936] [INFO ] [Vulkan] Vulkan 1.4.341 — NVIDIA GeForce RTX 3050 (дискретная)\u001b[0m",
+    "Vulkan 1.4.341 — NVIDIA GeForce RTX 3050 (дискретная)",
+    "Compiler: 14.2.0",
+    "Build: Release (NDEBUG)",
+    "PASS: 48 image roundtrips, all subresources, allocation reuse and factory lifetime"
+  ],
+  "method": "CPU wall time: image allocation + staging allocation/write + copy + mip blits + shader barrier + queue wait; destruction excluded; one warmup per mode/size; 11 samples; alternating order; full RGBA8 mip chains",
+  "summaries": [
+    {
+      "side": 64,
+      "separate": {
+        "samples": 11,
+        "textures": 64,
+        "median_ms": 17.5398,
+        "p95_ms_nearest_rank": 21.2559,
+        "submissions": 128,
+        "median_wait_ms": 12.9905
+      },
+      "batched": {
+        "samples": 11,
+        "textures": 64,
+        "median_ms": 10.9943,
+        "p95_ms_nearest_rank": 11.8272,
+        "submissions": 64,
+        "median_wait_ms": 7.8186
+      },
+      "median_time_reduction_percent": 37.317985381817344
+    },
+    {
+      "side": 512,
+      "separate": {
+        "samples": 11,
+        "textures": 64,
+        "median_ms": 32.1526,
+        "p95_ms_nearest_rank": 33.0208,
+        "submissions": 128,
+        "median_wait_ms": 23.1737
+      },
+      "batched": {
+        "samples": 11,
+        "textures": 64,
+        "median_ms": 25.1018,
+        "p95_ms_nearest_rank": 27.1675,
+        "submissions": 64,
+        "median_wait_ms": 18.3057
+      },
+      "median_time_reduction_percent": 21.929175245547793
+    },
+    {
+      "side": 2048,
+      "separate": {
+        "samples": 11,
+        "textures": 8,
+        "median_ms": 32.4924,
+        "p95_ms_nearest_rank": 34.3478,
+        "submissions": 16,
+        "median_wait_ms": 21.3735
+      },
+      "batched": {
+        "samples": 11,
+        "textures": 8,
+        "median_ms": 32.4291,
+        "p95_ms_nearest_rank": 33.7315,
+        "submissions": 8,
+        "median_wait_ms": 20.4247
+      },
+      "median_time_reduction_percent": 0.19481478745800862
+    }
+  ],
+  "raw_samples": [
+    {
+      "mode": "batched",
+      "side": 64,
+      "textures": 64,
+      "sample": 0,
+      "total_ms": 10.9943,
+      "submissions": 64,
+      "record_ms": 0.9389,
+      "submit_ms": 1.5298,
+      "wait_ms": 7.9266
+    },
+    {
+      "mode": "separate",
+      "side": 64,
+      "textures": 64,
+      "sample": 0,
+      "total_ms": 21.2559,
+      "submissions": 128,
+      "record_ms": 1.5068,
+      "submit_ms": 3.6191,
+      "wait_ms": 15.0814
+    },
+    {
+      "mode": "separate",
+      "side": 64,
+      "textures": 64,
+      "sample": 1,
+      "total_ms": 19.1371,
+      "submissions": 128,
+      "record_ms": 1.3707,
+      "submit_ms": 3.3029,
+      "wait_ms": 13.5261
+    },
+    {
+      "mode": "batched",
+      "side": 64,
+      "textures": 64,
+      "sample": 1,
+      "total_ms": 11.8272,
+      "submissions": 64,
+      "record_ms": 1.03,
+      "submit_ms": 1.7984,
+      "wait_ms": 8.299
+    },
+    {
+      "mode": "batched",
+      "side": 64,
+      "textures": 64,
+      "sample": 2,
+      "total_ms": 11.2064,
+      "submissions": 64,
+      "record_ms": 0.837,
+      "submit_ms": 1.3978,
+      "wait_ms": 8.4281
+    },
+    {
+      "mode": "separate",
+      "side": 64,
+      "textures": 64,
+      "sample": 2,
+      "total_ms": 16.6284,
+      "submissions": 128,
+      "record_ms": 0.9925,
+      "submit_ms": 2.4541,
+      "wait_ms": 12.5459
+    },
+    {
+      "mode": "separate",
+      "side": 64,
+      "textures": 64,
+      "sample": 3,
+      "total_ms": 18.3845,
+      "submissions": 128,
+      "record_ms": 1.0337,
+      "submit_ms": 3.6626,
+      "wait_ms": 12.9905
+    },
+    {
+      "mode": "batched",
+      "side": 64,
+      "textures": 64,
+      "sample": 3,
+      "total_ms": 11.2281,
+      "submissions": 64,
+      "record_ms": 0.7863,
+      "submit_ms": 2.3558,
+      "wait_ms": 7.5475
+    },
+    {
+      "mode": "batched",
+      "side": 64,
+      "textures": 64,
+      "sample": 4,
+      "total_ms": 10.413,
+      "submissions": 64,
+      "record_ms": 0.8243,
+      "submit_ms": 1.5159,
+      "wait_ms": 7.5375
+    },
+    {
+      "mode": "separate",
+      "side": 64,
+      "textures": 64,
+      "sample": 4,
+      "total_ms": 17.5398,
+      "submissions": 128,
+      "record_ms": 1.0295,
+      "submit_ms": 2.7602,
+      "wait_ms": 13.065
+    },
+    {
+      "mode": "separate",
+      "side": 64,
+      "textures": 64,
+      "sample": 5,
+      "total_ms": 16.667,
+      "submissions": 128,
+      "record_ms": 0.9951,
+      "submit_ms": 2.6101,
+      "wait_ms": 12.4423
+    },
+    {
+      "mode": "batched",
+      "side": 64,
+      "textures": 64,
+      "sample": 5,
+      "total_ms": 10.3036,
+      "submissions": 64,
+      "record_ms": 0.8433,
+      "submit_ms": 1.5381,
+      "wait_ms": 7.3759
+    },
+    {
+      "mode": "batched",
+      "side": 64,
+      "textures": 64,
+      "sample": 6,
+      "total_ms": 11.5325,
+      "submissions": 64,
+      "record_ms": 0.9939,
+      "submit_ms": 1.6065,
+      "wait_ms": 8.2512
+    },
+    {
+      "mode": "separate",
+      "side": 64,
+      "textures": 64,
+      "sample": 6,
+      "total_ms": 17.8778,
+      "submissions": 128,
+      "record_ms": 1.2181,
+      "submit_ms": 3.2571,
+      "wait_ms": 12.5997
+    },
+    {
+      "mode": "separate",
+      "side": 64,
+      "textures": 64,
+      "sample": 7,
+      "total_ms": 16.1125,
+      "submissions": 128,
+      "record_ms": 0.9865,
+      "submit_ms": 2.52,
+      "wait_ms": 11.9696
+    },
+    {
+      "mode": "batched",
+      "side": 64,
+      "textures": 64,
+      "sample": 7,
+      "total_ms": 11.1966,
+      "submissions": 64,
+      "record_ms": 0.756,
+      "submit_ms": 1.3189,
+      "wait_ms": 8.6363
+    },
+    {
+      "mode": "batched",
+      "side": 64,
+      "textures": 64,
+      "sample": 8,
+      "total_ms": 9.6241,
+      "submissions": 64,
+      "record_ms": 0.7053,
+      "submit_ms": 1.1946,
+      "wait_ms": 7.2735
+    },
+    {
+      "mode": "separate",
+      "side": 64,
+      "textures": 64,
+      "sample": 8,
+      "total_ms": 17.0656,
+      "submissions": 128,
+      "record_ms": 0.9676,
+      "submit_ms": 3.3604,
+      "wait_ms": 12.1206
+    },
+    {
+      "mode": "separate",
+      "side": 64,
+      "textures": 64,
+      "sample": 9,
+      "total_ms": 18.9511,
+      "submissions": 128,
+      "record_ms": 1.0649,
+      "submit_ms": 3.8171,
+      "wait_ms": 13.4226
+    },
+    {
+      "mode": "batched",
+      "side": 64,
+      "textures": 64,
+      "sample": 9,
+      "total_ms": 10.1823,
+      "submissions": 64,
+      "record_ms": 0.8155,
+      "submit_ms": 1.3939,
+      "wait_ms": 7.4618
+    },
+    {
+      "mode": "batched",
+      "side": 64,
+      "textures": 64,
+      "sample": 10,
+      "total_ms": 10.746,
+      "submissions": 64,
+      "record_ms": 0.8346,
+      "submit_ms": 1.5305,
+      "wait_ms": 7.8186
+    },
+    {
+      "mode": "separate",
+      "side": 64,
+      "textures": 64,
+      "sample": 10,
+      "total_ms": 17.4599,
+      "submissions": 128,
+      "record_ms": 1.0621,
+      "submit_ms": 2.7375,
+      "wait_ms": 13.0122
+    },
+    {
+      "mode": "batched",
+      "side": 512,
+      "textures": 64,
+      "sample": 0,
+      "total_ms": 25.4767,
+      "submissions": 64,
+      "record_ms": 1.3759,
+      "submit_ms": 2.1371,
+      "wait_ms": 18.3594
+    },
+    {
+      "mode": "separate",
+      "side": 512,
+      "textures": 64,
+      "sample": 0,
+      "total_ms": 33.0208,
+      "submissions": 128,
+      "record_ms": 1.6484,
+      "submit_ms": 3.2139,
+      "wait_ms": 24.8945
+    },
+    {
+      "mode": "separate",
+      "side": 512,
+      "textures": 64,
+      "sample": 1,
+      "total_ms": 32.1526,
+      "submissions": 128,
+      "record_ms": 1.5541,
+      "submit_ms": 3.2059,
+      "wait_ms": 24.0913
+    },
+    {
+      "mode": "batched",
+      "side": 512,
+      "textures": 64,
+      "sample": 1,
+      "total_ms": 25.1018,
+      "submissions": 64,
+      "record_ms": 1.1887,
+      "submit_ms": 2.6546,
+      "wait_ms": 18.3057
+    },
+    {
+      "mode": "batched",
+      "side": 512,
+      "textures": 64,
+      "sample": 2,
+      "total_ms": 24.5979,
+      "submissions": 64,
+      "record_ms": 1.2366,
+      "submit_ms": 1.7529,
+      "wait_ms": 18.6402
+    },
+    {
+      "mode": "separate",
+      "side": 512,
+      "textures": 64,
+      "sample": 2,
+      "total_ms": 31.6596,
+      "submissions": 128,
+      "record_ms": 1.4747,
+      "submit_ms": 4.2849,
+      "wait_ms": 22.8329
+    },
+    {
+      "mode": "separate",
+      "side": 512,
+      "textures": 64,
+      "sample": 3,
+      "total_ms": 32.8918,
+      "submissions": 128,
+      "record_ms": 1.7494,
+      "submit_ms": 3.7898,
+      "wait_ms": 24.0285
+    },
+    {
+      "mode": "batched",
+      "side": 512,
+      "textures": 64,
+      "sample": 3,
+      "total_ms": 22.8793,
+      "submissions": 64,
+      "record_ms": 1.2341,
+      "submit_ms": 1.8969,
+      "wait_ms": 16.8983
+    },
+    {
+      "mode": "batched",
+      "side": 512,
+      "textures": 64,
+      "sample": 4,
+      "total_ms": 24.2222,
+      "submissions": 64,
+      "record_ms": 1.2271,
+      "submit_ms": 1.791,
+      "wait_ms": 18.1702
+    },
+    {
+      "mode": "separate",
+      "side": 512,
+      "textures": 64,
+      "sample": 4,
+      "total_ms": 30.8522,
+      "submissions": 128,
+      "record_ms": 1.466,
+      "submit_ms": 3.2123,
+      "wait_ms": 22.8641
+    },
+    {
+      "mode": "separate",
+      "side": 512,
+      "textures": 64,
+      "sample": 5,
+      "total_ms": 32.3602,
+      "submissions": 128,
+      "record_ms": 1.7385,
+      "submit_ms": 3.3515,
+      "wait_ms": 23.8408
+    },
+    {
+      "mode": "batched",
+      "side": 512,
+      "textures": 64,
+      "sample": 5,
+      "total_ms": 24.0095,
+      "submissions": 64,
+      "record_ms": 1.3334,
+      "submit_ms": 2.3643,
+      "wait_ms": 17.2253
+    },
+    {
+      "mode": "batched",
+      "side": 512,
+      "textures": 64,
+      "sample": 6,
+      "total_ms": 25.4285,
+      "submissions": 64,
+      "record_ms": 1.7769,
+      "submit_ms": 2.1332,
+      "wait_ms": 18.4517
+    },
+    {
+      "mode": "separate",
+      "side": 512,
+      "textures": 64,
+      "sample": 6,
+      "total_ms": 32.4535,
+      "submissions": 128,
+      "record_ms": 1.5252,
+      "submit_ms": 3.9397,
+      "wait_ms": 23.5663
+    },
+    {
+      "mode": "separate",
+      "side": 512,
+      "textures": 64,
+      "sample": 7,
+      "total_ms": 31.8992,
+      "submissions": 128,
+      "record_ms": 1.4731,
+      "submit_ms": 4.3536,
+      "wait_ms": 22.6457
+    },
+    {
+      "mode": "batched",
+      "side": 512,
+      "textures": 64,
+      "sample": 7,
+      "total_ms": 25.2256,
+      "submissions": 64,
+      "record_ms": 1.2578,
+      "submit_ms": 2.6926,
+      "wait_ms": 17.8332
+    },
+    {
+      "mode": "batched",
+      "side": 512,
+      "textures": 64,
+      "sample": 8,
+      "total_ms": 26.3364,
+      "submissions": 64,
+      "record_ms": 1.5053,
+      "submit_ms": 2.611,
+      "wait_ms": 18.5405
+    },
+    {
+      "mode": "separate",
+      "side": 512,
+      "textures": 64,
+      "sample": 8,
+      "total_ms": 32.8331,
+      "submissions": 128,
+      "record_ms": 1.7138,
+      "submit_ms": 4.2511,
+      "wait_ms": 23.0511
+    },
+    {
+      "mode": "separate",
+      "side": 512,
+      "textures": 64,
+      "sample": 9,
+      "total_ms": 30.3203,
+      "submissions": 128,
+      "record_ms": 1.4513,
+      "submit_ms": 3.0057,
+      "wait_ms": 22.8151
+    },
+    {
+      "mode": "batched",
+      "side": 512,
+      "textures": 64,
+      "sample": 9,
+      "total_ms": 27.1675,
+      "submissions": 64,
+      "record_ms": 1.6206,
+      "submit_ms": 2.1916,
+      "wait_ms": 19.2583
+    },
+    {
+      "mode": "batched",
+      "side": 512,
+      "textures": 64,
+      "sample": 10,
+      "total_ms": 24.222,
+      "submissions": 64,
+      "record_ms": 1.2861,
+      "submit_ms": 2.0729,
+      "wait_ms": 17.7479
+    },
+    {
+      "mode": "separate",
+      "side": 512,
+      "textures": 64,
+      "sample": 10,
+      "total_ms": 31.5312,
+      "submissions": 128,
+      "record_ms": 1.5567,
+      "submit_ms": 3.5344,
+      "wait_ms": 23.1737
+    },
+    {
+      "mode": "batched",
+      "side": 2048,
+      "textures": 8,
+      "sample": 0,
+      "total_ms": 32.6617,
+      "submissions": 8,
+      "record_ms": 0.3654,
+      "submit_ms": 0.4838,
+      "wait_ms": 20.852
+    },
+    {
+      "mode": "separate",
+      "side": 2048,
+      "textures": 8,
+      "sample": 0,
+      "total_ms": 34.3478,
+      "submissions": 16,
+      "record_ms": 0.4018,
+      "submit_ms": 1.198,
+      "wait_ms": 21.9146
+    },
+    {
+      "mode": "separate",
+      "side": 2048,
+      "textures": 8,
+      "sample": 1,
+      "total_ms": 32.3712,
+      "submissions": 16,
+      "record_ms": 0.3637,
+      "submit_ms": 0.6795,
+      "wait_ms": 21.469
+    },
+    {
+      "mode": "batched",
+      "side": 2048,
+      "textures": 8,
+      "sample": 1,
+      "total_ms": 32.805,
+      "submissions": 8,
+      "record_ms": 0.4676,
+      "submit_ms": 0.4713,
+      "wait_ms": 19.8855
+    },
+    {
+      "mode": "batched",
+      "side": 2048,
+      "textures": 8,
+      "sample": 2,
+      "total_ms": 32.5594,
+      "submissions": 8,
+      "record_ms": 0.4423,
+      "submit_ms": 0.5476,
+      "wait_ms": 20.3416
+    },
+    {
+      "mode": "separate",
+      "side": 2048,
+      "textures": 8,
+      "sample": 2,
+      "total_ms": 32.028,
+      "submissions": 16,
+      "record_ms": 0.3597,
+      "submit_ms": 0.7525,
+      "wait_ms": 20.28
+    },
+    {
+      "mode": "separate",
+      "side": 2048,
+      "textures": 8,
+      "sample": 3,
+      "total_ms": 32.4924,
+      "submissions": 16,
+      "record_ms": 0.3327,
+      "submit_ms": 0.7368,
+      "wait_ms": 21.3735
+    },
+    {
+      "mode": "batched",
+      "side": 2048,
+      "textures": 8,
+      "sample": 3,
+      "total_ms": 31.2823,
+      "submissions": 8,
+      "record_ms": 0.3376,
+      "submit_ms": 0.3587,
+      "wait_ms": 20.4247
+    },
+    {
+      "mode": "batched",
+      "side": 2048,
+      "textures": 8,
+      "sample": 4,
+      "total_ms": 30.938,
+      "submissions": 8,
+      "record_ms": 0.3042,
+      "submit_ms": 0.3839,
+      "wait_ms": 20.7607
+    },
+    {
+      "mode": "separate",
+      "side": 2048,
+      "textures": 8,
+      "sample": 4,
+      "total_ms": 34.2079,
+      "submissions": 16,
+      "record_ms": 0.3774,
+      "submit_ms": 0.6711,
+      "wait_ms": 22.7552
+    },
+    {
+      "mode": "separate",
+      "side": 2048,
+      "textures": 8,
+      "sample": 5,
+      "total_ms": 32.8065,
+      "submissions": 16,
+      "record_ms": 0.3623,
+      "submit_ms": 0.762,
+      "wait_ms": 20.9108
+    },
+    {
+      "mode": "batched",
+      "side": 2048,
+      "textures": 8,
+      "sample": 5,
+      "total_ms": 31.8756,
+      "submissions": 8,
+      "record_ms": 0.3477,
+      "submit_ms": 0.5235,
+      "wait_ms": 20.9088
+    },
+    {
+      "mode": "batched",
+      "side": 2048,
+      "textures": 8,
+      "sample": 6,
+      "total_ms": 32.4291,
+      "submissions": 8,
+      "record_ms": 0.3892,
+      "submit_ms": 0.4391,
+      "wait_ms": 20.3205
+    },
+    {
+      "mode": "separate",
+      "side": 2048,
+      "textures": 8,
+      "sample": 6,
+      "total_ms": 32.3992,
+      "submissions": 16,
+      "record_ms": 0.3698,
+      "submit_ms": 0.776,
+      "wait_ms": 20.6908
+    },
+    {
+      "mode": "separate",
+      "side": 2048,
+      "textures": 8,
+      "sample": 7,
+      "total_ms": 32.3881,
+      "submissions": 16,
+      "record_ms": 0.3513,
+      "submit_ms": 0.6093,
+      "wait_ms": 21.237
+    },
+    {
+      "mode": "batched",
+      "side": 2048,
+      "textures": 8,
+      "sample": 7,
+      "total_ms": 33.3497,
+      "submissions": 8,
+      "record_ms": 0.3221,
+      "submit_ms": 0.5091,
+      "wait_ms": 22.1782
+    },
+    {
+      "mode": "batched",
+      "side": 2048,
+      "textures": 8,
+      "sample": 8,
+      "total_ms": 30.8191,
+      "submissions": 8,
+      "record_ms": 0.3237,
+      "submit_ms": 0.6774,
+      "wait_ms": 20.3004
+    },
+    {
+      "mode": "separate",
+      "side": 2048,
+      "textures": 8,
+      "sample": 8,
+      "total_ms": 33.3186,
+      "submissions": 16,
+      "record_ms": 0.3941,
+      "submit_ms": 0.7539,
+      "wait_ms": 20.8081
+    },
+    {
+      "mode": "separate",
+      "side": 2048,
+      "textures": 8,
+      "sample": 9,
+      "total_ms": 33.6337,
+      "submissions": 16,
+      "record_ms": 0.3646,
+      "submit_ms": 0.7297,
+      "wait_ms": 22.8364
+    },
+    {
+      "mode": "batched",
+      "side": 2048,
+      "textures": 8,
+      "sample": 9,
+      "total_ms": 31.7499,
+      "submissions": 8,
+      "record_ms": 0.3209,
+      "submit_ms": 1.5173,
+      "wait_ms": 19.625
+    },
+    {
+      "mode": "batched",
+      "side": 2048,
+      "textures": 8,
+      "sample": 10,
+      "total_ms": 33.7315,
+      "submissions": 8,
+      "record_ms": 0.3789,
+      "submit_ms": 0.416,
+      "wait_ms": 21.9168
+    },
+    {
+      "mode": "separate",
+      "side": 2048,
+      "textures": 8,
+      "sample": 10,
+      "total_ms": 32.2108,
+      "submissions": 16,
+      "record_ms": 0.4169,
+      "submit_ms": 0.6165,
+      "wait_ms": 22.1157
+    }
+  ]
+}

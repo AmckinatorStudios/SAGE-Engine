@@ -1,0 +1,288 @@
+[
+  {
+    "name": "ctest",
+    "command": [
+      "ctest",
+      "--test-dir",
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00",
+      "--output-on-failure",
+      "--timeout",
+      "180"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\artifacts",
+    "env": {},
+    "exit": 8,
+    "timeout": false,
+    "seconds": 25.886517599999934,
+    "startup_marker_seconds": null,
+    "peak_sampled_working_set": 30232576,
+    "peak_sampled_private_bytes": 7974912
+  },
+  {
+    "name": "render-properties",
+    "command": [
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\tests\\render\\sage_render_tests.exe",
+      "--properties",
+      "--references",
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\tests\\render\\references"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\artifacts",
+    "env": {},
+    "exit": 1,
+    "timeout": false,
+    "seconds": 4.700476300000446,
+    "startup_marker_seconds": null,
+    "peak_sampled_working_set": 149233664,
+    "peak_sampled_private_bytes": 1026899968
+  },
+  {
+    "name": "exit-probe",
+    "command": [
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\tests\\sage_exit_probe.exe"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\artifacts",
+    "env": {},
+    "exit": 0,
+    "timeout": false,
+    "seconds": 0.6829694000007294,
+    "startup_marker_seconds": null,
+    "peak_sampled_working_set": 77934592,
+    "peak_sampled_private_bytes": 67985408,
+    "error_lines": [
+      "\u001b[31m[06:16:17.716] [ERROR] [Window] GLFW 65540: Invalid window size 0x240\u001b[0m",
+      "\u001b[31m[06:16:17.717] [ERROR] [Window] GLFW 65540: Invalid window size 0x240\u001b[0m",
+      "\u001b[31m[06:16:17.718] [ERROR] [Window] Не удалось создать окно GLFW\u001b[0m",
+      "\u001b[31m[06:16:17.734] [ERROR] [Window] GLFW 65540: Invalid window size 0x240\u001b[0m",
+      "\u001b[31m[06:16:17.734] [ERROR] [Window] GLFW 65540: Invalid window size 0x240\u001b[0m",
+      "\u001b[31m[06:16:17.734] [ERROR] [Window] Не удалось создать окно GLFW\u001b[0m",
+      "\u001b[31m[06:16:17.917] [ERROR] [Engine] Исключение OnDetach слоя '2'\u001b[0m"
+    ],
+    "screenshot_reported": false
+  },
+  {
+    "name": "bench-0",
+    "command": [
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\tests\\sage_bench.exe"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\artifacts",
+    "env": {},
+    "exit": 0,
+    "timeout": false,
+    "seconds": 1.6459004999996978,
+    "startup_marker_seconds": null,
+    "peak_sampled_working_set": 53264384,
+    "peak_sampled_private_bytes": 45101056,
+    "error_lines": [],
+    "screenshot_reported": false
+  },
+  {
+    "name": "bench-1",
+    "command": [
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\tests\\sage_bench.exe"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\artifacts",
+    "env": {},
+    "exit": 0,
+    "timeout": false,
+    "seconds": 1.1160243000012997,
+    "startup_marker_seconds": null,
+    "peak_sampled_working_set": 52396032,
+    "peak_sampled_private_bytes": 45096960,
+    "error_lines": [],
+    "screenshot_reported": false
+  },
+  {
+    "name": "bench-2",
+    "command": [
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\tests\\sage_bench.exe"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\artifacts",
+    "env": {},
+    "exit": 0,
+    "timeout": false,
+    "seconds": 1.0725390000006882,
+    "startup_marker_seconds": null,
+    "peak_sampled_working_set": 52490240,
+    "peak_sampled_private_bytes": 45191168,
+    "error_lines": [],
+    "screenshot_reported": false
+  },
+  {
+    "name": "testgame-0",
+    "command": [
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\tests\\integration\\testgame\\TestGame.exe"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\tests\\integration\\testgame",
+    "env": {
+      "SAGE_TESTGAME_AUTOPILOT": "1",
+      "SAGE_WINDOW_WIDTH": "1280",
+      "SAGE_WINDOW_HEIGHT": "720",
+      "SAGE_VSYNC": "0",
+      "SAGE_FRAME_CAP": "0",
+      "SAGE_QUALITY": "medium",
+      "SAGE_BACKEND": "opengl",
+      "SAGE_SCREENSHOT_AT_FRAME": "120",
+      "SAGE_SCREENSHOT_PATH": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\artifacts\\testgame-0.png"
+    },
+    "exit": 0,
+    "timeout": false,
+    "seconds": 15.117022900001757,
+    "startup_marker_seconds": 0.6863795999997819,
+    "peak_sampled_working_set": 360747008,
+    "peak_sampled_private_bytes": 400945152,
+    "error_lines": [],
+    "screenshot_reported": true
+  },
+  {
+    "name": "testgame-1",
+    "command": [
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\tests\\integration\\testgame\\TestGame.exe"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\tests\\integration\\testgame",
+    "env": {
+      "SAGE_TESTGAME_AUTOPILOT": "1",
+      "SAGE_WINDOW_WIDTH": "1280",
+      "SAGE_WINDOW_HEIGHT": "720",
+      "SAGE_VSYNC": "0",
+      "SAGE_FRAME_CAP": "0",
+      "SAGE_QUALITY": "medium",
+      "SAGE_BACKEND": "opengl",
+      "SAGE_SCREENSHOT_AT_FRAME": "120",
+      "SAGE_SCREENSHOT_PATH": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\artifacts\\testgame-1.png"
+    },
+    "exit": 0,
+    "timeout": false,
+    "seconds": 0.8854204999988724,
+    "startup_marker_seconds": 0.5127279000007547,
+    "peak_sampled_working_set": 129949696,
+    "peak_sampled_private_bytes": 232980480,
+    "error_lines": [],
+    "screenshot_reported": true
+  },
+  {
+    "name": "testgame-2",
+    "command": [
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\tests\\integration\\testgame\\TestGame.exe"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\tests\\integration\\testgame",
+    "env": {
+      "SAGE_TESTGAME_AUTOPILOT": "1",
+      "SAGE_WINDOW_WIDTH": "1280",
+      "SAGE_WINDOW_HEIGHT": "720",
+      "SAGE_VSYNC": "0",
+      "SAGE_FRAME_CAP": "0",
+      "SAGE_QUALITY": "medium",
+      "SAGE_BACKEND": "opengl",
+      "SAGE_SCREENSHOT_AT_FRAME": "120",
+      "SAGE_SCREENSHOT_PATH": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\artifacts\\testgame-2.png"
+    },
+    "exit": 0,
+    "timeout": false,
+    "seconds": 0.8629623000015272,
+    "startup_marker_seconds": 0.48832670000047074,
+    "peak_sampled_working_set": 129576960,
+    "peak_sampled_private_bytes": 231178240,
+    "error_lines": [],
+    "screenshot_reported": true
+  },
+  {
+    "name": "testgame-3",
+    "command": [
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\tests\\integration\\testgame\\TestGame.exe"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\tests\\integration\\testgame",
+    "env": {
+      "SAGE_TESTGAME_AUTOPILOT": "1",
+      "SAGE_WINDOW_WIDTH": "1280",
+      "SAGE_WINDOW_HEIGHT": "720",
+      "SAGE_VSYNC": "0",
+      "SAGE_FRAME_CAP": "0",
+      "SAGE_QUALITY": "medium",
+      "SAGE_BACKEND": "opengl",
+      "SAGE_SCREENSHOT_AT_FRAME": "120",
+      "SAGE_SCREENSHOT_PATH": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\artifacts\\testgame-3.png"
+    },
+    "exit": 0,
+    "timeout": false,
+    "seconds": 0.8494399000010162,
+    "startup_marker_seconds": 0.4754078000005393,
+    "peak_sampled_working_set": 129691648,
+    "peak_sampled_private_bytes": 233324544,
+    "error_lines": [],
+    "screenshot_reported": true
+  },
+  {
+    "name": "testgame-4",
+    "command": [
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\tests\\integration\\testgame\\TestGame.exe"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\tests\\integration\\testgame",
+    "env": {
+      "SAGE_TESTGAME_AUTOPILOT": "1",
+      "SAGE_WINDOW_WIDTH": "1280",
+      "SAGE_WINDOW_HEIGHT": "720",
+      "SAGE_VSYNC": "0",
+      "SAGE_FRAME_CAP": "0",
+      "SAGE_QUALITY": "medium",
+      "SAGE_BACKEND": "opengl",
+      "SAGE_SCREENSHOT_AT_FRAME": "120",
+      "SAGE_SCREENSHOT_PATH": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\artifacts\\testgame-4.png"
+    },
+    "exit": 0,
+    "timeout": false,
+    "seconds": 0.8841480000010051,
+    "startup_marker_seconds": 0.4890218000000459,
+    "peak_sampled_working_set": 129654784,
+    "peak_sampled_private_bytes": 235118592,
+    "error_lines": [],
+    "screenshot_reported": true
+  },
+  {
+    "name": "testgame-smoke",
+    "command": [
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\tests\\integration\\testgame\\TestGame.exe"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\tests\\integration\\testgame",
+    "env": {
+      "SAGE_TESTGAME_AUTOPILOT": "1",
+      "SAGE_WINDOW_WIDTH": "1280",
+      "SAGE_WINDOW_HEIGHT": "720",
+      "SAGE_VSYNC": "0",
+      "SAGE_FRAME_CAP": "60",
+      "SAGE_QUALITY": "medium",
+      "SAGE_BACKEND": "opengl",
+      "SAGE_SCREENSHOT_AT_FRAME": "1800",
+      "SAGE_SCREENSHOT_PATH": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\artifacts\\testgame-smoke.png"
+    },
+    "exit": 0,
+    "timeout": false,
+    "seconds": 29.82508659999803,
+    "startup_marker_seconds": null,
+    "peak_sampled_working_set": 145031168,
+    "peak_sampled_private_bytes": 235241472,
+    "error_lines": [],
+    "screenshot_reported": true
+  },
+  {
+    "name": "player-smoke",
+    "command": [
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\runtime\\SagePlayer.exe",
+      "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\player-fixture\\project.sageproj"
+    ],
+    "cwd": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\artifacts",
+    "env": {
+      "SAGE_BACKEND": "opengl",
+      "SAGE_VSYNC": "0",
+      "SAGE_SCREENSHOT_AT_FRAME": "10",
+      "SAGE_SCREENSHOT_PATH": "C:\\Users\\amcki\\Documents\\AmckinatorProject\\SAGE-Engine\\build\\audit-m00\\artifacts\\player-smoke.png"
+    },
+    "exit": 0,
+    "timeout": false,
+    "seconds": 4.44624549999935,
+    "startup_marker_seconds": null,
+    "peak_sampled_working_set": 249266176,
+    "peak_sampled_private_bytes": 404549632,
+    "error_lines": [],
+    "screenshot_reported": true
+  }
+]

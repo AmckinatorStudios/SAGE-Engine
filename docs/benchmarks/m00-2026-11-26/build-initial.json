@@ -1,0 +1,13 @@
+{
+  "targets": [
+    "sage_lifecycle_tests",
+    "sage_tests",
+    "sage_bench",
+    "sage_exit_probe",
+    "SagePlayer",
+    "sage_render_tests"
+  ],
+  "exit": 1,
+  "ninja_elapsed_ms_to_last_completed_edge": 576038,
+  "complete": false
+}
