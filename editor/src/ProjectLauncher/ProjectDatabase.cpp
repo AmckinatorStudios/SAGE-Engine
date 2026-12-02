@@ -59,7 +59,7 @@ std::string NormalizePath(const fs::path& p) {
     std::error_code ec;
     fs::path clean = fs::weakly_canonical(p, ec);
     if (ec || clean.empty()) clean = p;
-    std::string text = clean.generic_string();
+    std::string text = clean.generic_u8string();
     while (text.size() > 1 && text.back() == '/') text.pop_back();
     return text;
 }
@@ -166,7 +166,7 @@ bool ProjectDatabase::ReadDescriptor(const fs::path& dir, ProjectEntry& out) {
     }
     if (!j.is_object()) return false;
 
-    out.Name = j.value("name", dir.filename().string());
+    out.Name = j.value("name", sage::PathToUtf8(dir.filename()));
     out.Description = j.value("description", std::string{});
     out.Kind = ProjectKindFromId(j.value("type", std::string{"game"}));
     out.EngineVersion = j.value("engine_version", std::string{});
@@ -238,6 +238,7 @@ std::string ProjectDatabase::StoragePath() {
 void ProjectDatabase::Load() {
     m_items.clear();
 
+    bool loadedDatabase = false;
     std::vector<std::pair<std::string, long long>> stored; // путь + когда открывали
     {
         std::ifstream in(StorageFile());
@@ -245,6 +246,7 @@ void ProjectDatabase::Load() {
             try {
                 json root;
                 in >> root;
+                loadedDatabase = true;
                 for (const auto& p : root.value("projects", json::array())) {
                     if (p.is_object()) {
                         stored.emplace_back(p.value("path", std::string{}),
@@ -264,7 +266,7 @@ void ProjectDatabase::Load() {
     // ПЕРЕЕЗД СО СТАРОГО СПИСКА НЕДАВНИХ. У человека, обновившего редактор,
     // список проектов не имеет права оказаться пустым: он читает это как
     // «программа потеряла мои проекты», а не как «формат сменился».
-    if (stored.empty()) {
+    if (!loadedDatabase) {
         const fs::path legacy = StorageFile().parent_path() / "recent_projects.json";
         std::ifstream in(legacy);
         if (in.is_open()) {
@@ -284,18 +286,18 @@ void ProjectDatabase::Load() {
 
     for (const auto& [path, opened] : stored) {
         if (path.empty()) continue;
-        const std::string key = NormalizePath(path);
+        const std::string key = NormalizePath(sage::PathFromUtf8(path));
         if (IndexOf(key) >= 0) continue;   // дубликат: один проект — одна карточка
 
         ProjectEntry e;
         e.Path = key;
         e.Opened = opened;
-        const fs::path dir(path);
+        const fs::path dir = sage::PathFromUtf8(path);
         if (!ReadDescriptor(dir, e)) {
             // Папки нет или дескриптор испорчен. Запись остаётся — с пометкой:
             // внешний диск отключают чаще, чем удаляют проекты.
             e.Missing = true;
-            e.Name = dir.filename().string();
+            e.Name = sage::PathToUtf8(dir.filename());
             if (e.Name.empty()) e.Name = key;
         } else {
             e.Modified = ProjectModifiedTime(dir);
@@ -304,6 +306,8 @@ void ProjectDatabase::Load() {
         e.SearchKey = Lower(e.Name + " " + e.Path + " " + ProjectKindId(e.Kind));
         m_items.push_back(std::move(e));
     }
+    // Persist migration even when the imported legacy list is empty.
+    if (!loadedDatabase) Save();
 }
 
 void ProjectDatabase::Save() const {
@@ -336,7 +340,7 @@ void ProjectDatabase::Save() const {
 // ---------------------------------------------------------------------------
 
 int ProjectDatabase::IndexOf(const std::string& path) const {
-    const std::string key = NormalizePath(path);
+    const std::string key = NormalizePath(sage::PathFromUtf8(path));
     for (size_t i = 0; i < m_items.size(); ++i) {
         if (m_items[i].Path == key) return (int)i;
     }
@@ -391,15 +395,15 @@ std::vector<int> ProjectDatabase::Query(ProjectFilter filter, const std::string&
 // ---------------------------------------------------------------------------
 
 void ProjectDatabase::Touch(const std::string& path) {
-    const std::string key = NormalizePath(path);
+    const std::string key = NormalizePath(sage::PathFromUtf8(path));
     int index = IndexOf(key);
     if (index < 0) {
         ProjectEntry e;
         e.Path = key;
-        const fs::path dir(key);
+        const fs::path dir = sage::PathFromUtf8(key);
         if (!ReadDescriptor(dir, e)) {
             e.Missing = true;
-            e.Name = dir.filename().string();
+            e.Name = sage::PathToUtf8(dir.filename());
         }
         m_items.push_back(std::move(e));
         index = (int)m_items.size() - 1;
@@ -407,8 +411,8 @@ void ProjectDatabase::Touch(const std::string& path) {
     ProjectEntry& e = m_items[(size_t)index];
     e.Opened = NowUnix();
     e.Missing = false;
-    e.Modified = ProjectModifiedTime(fs::path(e.Path));
-    e.Thumbnail = FindThumbnail(fs::path(e.Path));
+    e.Modified = ProjectModifiedTime(sage::PathFromUtf8(e.Path));
+    e.Thumbnail = FindThumbnail(sage::PathFromUtf8(e.Path));
     e.SearchKey = Lower(e.Name + " " + e.Path + " " + ProjectKindId(e.Kind));
     Save();
 }
@@ -424,7 +428,7 @@ void ProjectDatabase::Refresh(const std::string& path) {
     const int index = IndexOf(path);
     if (index < 0) return;
     ProjectEntry& e = m_items[(size_t)index];
-    const fs::path dir(e.Path);
+    const fs::path dir = sage::PathFromUtf8(e.Path);
     if (!ReadDescriptor(dir, e)) {
         e.Missing = true;
     } else {
@@ -473,7 +477,7 @@ bool ProjectDatabase::Import(const fs::path& fileOrDir, std::string& err,
 bool ProjectDatabase::Duplicate(const std::string& path, const std::string& newName,
                                 std::string& err, std::string* outPath) {
     if (newName.empty()) { err = T("Enter a project name"); return false; }
-    const fs::path src(NormalizePath(path));
+    const fs::path src = sage::PathFromUtf8(NormalizePath(sage::PathFromUtf8(path)));
     std::error_code ec;
     if (!fs::exists(src / kDescriptor, ec)) {
         err = std::string(T("Project not found: ")) + sage::PathToUtf8(src);
@@ -511,7 +515,7 @@ bool ProjectDatabase::Duplicate(const std::string& path, const std::string& newN
 bool ProjectDatabase::Rename(const std::string& path, const std::string& newName,
                              std::string& err) {
     if (newName.empty()) { err = T("Enter a project name"); return false; }
-    const fs::path dir(NormalizePath(path));
+    const fs::path dir = sage::PathFromUtf8(NormalizePath(sage::PathFromUtf8(path)));
     json j;
     {
         std::ifstream in(dir / kDescriptor);
@@ -530,8 +534,18 @@ bool ProjectDatabase::Rename(const std::string& path, const std::string& newName
 }
 
 bool ProjectDatabase::DeleteFromDisk(const std::string& path, std::string& err) {
-    const fs::path dir(NormalizePath(path));
+    const fs::path dir = sage::PathFromUtf8(NormalizePath(sage::PathFromUtf8(path)));
     std::error_code ec;
+    // Already removed externally: only forget the stale launcher entry.
+    const bool exists = fs::exists(dir, ec);
+    if (ec) {
+        err = std::string(T("Failed to delete the project: ")) + ec.message();
+        return false;
+    }
+    if (!exists) {
+        Forget(path);
+        return true;
+    }
     // ПРОВЕРКА ПЕРЕД НЕОБРАТИМЫМ. Стереть «папку, которую кто-то записал в
     // список» нельзя: в списке мог оказаться корень диска или домашняя папка
     // (промах при импорте). Удаляем только то, у чего внутри лежит дескриптор
