@@ -54,6 +54,9 @@ void BuildSettingsPage::DrawBody(EditorHost& host) {
     changed |= ImGui::IsItemDeactivatedAfterEdit();
 
     ImGui::Spacing();
+    changed |= ImGui::Checkbox(T("Show Made with Sage Engine on startup"), &m_info.ShowEngineSplash);
+    ImGui::TextWrapped("%s", T("Shows a short splash in the built game only. Off starts the game immediately."));
+    ImGui::Spacing();
     ImGui::TextUnformatted(T("Icon"));
     ImGui::TextDisabled("%s", T("PNG, square, 256×256 or larger"));
     const assetslot::Result r = assetslot::Draw(host, "##gs_icon", assetslot::Kind::Texture, m_info.Icon,

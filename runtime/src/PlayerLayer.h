@@ -1,4 +1,5 @@
 #pragma once
+#include <chrono>
 #include <filesystem>
 #include <memory>
 #include <optional>
@@ -101,6 +102,9 @@ private:
     void Fail(const std::string& title, std::vector<std::string> lines);
     void DrawFatalScreen();
     void TakeAutoScreenshot();
+    bool DrawStartupSplash();
+    bool m_showStartupSplash = true;
+    std::optional<std::chrono::steady_clock::time_point> m_splashStart;
 
     // Собирает рантайм под ЗАГРУЖЕННУЮ сцену: скрипты, ввод, звук, физика,
     // состав кадра. Вынесено из OnAttach ради смены сцены: уровень должен

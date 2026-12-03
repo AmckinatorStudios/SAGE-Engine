@@ -59,6 +59,7 @@ void PlayerLayer::OnRender() {
     // объяснить, почему оно пустое.
     if (Failed()) { DrawFatalScreen(); return; }
     if (!m_scene) return;
+    if (DrawStartupSplash()) return;
     sage::Application& app = sage::Application::Get();
     Window& window = app.GetWindow();
     sage::rhi::GraphicsDevice& device = app.Device();
@@ -528,4 +529,38 @@ void PlayerLayer::TakeAutoScreenshot() {
     Window& window = app.GetWindow();
     SaveScreenshot(m_screenshotPath, window.Width(), window.Height());
     app.Close();
+}
+
+// A frame-driven screen in the existing game window; the application keeps
+// polling window events. The clock starts on the first visible splash frame.
+bool PlayerLayer::DrawStartupSplash() {
+    if (!m_showStartupSplash) return false;
+    const auto now = std::chrono::steady_clock::now();
+    if (!m_splashStart) {
+        m_splashStart = now;
+        LOG_INFO("Player") << "Startup splash started";
+    }
+    if (std::chrono::duration<double>(now - *m_splashStart).count() >= 1.25) {
+        m_showStartupSplash = false;
+        LOG_INFO("Player") << "Startup splash finished";
+        return false;
+    }
+    auto& app = sage::Application::Get();
+    auto& window = app.GetWindow();
+    auto& device = app.Device();
+    device.BindDefaultFramebuffer();
+    device.SetViewport(0, 0, window.Width(), window.Height());
+    device.SetClearColor(.035f, .04f, .055f, 1.0f);
+    device.Clear(true, true);
+    if (!m_ui) m_ui = std::make_unique<UIRenderer>();
+    m_ui->Begin(window.Width(), window.Height());
+    const std::string title = "Made with Sage Engine";
+    const float scale = std::min(2.6f, (float)window.Width() / 240.0f);
+    const float textWidth = m_ui->MeasureText(title, scale);
+    m_ui->Text(((float)window.Width() - textWidth) * .5f,
+               (float)window.Height() * .5f - 12.0f * scale, scale,
+               glm::vec3(.92f, .94f, .98f), title);
+    m_ui->End();
+    TakeAutoScreenshot();
+    return true;
 }

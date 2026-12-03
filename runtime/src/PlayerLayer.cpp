@@ -229,6 +229,8 @@ void PlayerLayer::OnAttach() {
         sage::assets::usercontent::Configure(
             info.UserFolders, sage::assets::vfs::Mounted() ? sage::ExecutableDir() : std::filesystem::path(),
             sage::assets::vfs::Mounted() ? std::filesystem::path() : m_projectDir);
+        // External editor Play uses this same executable with an explicit scene.
+        m_showStartupSplash = info.ShowEngineSplash && sage::EnvPath("SAGE_PLAY_SCENE").empty();
         app.GetWindow().SetTitle(info.Name);
         sage::assets::IconImage icon;
         if (!info.Icon.empty() && sage::assets::LoadIconImage(info.Icon, icon)) {
@@ -369,7 +371,7 @@ void PlayerLayer::OnDetach() {
 }
 
 void PlayerLayer::OnUpdate(float dt) {
-    if (Failed() || !m_scene) return;
+    if (Failed() || !m_scene || m_showStartupSplash) return;
     sage::Application& app = sage::Application::Get();
     Window& window = app.GetWindow();
 

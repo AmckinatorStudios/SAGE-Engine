@@ -4410,6 +4410,8 @@
     "All materials...": "Все материалы…",
     "All materials...###all_materials": "Все материалы…###all_materials",
     "Uses the saved object material. Assign here to override this part; clear to inherit again.": "Используется сохранённый материал объекта. Назначьте другой для этой части; очистите слот, чтобы снова наследовать.",
-    "Empty slots use the saved object material, or the object appearance if there is none.": "Пустые слоты используют сохранённый материал объекта, а при его отсутствии — вид объекта."
+    "Empty slots use the saved object material, or the object appearance if there is none.": "Пустые слоты используют сохранённый материал объекта, а при его отсутствии — вид объекта.",
+    "Show Made with Sage Engine on startup": "Показывать заставку «Создано с помощью Sage Engine»",
+    "Shows a short splash in the built game only. Off starts the game immediately.": "Короткая заставка только в собранной игре. При отключении игра запускается сразу."
   }
 }

@@ -39,6 +39,7 @@ struct UserFolderSpec {
 };
 
 struct GameInfo {
+    bool ShowEngineSplash = true;
     std::string Name;
     std::string Description;
     std::string Author;

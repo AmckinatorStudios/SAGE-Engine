@@ -1,7 +1,7 @@
 // СГЕНЕРИРОВАНО scripts/gen_lang.py из editor/lang/ru.json — не править руками.
 // Правки вносятся в JSON, затем: python3 scripts/gen_lang.py
 //
-// Язык: Русский. Строк: 4409.
+// Язык: Русский. Строк: 4411.
 struct TranslationPair {
     const char* Key;
     const char* Value;
@@ -6724,6 +6724,8 @@ constexpr TranslationPair kRussianStrings[] = {
      "Показать сетку"},
     {"Show Information Overlay",
      "Показывать информацию"},
+    {"Show Made with Sage Engine on startup",
+     "Показывать заставку «Создано с помощью Sage Engine»"},
     {"Show Performance Statistics",
      "Статистика производительности"},
     {"Show Selection Information",
@@ -6776,6 +6778,8 @@ constexpr TranslationPair kRussianStrings[] = {
      "Показывается в заголовке окна; так же называется .exe"},
     {"Shown to the player",
      "Его видит игрок"},
+    {"Shows a short splash in the built game only. Off starts the game immediately.",
+     "Короткая заставка только в собранной игре. При отключении игра запускается сразу."},
     {"Side",
      "Сбоку"},
     {"Side padding",

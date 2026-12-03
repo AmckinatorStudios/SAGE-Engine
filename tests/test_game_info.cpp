@@ -195,3 +195,17 @@ TEST(Screenshot_file_name_by_time_without_overwrite) {
     CHECK_TRUE(second.find("2026-11-07_04.05.09_2.png") != std::string::npos);
     fs::remove_all(dir);
 }
+
+TEST(GameInfo_engine_splash_defaults_and_round_trip) {
+    nlohmann::json project = {{"name", "Splash test"}};
+    CHECK_TRUE(GameInfo::FromProject(project).ShowEngineSplash);
+    auto info = GameInfo::FromProject(project);
+    info.ShowEngineSplash = false;
+    info.WriteTo(project);
+    CHECK_TRUE(!GameInfo::FromProject(project).ShowEngineSplash);
+    info.ShowEngineSplash = true;
+    info.WriteTo(project);
+    CHECK_TRUE(GameInfo::FromProject(project).ShowEngineSplash);
+    project["game"]["showEngineSplash"] = "invalid";
+    CHECK_TRUE(GameInfo::FromProject(project).ShowEngineSplash);
+}

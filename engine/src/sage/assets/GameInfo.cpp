@@ -33,6 +33,8 @@ GameInfo GameInfo::FromProject(const nlohmann::json& project) {
     auto it = project.find("game");
     if (it == project.end() || !it->is_object()) return g;
     const nlohmann::json& j = *it;
+    if (auto v = j.find("showEngineSplash"); v != j.end() && v->is_boolean())
+        g.ShowEngineSplash = v->get<bool>();
     auto str = [&](const char* key, std::string& field) {
         auto v = j.find(key);
         if (v != j.end() && v->is_string()) field = v->get<std::string>();
@@ -67,6 +69,7 @@ GameInfo GameInfo::FromProject(const nlohmann::json& project) {
 
 void GameInfo::WriteTo(nlohmann::json& project) const {
     nlohmann::json& j = project["game"];
+    j["showEngineSplash"] = ShowEngineSplash;
     j["name"] = Name;
     j["description"] = Description;
     j["author"] = Author;
