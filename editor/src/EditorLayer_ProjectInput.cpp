@@ -150,14 +150,14 @@ bool EditorLayer::ResolveProjectInputSwitch(ProjectInputSwitchAnswer answer) {
 }
 
 void EditorLayer::DrawProjectInputSwitchPrompt() {
-    const char* const id = T("Unsaved input mapping" "###project-input-switch");
-    if (!ImGui::IsPopupOpen(id)) ImGui::OpenPopup(id);
+    const std::string id = std::string(T("Unsaved input mapping")) + "###project-input-switch";
+    if (!ImGui::IsPopupOpen(id.c_str())) ImGui::OpenPopup(id.c_str());
     ImGuiViewport* viewport = ImGui::GetMainViewport();
     ImGui::SetNextWindowViewport(viewport->ID);
     ImGui::SetNextWindowPos(viewport->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
     ImGui::SetNextWindowSizeConstraints(ImVec2(0, 0),
         ImVec2(viewport->WorkSize.x * 0.9f, viewport->WorkSize.y * 0.9f));
-    if (!ImGui::BeginPopupModal(id, nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
+    if (!ImGui::BeginPopupModal(id.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
     ImGui::TextWrapped("%s", T("Save input mapping changes before switching projects?"));
     if (!m_projectInputSwitchError.empty()) ImGui::TextWrapped("%s", m_projectInputSwitchError.c_str());
     auto answer = [&](ProjectInputSwitchAnswer choice) {

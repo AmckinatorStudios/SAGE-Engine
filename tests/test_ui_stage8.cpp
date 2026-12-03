@@ -195,8 +195,10 @@ TEST(UIStyle_inherits_from_base_and_keeps_overrides) {
     const std::string child = (dir / "child.sageuistyle").string();
     {
         std::ofstream(base) << R"({"sage_ui_style":1,"parts":{"fill":{"color":{"x":1,"y":0,"z":0,"w":1},"rounding":12}}})";
-        std::ofstream(child) << R"({"sage_ui_style":1,"base":")" << base
-                             << R"(","parts":{"fill":{"rounding":3}}})";
+        std::ofstream(child) << nlohmann::json{
+            {"sage_ui_style", 1}, {"base", fs::path(base).generic_u8string()},
+            {"parts", {{"fill", {{"rounding", 3}}}}}
+        };
     }
     Scene scene("style");
     entt::registry& reg = scene.Registry();

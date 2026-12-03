@@ -301,8 +301,8 @@ float SunDelta(sampler2D map, ivec2 k, float zr, float bias) {
 // до discard и ветвлений. Шейдеры, подключающие только общий PBR-блок,
 // по умолчанию используют сглаживающее ядро.
 float gSunWorldPixel = 1e20;
-void InitSunShadowFootprint(vec3 worldPos) {
-    gSunWorldPixel = max(length(dFdx(worldPos)), length(dFdy(worldPos)));
+void SetSunShadowFootprint(float worldPixel) {
+    gSunWorldPixel = worldPixel;
 }
 
 // При увеличении карты кубический B-сплайн сохраняет контур. Ядро из

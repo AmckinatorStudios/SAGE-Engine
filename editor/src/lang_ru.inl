@@ -1,7 +1,7 @@
 // СГЕНЕРИРОВАНО scripts/gen_lang.py из editor/lang/ru.json — не править руками.
 // Правки вносятся в JSON, затем: python3 scripts/gen_lang.py
 //
-// Язык: Русский. Строк: 4401.
+// Язык: Русский. Строк: 4402.
 struct TranslationPair {
     const char* Key;
     const char* Value;
@@ -6292,6 +6292,8 @@ constexpr TranslationPair kRussianStrings[] = {
      "Сохранить как..."},
     {"Save changes to the style",
      "Сохранить изменения в стиль"},
+    {"Save graph and animation changes or discard them before switching projects",
+     "Сохраните или отмените изменения графов и анимации перед сменой проекта"},
     {"Save input mapping changes before switching projects?",
      "Сохранить изменения раскладки управления перед сменой проекта?"},
     {"Save scene (Ctrl+S)",
@@ -8070,8 +8072,8 @@ constexpr TranslationPair kRussianStrings[] = {
      "Есть несохранённые изменения управления"},
     {"Unsaved changes — the scene view already shows them",
      "Есть несохранённые изменения — вьюпорт уже их показывает"},
-    {"Unsaved input mapping###project-input-switch",
-     "Несохранённая раскладка управления###project-input-switch"},
+    {"Unsaved input mapping",
+     "Несохранённая раскладка управления"},
     {"Unsaved settings reverted",
      "Несохранённые изменения отменены"},
     {"Unsaved sprite sheet",

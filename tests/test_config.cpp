@@ -537,6 +537,7 @@ TEST(Config_old_cursor_lock_key_is_ignored_and_not_written) {
     CHECK_TRUE(c.SaveFile(p.string()));
     std::ifstream in(p);
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    in.close();
     CHECK_TRUE(text.find("cursorLock") == std::string::npos);
     std::filesystem::remove(p);
 }

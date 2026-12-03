@@ -1,7 +1,8 @@
 {
   "name": "Русский",
   "strings": {
-    "Unsaved input mapping###project-input-switch": "Несохранённая раскладка управления###project-input-switch",
+    "Save graph and animation changes or discard them before switching projects": "Сохраните или отмените изменения графов и анимации перед сменой проекта",
+    "Unsaved input mapping": "Несохранённая раскладка управления",
     "Save input mapping changes before switching projects?": "Сохранить изменения раскладки управления перед сменой проекта?",
     "Resolve unsaved input mapping changes before switching projects": "Сначала сохраните или отмените изменения раскладки управления",
     "Failed to save input mapping: ": "Не удалось сохранить раскладку управления: ",

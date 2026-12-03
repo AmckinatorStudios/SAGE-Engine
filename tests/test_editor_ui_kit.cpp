@@ -382,7 +382,8 @@ TEST(UiKit_toolbar_keeps_one_height_one_gap_and_right_edge) {
         ictl::ToolbarNext(); ictl::ToolbarSeparator();
         ictl::ToolbarNext(); ictl::Button(nullptr, "Three");
         mn[2] = ImGui::GetItemRectMin(); mx[2] = ImGui::GetItemRectMax();
-        const float w = ImGui::CalcTextSize("Right").x + 2.0f * EditorTheme::KitMetrics().ButtonPadX;
+        const float w = std::max(ImGui::GetFrameHeight(),
+            ImGui::CalcTextSize("Right").x + 2.0f * ImGui::GetStyle().FramePadding.x);
         ictl::ToolbarRight(w);
         ictl::Button(nullptr, "Right");
         mn[3] = ImGui::GetItemRectMin(); mx[3] = ImGui::GetItemRectMax();

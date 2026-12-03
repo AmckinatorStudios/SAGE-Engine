@@ -73,6 +73,7 @@ end
     // Объявление полей — из класса, с подписью и диапазоном.
     std::ifstream in(path, std::ios::binary);
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    in.close();
     const sage::vars::Table declared = ParseFields(path, text);
     CHECK_EQ((int)declared.Size(), 2);
     const sage::vars::Var* speed = declared.Find("speed");

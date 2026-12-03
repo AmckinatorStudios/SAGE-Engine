@@ -66,6 +66,7 @@ add_executable(SageEditor WIN32
     src/selftest/SelfTestColliderHandles.cpp
     src/selftest/SelfTestViewportToolbar.cpp
     src/selftest/SelfTestProjectAndAssets.cpp
+    src/selftest/SelfTestMaterialsAndEnvironment.cpp
     src/selftest/SelfTestRenderStability.cpp
     src/selftest/SelfTestRun.cpp
     src/selftest/SelfTestSceneAndPlay.cpp

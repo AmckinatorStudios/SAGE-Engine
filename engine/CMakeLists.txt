@@ -273,6 +273,7 @@ set(SAGE_ENGINE_SOURCES
     src/sage/scripting/ScriptApi_Net.cpp
     src/sage/scripting/ScriptApi_Components.cpp
     src/sage/scripting/ScriptApi_UI.cpp
+    src/sage/scripting/ScriptApi_UIActions.cpp
     src/sage/scripting/ScriptApi_UIKit.cpp
     src/sage/scripting/ScriptApi_Vars.cpp
     src/sage/scripting/ScriptApi_AI.cpp
@@ -312,6 +313,7 @@ set(SAGE_ENGINE_SOURCES
     src/sage/ui/UIRendererShapes.cpp
     src/sage/ui/UIParts_Shape.cpp
     src/sage/ui/UIRenderer.cpp
+    src/sage/ui/UIRenderer_Primitives.cpp
     src/sage/ui/UIIcons.cpp
     src/sage/ui/UISceneSystem.cpp
     src/sage/ui/UIMasks.cpp

@@ -889,6 +889,7 @@ TEST(IK_aim_rejects_bad_input) {
 
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 
 // Собирает валидный WAV в памяти. Проверять декодер на реальном файле нечем:
 // ассетов в репозитории движка нет и быть не должно.
@@ -948,17 +949,15 @@ TEST(DecodeToMono_handles_mono_source) {
 
 TEST(DecodeToMono_reads_file) {
     const std::vector<unsigned char> wav = MakeWav(48000, 2, 256);
-    const std::string path = "/tmp/sage_decode_test.wav";
-    std::FILE* f = std::fopen(path.c_str(), "wb");
-    CHECK_TRUE(f != nullptr);
-    if (f) {
-        std::fwrite(wav.data(), 1, wav.size(), f);
-        std::fclose(f);
+    const auto path = std::filesystem::temp_directory_path() / "sage_decode_test.wav";
+    {
+        std::ofstream f(path, std::ios::binary);
+        CHECK_TRUE(f.write(reinterpret_cast<const char*>(wav.data()), wav.size()).good());
     }
 
     std::vector<float> samples;
     int rate = 0;
-    CHECK_TRUE(AudioEngine::DecodeToMono(path, samples, rate));
+    CHECK_TRUE(AudioEngine::DecodeToMono(path.u8string(), samples, rate));
     CHECK_EQ(rate, 48000);
     CHECK_EQ((int)samples.size(), 256);
 

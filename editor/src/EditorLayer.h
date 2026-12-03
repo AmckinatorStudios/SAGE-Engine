@@ -466,6 +466,7 @@ private:
     // с общим флагом, и после первой ошибки половина проверок молча
     // пропускалась.
     bool SelfTestProjectAndAssets();
+    bool SelfTestMaterialsAndEnvironment();
     bool SelfTestSceneAndPlay();
     bool SelfTestSystems();
     bool SelfTestPrimitives();

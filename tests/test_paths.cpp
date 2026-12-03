@@ -42,7 +42,7 @@ TEST(Paths_env_var_with_cyrillic_becomes_a_usable_path) {
         "/home/владимир/Документы/SAGE Projects";
 #endif
 #ifdef _WIN32
-    _putenv_s("SAGE_TEST_UNICODE_DIR", value.c_str());
+    CHECK_EQ(_wputenv_s(L"SAGE_TEST_UNICODE_DIR", sage::PathFromUtf8(value).c_str()), 0);
 #else
     setenv("SAGE_TEST_UNICODE_DIR", value.c_str(), 1);
 #endif
@@ -53,6 +53,11 @@ TEST(Paths_env_var_with_cyrillic_becomes_a_usable_path) {
     CHECK_EQ(sage::PathToUtf8(p), value);
     // Имя последней части читается как имя, а не как набор вопросительных знаков.
     CHECK_EQ(sage::PathToUtf8(p.filename()), std::string("SAGE Projects"));
+#ifdef _WIN32
+    _wputenv_s(L"SAGE_TEST_UNICODE_DIR", L"");
+#else
+    unsetenv("SAGE_TEST_UNICODE_DIR");
+#endif
 }
 
 // Незаданной переменной соответствует пустой путь, а не выдуманный.

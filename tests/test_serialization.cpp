@@ -774,6 +774,7 @@ TEST(Material_cull_is_written_as_a_word) {
 
     std::ifstream in(path);
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    in.close();
     CHECK_TRUE(text.find("\"front\"") != std::string::npos);
 
     const Material back = Material::LoadFromFile(path);

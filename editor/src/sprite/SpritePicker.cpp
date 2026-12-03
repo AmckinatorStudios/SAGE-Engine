@@ -31,7 +31,7 @@ bool SpritePicker(EditorHost& host, const char* label, assets::SpriteRef& value)
         std::sort(sheets.begin(), sheets.end(), [](const auto& a, const auto& b) { return a.Path < b.Path; });
         for (const auto& sheet : sheets) {
             ImGui::PushID(sheet.Path.c_str());
-            if (ImGui::TreeNode("##sheet", "%s", sheet.Path.c_str())) {
+            if (ictl::SubSection("sheet", sheet.Path.c_str())) {
                 const auto document = resources.ResolveSpriteSheet(sheet.Guid);
                 if (!document)
                     ImGui::TextWrapped("%s", document.Diagnostic.c_str());
@@ -51,7 +51,7 @@ bool SpritePicker(EditorHost& host, const char* label, assets::SpriteRef& value)
                     if (document.Resource->Sheet.Regions().empty() && document.Resource->Sheet.Sequences().empty())
                         ImGui::TextDisabled("%s", T("(none)"));
                 }
-                ImGui::TreePop();
+                ictl::EndSubSection();
             }
             ImGui::PopID();
         }

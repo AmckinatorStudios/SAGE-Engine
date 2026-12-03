@@ -1669,8 +1669,10 @@ fx = nil
 ---@param pos Vec3
 ---@param size Vec2
 ---@param texturePath? string
+---@param name? string
+---@param kind? string
 ---@return integer
-function sage.fx.AddBillboard(pos, size, texturePath) end
+function sage.fx.AddBillboard(pos, size, texturePath, name, kind) end
 ---@param id string
 ---@param fx any
 ---@param pos Vec3
@@ -1694,6 +1696,16 @@ function sage.fx.RemoveStream(id) end
 ---@param id integer
 ---@param pos Vec3
 function sage.fx.SetBillboardPosition(id, pos) end
+---@param id integer
+---@param path string
+---@param name string
+---@param kind? string
+function sage.fx.SetBillboardSpriteNamed(id, path, name, kind) end
+---@param id integer
+---@param asset? string
+---@param item? string
+---@param kind? string
+function sage.fx.SetBillboardSpriteRef(id, asset, item, kind) end
 ---@param id integer
 ---@param tint Vec4
 function sage.fx.SetBillboardTint(id, tint) end
@@ -3012,6 +3024,8 @@ SetAnimationLoop = sage.anim.SetLoop
 SetAnimationPlaying = sage.anim.SetPlaying
 SetAnimationSpeed = sage.anim.SetSpeed
 SetBillboardPosition = sage.fx.SetBillboardPosition
+SetBillboardSpriteNamed = sage.fx.SetBillboardSpriteNamed
+SetBillboardSpriteRef = sage.fx.SetBillboardSpriteRef
 SetBillboardTint = sage.fx.SetBillboardTint
 SetBillboardVisible = sage.fx.SetBillboardVisible
 SetCameraPasses = sage.camera.set_passes

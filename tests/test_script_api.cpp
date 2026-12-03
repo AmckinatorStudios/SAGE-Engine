@@ -259,6 +259,12 @@ TEST(Languages_custom_language_plugs_in_everywhere) {
 namespace {
 namespace fs = std::filesystem;
 
+#ifdef _WIN32
+constexpr const char* kTestPython = "python";
+#else
+constexpr const char* kTestPython = "python3";
+#endif
+
 void WriteText(const fs::path& p, const std::string& text) {
     fs::create_directories(p.parent_path());
     std::ofstream(p, std::ios::binary) << text;
@@ -272,14 +278,14 @@ fs::path MakePythonProject(const std::string& name, const std::string& extra = {
                             "python" / "sage_python.py";
     WriteText(dir / "scripting" / "languages.json",
               R"({"languages": [{"id": "python", "name": "Python", "extensions": [".py"],
-                  "command": ["python3", ")" + fs::absolute(runner).generic_string() + R"("]})" + extra + "]}");
+                  "command": [")" + std::string(kTestPython) + R"(", ")" + fs::absolute(runner).generic_u8string() + R"("]})" + extra + "]}");
     return dir;
 }
 
 bool HavePython() {
     sage::ChildProcess p;
     std::string err;
-    return p.Start({"python3", "-c", "print(1)"}, "", err);
+    return p.Start({kTestPython, "-c", "print(1)"}, "", err);
 }
 } // namespace
 
@@ -369,7 +375,7 @@ TEST(ProcessLanguage_hung_or_broken_language_is_an_error_not_a_hang) {
     fs::remove_all(project);
     WriteText(project / "scripting" / "languages.json",
               R"J({"languages": [{"id": "mute", "name": "Mute", "extensions": [".mute"], "start_timeout": 0.5,
-                  "command": ["python3", "-c", "import sys, time\nfor l in sys.stdin: time.sleep(30)"]}]})J");
+                  "command": [")J" + std::string(kTestPython) + R"J(", "-c", "import sys, time\nfor l in sys.stdin: time.sleep(30)"]}]})J");
     WriteText(project / "assets" / "a.mute", "x");
     CHECK_EQ(LoadProjectLanguages(project), 1);
     ScriptEngine engine;
