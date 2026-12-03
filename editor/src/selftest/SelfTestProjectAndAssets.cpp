@@ -539,7 +539,7 @@ bool EditorLayer::SelfTestProjectAndAssets() {
                 }
             }
         }
-        // Удалённые папки не возвращаются после перезапуска лаунчера.
+        // Недоступная папка сохраняет закладку до явного удаления из списка.
         if (ok) {
             const fs::path ghost = fs::absolute("selftest_ghost_project", ec);
             fs::create_directories(ghost, ec);
@@ -553,8 +553,8 @@ bool EditorLayer::SelfTestProjectAndAssets() {
                 ProjectDatabase reload;
                 reload.Load();
                 const ProjectEntry* e = reload.Find(ghost.string());
-                if (e) {
-                    LOG_ERROR("Editor") << "SELFTEST: удалённый проект вернулся после загрузки базы";
+                if (!e || !e->Missing) {
+                    LOG_ERROR("Editor") << "SELFTEST: недоступный проект потерян или не помечен Missing";
                     ok = false;
                 }
                 reload.Forget(ghost.string());

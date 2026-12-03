@@ -87,6 +87,9 @@ public:
     // отсутствующие папки, время правки. Отсутствие файла — не ошибка (первый
     // запуск), испорченный файл — тоже: пустой список честнее отказа запуска.
     void Load();
+    // Commits pending explicit operations into the latest history. A stale
+    // in-memory list is never a replacement for the file. Windows writers
+    // serialize the read/merge/atomic-replace transaction across processes.
     void Save() const;
     // Файл списка — ПУТЁМ: по нему открывают и пишут. Строковый вариант ниже
     // только показывают человеку (см. ProjectDatabase.cpp).
