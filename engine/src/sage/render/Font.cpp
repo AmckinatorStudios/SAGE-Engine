@@ -143,7 +143,13 @@ std::unique_ptr<Font> Font::Load(const std::string& path, float pixelHeight, boo
         ranges[r].num_chars = kRanges[r].count;
         ranges[r].chardata_for_range = packed[r].data();
     }
-    if (!stbtt_PackFontRanges(&pc, ttf.data(), 0, ranges.data(), (int)ranges.size())) {
+    // stb's missing-glyph cache stores an index in the current range. With
+    // several ranges it can reuse a Latin index in our shorter punctuation
+    // buffer. Keep the shared atlas, but reset that cache for each range.
+    bool allPacked = true;
+    for (auto& range : ranges)
+        allPacked &= stbtt_PackFontRanges(&pc, ttf.data(), 0, &range, 1) != 0;
+    if (!allPacked) {
         // Не все глифы влезли — это не отказ: часть букв просто не попадёт в
         // атлас и уйдёт на фолбэк '?'. Но сказать об этом надо: «половина
         // текста вопросительными знаками» иначе выглядит поломкой движка.

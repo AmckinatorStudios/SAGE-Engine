@@ -2,6 +2,9 @@
 #include "TestFramework.h"
 
 #include <vector>
+#include <cmath>
+#include <filesystem>
+#include "sage/rhi/GraphicsDevice.h"
 
 #include "sage/render/Font.h"
 
@@ -35,4 +38,27 @@ TEST(ImageFont_width_scales_to_eight_pixel_units) {
     std::vector<unsigned char> px = Sheet('W', 10, 256);
     std::vector<int> u = ImageFontUnits(px.data(), 256, 256);
     CHECK_EQ(u['W'], 6);
+}
+
+TEST(TrueType_missing_glyphs_in_shorter_ranges_keep_fallback_and_metrics) {
+    struct DeviceScope {
+        std::unique_ptr<sage::rhi::GraphicsDevice> Device = sage::rhi::GraphicsDevice::Create(sage::rhi::Backend::Null);
+        DeviceScope() {Device->Init(nullptr);sage::rhi::GraphicsDevice::SetCurrent(Device.get());}
+        ~DeviceScope() {sage::rhi::GraphicsDevice::SetCurrent(nullptr);}
+    } device;
+    const auto path=std::filesystem::path(SAGE_TEST_DATA_DIR).parent_path().parent_path()/"engine/assets/fonts/sage-default.ttf";
+    for(float size : {24.0f,48.0f}) {
+        auto font=Font::Load(path.string(),size);
+        CHECK_TRUE(font->HasGlyph('A'));CHECK_TRUE(font->HasGlyph('?'));CHECK_TRUE(font->HasGlyph(0x410));
+        CHECK_TRUE(std::isfinite(font->MeasureWidth("A",1)));
+        CHECK_NEAR(font->MeasureWidth("\xf4\x8f\xbf\xbf",1),font->MeasureWidth("?",1),.00001f);
+        // Load/lay out every character of the short final punctuation range,
+        // including missing glyphs: those use '?' rather than a foreign range index.
+        for(unsigned cp=0x2010;cp<=0x2027;++cp) {
+            std::string text;
+            text+=(char)(0xe0|(cp>>12));text+=(char)(0x80|((cp>>6)&63));text+=(char)(0x80|(cp&63));
+            CHECK_TRUE(std::isfinite(font->MeasureWidth(text,1)));
+            if(!font->HasGlyph(cp)) CHECK_NEAR(font->MeasureWidth(text,1),font->MeasureWidth("?",1),.00001f);
+        }
+    }
 }
