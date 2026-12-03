@@ -1,7 +1,9 @@
 #include "sage/assets/SpriteSheet.h"
 #include "sage/render/ParticleEffectIO.h"
+#include "sage/assets/SaveGame.h"
 #include "SelfTestCommon.h"
 #include <fstream>
+#include <nlohmann/json.hpp>
 
 namespace sage::editor::sprite {
 struct SpriteEditorTestAccess {
@@ -228,6 +230,67 @@ bool EditorLayer::SelfTestProjectAndAssets() {
                    !m_aiGraph.Dirty() && !m_visualScript.Dirty() && !m_animGraph.Dirty() && !m_animation.Dirty();
         };
         ok = openDocuments() && ok;
+        // Invalid descriptors and scenes must fail before committing a project
+        // switch. In particular, late component errors must keep live docs.
+        {
+            const fs::path oldDir = m_project.Dir(), oldScenePath = m_scenePath;
+            Scene* const oldScene = m_scene.get();
+            const auto oldSelection = m_selection.Primary();
+            const size_t oldHistory = m_history.MemoryBytes();
+            const std::string oldInput = m_projectInput.SaveMappingToString();
+            const std::string oldSaveDir = sage::save::Directory();
+            auto& assetDb = sage::AssetDatabase::Instance();
+            const auto oldAssetRoot = assetDb.ProjectDir();
+            const auto oldAssetCount = assetDb.Count();
+            const size_t oldBrokenCount = assetDb.Broken().size();
+            const float oldShadowDistance = m_settings.ShadowDistance;
+            const fs::path rejected = fs::absolute("selftest_rejected_project_" + sage::AssetGuid::Generate().ToString());
+            fs::create_directories(rejected / "assets" / "Scenes");
+            auto retained = [&] {
+                return m_project.Dir() == oldDir && m_scene.get() == oldScene && m_scenePath == oldScenePath &&
+                       m_selection.Primary() == oldSelection && m_history.MemoryBytes() == oldHistory &&
+                       m_aiGraph.Path() == sage::PathToUtf8(brain) && m_visualScript.Path() == sage::PathToUtf8(logic) &&
+                       m_animGraph.HasGraph() && m_animation.HasClipOpen() &&
+                       m_projectInput.SaveMappingToString() == oldInput && sage::save::Directory() == oldSaveDir &&
+                       assetDb.ProjectDir() == oldAssetRoot && assetDb.Count() == oldAssetCount &&
+                       assetDb.Broken().size() == oldBrokenCount && m_settings.ShadowDistance == oldShadowDistance;
+            };
+            const std::vector<nlohmann::json> invalid = {
+                {{"name", 123}}, {{"startScene", 123}}, {{"sage_project_version", "wrong"}},
+                {{"saveId", 123}}, {{"game", {{"userFolders", {{{"name", 123}}}}}}},
+                nlohmann::json::array(), nlohmann::json(nullptr)
+            };
+            for (const auto& descriptor : invalid) {
+                { std::ofstream out(rejected / "project.sageproj"); out << descriptor.dump(); }
+                std::string openError;
+                Project probe = m_project;
+                if (probe.Open(rejected, openError) || probe.Dir() != oldDir ||
+                    OpenProject(sage::PathToUtf8(rejected), openError) || openError.empty() || !retained()) {
+                    LOG_ERROR("Editor") << "SELFTEST: malformed project descriptor changed live state";
+                    ok = false;
+                }
+            }
+            { std::ofstream out(rejected / "project.sageproj");
+              out << R"({"name":"Rejected","startScene":"bad"})"; }
+            const fs::path badScene = rejected / "assets" / "Scenes" / "bad.sage";
+            for (const std::string& text : {std::string("{broken"),
+                    std::string(R"({"name":"Partial","objects":[{"name":"First"},{"name":123}]})")}) {
+                { std::ofstream out(badScene); out << text; }
+                std::string openError;
+                if (OpenProject(sage::PathToUtf8(rejected), openError) || openError.empty() || !retained()) {
+                    LOG_ERROR("Editor") << "SELFTEST: failed scene load changed live project";
+                    ok = false;
+                }
+            }
+            fs::remove(badScene);
+            std::string missingError;
+            if (OpenProject(sage::PathToUtf8(rejected), missingError) || missingError.empty() || !retained()) {
+                LOG_ERROR("Editor") << "SELFTEST: missing start scene accepted";
+                ok = false;
+            }
+            fs::remove_all(rejected);
+            if (ok) LOG_INFO("Editor") << "SELFTEST: project open failure preserves live documents PASS";
+        }
         m_animGraph.AddNodeAt(*this, sage::anim::AnimNodeKind::Float, {0.0f, 0.0f});
         const fs::path previousProject = m_project.Dir();
         std::string guardErr;

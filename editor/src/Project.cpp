@@ -94,6 +94,13 @@ void Project::MigrateLegacyScenes() {
 }
 
 void Project::Adopt() {
+    // Validate fallible descriptor reads before changing any active services.
+    std::string saveId, saveError;
+    if (!sage::save::EnsureProjectSaveId(sage::PathToUtf8(m_dir), saveId, saveError))
+        throw std::runtime_error("Cannot configure project saves: " + saveError);
+    sage::assets::GameInfo info;
+    if (!sage::assets::LoadGameInfo(m_dir, info))
+        throw std::runtime_error("Cannot read project game metadata");
     std::error_code ec;
     fs::create_directories(ScenesDir(), ec);
     fs::create_directories(AssetsDir(), ec);
@@ -106,29 +113,17 @@ void Project::Adopt() {
     // Смена проекта сбрасывает базу целиком: записи одного проекта в другом
     // означают ответы про файлы, которых там нет.
     sage::AssetDatabase::Instance().Clear();
-    sage::AssetDatabase::Instance().ScanProject(m_dir.string());
+    sage::AssetDatabase::Instance().ScanProject(sage::PathToUtf8(m_dir));
 
-    // Сохранения Play-режима идут в ту же папку, что и у собранной игры: иначе
-    // проверить работу сохранений в редакторе было бы нечем — она писала бы в
-    // одно место, а игра читала из другого.
-    std::string saveId, saveError;
-    if (sage::save::EnsureProjectSaveId(sage::PathToUtf8(m_dir), saveId, saveError))
-        sage::save::SetGameIdentity(m_name, saveId);
-    else
-        throw std::runtime_error("Cannot configure project saves: " + saveError);
-    // Пользовательские папки проекта — для Play-режима: в папке данных игры,
-    // примеры — из <проект>/userfolders/<имя>.
-    {
-        sage::assets::GameInfo info;
-        sage::assets::LoadGameInfo(m_dir, info);
-        sage::assets::usercontent::Configure(info.UserFolders, {}, m_dir);
-    }
     sage::scene::ClearPrefabCache();   // префабы прошлого проекта тут ни при чём
 
     // Языки проекта (scripting/languages.json) — сразу при открытии: инспектор
     // показывает поля их скриптов, браузер файлов узнаёт их как скрипты.
     sage::scripting::LoadProjectLanguages(m_dir);
     InstallScriptApiHints();
+    // Publish save/user-folder identities only after project setup succeeds.
+    sage::save::SetGameIdentity(m_name, saveId);
+    sage::assets::usercontent::Configure(info.UserFolders, {}, m_dir);
 }
 
 // ============================================================================
@@ -275,33 +270,44 @@ const sage::format::Spec& ProjectFormat() {
 } // namespace
 
 bool Project::Open(const fs::path& fileOrDir, std::string& error) {
+    Project candidate;
+    if (!candidate.PrepareOpen(fileOrDir, error)) return false;
+    try {
+        candidate.Adopt();
+    } catch (const std::exception& e) {
+        error = std::string("Cannot activate project: ") + e.what();
+        return false;
+    }
+    *this = std::move(candidate);
+    LOG_INFO("Editor") << "Project opened: " << m_name << " (" << sage::PathToUtf8(m_dir) << ")";
+    return true;
+}
+
+bool Project::PrepareOpen(const fs::path& fileOrDir, std::string& error) {
     std::error_code ec;
     fs::path file = fs::absolute(fileOrDir, ec).lexically_normal();
     if (ec) { error = "Failed to resolve project path: " + ec.message(); return false; }
-    if (fs::is_directory(file)) file /= "project.sageproj";
-    if (!fs::exists(file)) { error = "Project file not found: " + file.string(); return false; }
+    if (fs::is_directory(file, ec)) file /= "project.sageproj";
+    if (!fs::exists(file, ec)) { error = "Project file not found: " + sage::PathToUtf8(file); return false; }
 
     std::ifstream in(file);
     json j;
     try {
         in >> j;
+        if (!sage::format::Upgrade(j, ProjectFormat(), error)) return false;
+        const std::string name = j.value("name", sage::PathToUtf8(file.parent_path().filename()));
+        const std::string startScene = j.value("startScene", std::string());
+        // Adopt reads game metadata too; reject its type errors before mutation.
+        sage::assets::GameInfo::FromProject(j);
+        std::string saveId;
+        if (!sage::save::EnsureProjectSaveId(sage::PathToUtf8(file.parent_path()), saveId, error)) return false;
+        m_dir = file.parent_path();
+        m_name = name;
+        m_startScene = startScene;
+        m_loaded = true;
+        return true;
     } catch (const std::exception& e) {
         error = std::string("Invalid project file: ") + e.what();
         return false;
     }
-    if (!sage::format::Upgrade(j, ProjectFormat(), error)) return false;
-    std::string saveId;
-    if (!sage::save::EnsureProjectSaveId(sage::PathToUtf8(file.parent_path()), saveId, error)) return false;
-
-    m_dir = file.parent_path();
-    m_name = j.value("name", m_dir.filename().string());
-    m_startScene = j.value("startScene", std::string());
-    m_loaded = true;
-
-    // Стандартные подпапки, база ассетов, имя для сохранений, кэш префабов —
-    // всё то же, что и при создании проекта (см. Adopt).
-    Adopt();
-
-    LOG_INFO("Editor") << "Project opened: " << m_name << " (" << m_dir.string() << ")";
-    return true;
 }

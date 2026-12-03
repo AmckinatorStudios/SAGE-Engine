@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <ctime>
 #include <fstream>
+#include <limits>
 #include <system_error>
 
 #include <nlohmann/json.hpp>
@@ -160,26 +161,31 @@ bool ProjectDatabase::ReadDescriptor(const fs::path& dir, ProjectEntry& out) {
     json j;
     try {
         in >> j;
+        if (!j.is_object()) return false;
+        // Parse into a copy: a bad late field must not partially overwrite an
+        // existing launcher entry during Refresh().
+        ProjectEntry parsed = out;
+        parsed.Name = j.value("name", sage::PathToUtf8(dir.filename()));
+        parsed.Description = j.value("description", std::string{});
+        parsed.Kind = ProjectKindFromId(j.value("type", std::string{"game"}));
+        parsed.EngineVersion = j.value("engine_version", std::string{});
+        auto created = j.find("created");
+        if (created != j.end() && (!created->is_number_integer() ||
+            (created->is_number_unsigned() && created->get<std::uint64_t>() >
+             static_cast<std::uint64_t>(std::numeric_limits<long long>::max())))) return false;
+        parsed.Created = j.value("created", (long long)0);
+        if (parsed.Created == 0) {
+            std::error_code ec;
+            const auto stamp = fs::last_write_time(file, ec);
+            if (!ec) parsed.Created = ToUnix(stamp);
+        }
+        out = std::move(parsed);
+        return true;
     } catch (const std::exception& e) {
         LOG_WARN("Launcher") << "Дескриптор проекта не читается: " << sage::PathToUtf8(file)
                              << " (" << e.what() << ")";
         return false;
     }
-    if (!j.is_object()) return false;
-
-    out.Name = j.value("name", sage::PathToUtf8(dir.filename()));
-    out.Description = j.value("description", std::string{});
-    out.Kind = ProjectKindFromId(j.value("type", std::string{"game"}));
-    out.EngineVersion = j.value("engine_version", std::string{});
-    // Времени создания у старых проектов нет — тогда его заменяет время файла
-    // дескриптора: он пишется ровно один раз, при создании.
-    out.Created = j.value("created", (long long)0);
-    if (out.Created == 0) {
-        std::error_code ec;
-        const auto stamp = fs::last_write_time(file, ec);
-        if (!ec) out.Created = ToUnix(stamp);
-    }
-    return true;
 }
 
 bool ProjectDatabase::WriteMetadata(const fs::path& dir, ProjectKind kind,
@@ -248,12 +254,23 @@ void ProjectDatabase::Load() {
                 json root;
                 in >> root;
                 loadedDatabase = true;
-                for (const auto& p : root.value("projects", json::array())) {
-                    if (p.is_object()) {
-                        stored.emplace_back(p.value("path", std::string{}),
-                                            p.value("opened", (long long)0));
-                    } else if (p.is_string()) {
-                        stored.emplace_back(p.get<std::string>(), 0);
+                const auto projects = root.value("projects", json::array());
+                if (!projects.is_array()) throw std::runtime_error("projects must be an array");
+                for (const auto& p : projects) {
+                    try {
+                        if (p.is_object()) {
+                            if (!p.contains("path") || !p["path"].is_string()) continue;
+                            if (p.contains("opened") && !p["opened"].is_number_integer()) continue;
+                            if (p.contains("opened") && p["opened"].is_number_unsigned() &&
+                                p["opened"].get<std::uint64_t>() >
+                                    static_cast<std::uint64_t>(std::numeric_limits<long long>::max())) continue;
+                            stored.emplace_back(p.value("path", std::string{}),
+                                                p.value("opened", (long long)0));
+                        } else if (p.is_string()) {
+                            stored.emplace_back(p.get<std::string>(), 0);
+                        }
+                    } catch (const std::exception& e) {
+                        LOG_WARN("Launcher") << "Запись projects.json пропущена: " << e.what();
                     }
                 }
             } catch (const std::exception& e) {
@@ -457,10 +474,8 @@ bool ProjectDatabase::Import(const fs::path& fileOrDir, std::string& err,
     }
     ProjectEntry probe;
     if (!ReadDescriptor(dir, probe)) {
-        // Сообщение называет ФАЙЛ, которого не хватает: «это не проект SAGE»
-        // не подсказывает, что делать, а «нет project.sageproj» — подсказывает.
-        err = std::string(T("This is not a SAGE project: no project.sageproj in ")) +
-              sage::PathToUtf8(dir);
+        // Name the descriptor, including when it exists but has invalid types.
+        err = std::string(T("Invalid project file: ")) + sage::PathToUtf8(dir / kDescriptor);
         return false;
     }
     const std::string key = NormalizePath(dir);

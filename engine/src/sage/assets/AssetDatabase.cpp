@@ -166,6 +166,16 @@ void AssetDatabase::Clear() {
     ClearBroken();
 }
 
+void AssetDatabase::SwapProjectState(AssetDatabase& other) noexcept {
+    m_projectDir.swap(other.m_projectDir);
+    m_records.swap(other.m_records);
+    m_byGuid.swap(other.m_byGuid);
+    m_byPath.swap(other.m_byPath);
+    m_dependsOn.swap(other.m_dependsOn);
+    m_dependedBy.swap(other.m_dependedBy);
+    m_broken.swap(other.m_broken);
+}
+
 int AssetDatabase::ScanProject(const std::string& projectDir) {
     std::error_code ec;
     // Зафиксировать корень при открытии: последующий chdir не меняет проект.

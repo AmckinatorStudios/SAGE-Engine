@@ -168,6 +168,9 @@ public:
     // Сбросить всё (смена проекта). База привязана к каталогу проекта, и
     // тащить в новый проект записи старого нельзя.
     void Clear();
+    // Owner-thread transaction: exchange project records while keeping service
+    // object addresses stable. Stop resource streaming before calling.
+    void SwapProjectState(AssetDatabase& other) noexcept;
 
     // Читает/пишет сайдкар. Публичные, потому что нужны инструментам импорта.
     static AssetGuid ReadMeta(const std::string& assetPath, std::string* outType = nullptr);

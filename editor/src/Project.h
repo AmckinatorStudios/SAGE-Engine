@@ -51,6 +51,9 @@ public:
 
     // Открывает существующий проект: путь к project.sageproj или к папке с ним.
     bool Open(const std::filesystem::path& fileOrDir, std::string& error);
+    // Read and validate without activating project services or clearing caches.
+    // Legacy save identity may be persisted; editor documents remain untouched.
+    bool PrepareOpen(const std::filesystem::path& fileOrDir, std::string& error);
 
     // Путь ассета в том виде, в каком его надо ЗАПИСАТЬ в сцену, материал или
     // компонент: относительно корня проекта, через '/'.

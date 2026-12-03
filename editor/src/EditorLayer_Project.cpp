@@ -63,6 +63,7 @@
 #include "sage/ui/UIDemos.h"
 #include "sage/ui/UIPresets.h"
 #include "sage/ui/UISceneSystem.h"
+#include "sage/ui/InterfaceSource.h"
 #include "sage/scene/Prefab.h"
 #include "sage/scene/SceneSerializer.h"
 #include "Localization.h"
@@ -90,6 +91,32 @@ float RayUnitCube(const glm::vec3& ro, const glm::vec3& rd) {
 }
 
 constexpr float kStatusBarHeight = 26.0f;
+
+// The candidate scene needs its own asset root and cache while loading. Keep
+// the live database (including dependency and broken-reference diagnostics)
+// until the candidate has loaded successfully. Live documents keep shared GPU
+// handles when the cache is cleared; a failure only discards candidate caches.
+class ProjectAssetTransaction {
+public:
+    ProjectAssetTransaction() {
+        ResourceManager::Instance().ForgetProjectAssets();
+        sage::scene::ClearPrefabCache();
+        sage::ui::ClearInterfaceSourceCache();
+        m_previous.SwapProjectState(sage::AssetDatabase::Instance());
+    }
+    ~ProjectAssetTransaction() {
+        if (!m_committed) {
+            ResourceManager::Instance().ForgetProjectAssets();
+            sage::scene::ClearPrefabCache();
+            sage::ui::ClearInterfaceSourceCache();
+            m_previous.SwapProjectState(sage::AssetDatabase::Instance());
+        }
+    }
+    void Commit() { m_committed = true; }
+private:
+    sage::AssetDatabase m_previous;
+    bool m_committed = false;
+};
 
 } // namespace
 
@@ -367,6 +394,7 @@ void EditorLayer::ForgetPreviousProject() {
     m_renderer.Particles().Clear();
     thumbs::Clear();
     sage::scene::ClearPrefabCache();
+    sage::ui::ClearInterfaceSourceCache();
     m_assets.ForgetProject();
     m_inspector.ForgetProject();
     m_uiInspector.ForgetProject();
@@ -406,8 +434,60 @@ bool EditorLayer::OpenProject(const std::string& path, std::string& err) {
         err = T("The interface was not saved: ") + m_uiDocPath;
         return false;
     }
-    if (!m_project.Open(path, err)) return false;
+    Project candidate;
+    if (!candidate.PrepareOpen(sage::PathFromUtf8(path), err)) return false;
+    fs::path opened;
+    std::unique_ptr<Scene> preparedScene;
+    try {
+        // Legacy migration precedes scanning, just as in Project::Adopt().
+        fs::create_directories(candidate.ScenesDir());
+        candidate.MigrateLegacyScenes();
+        std::error_code ec;
+        if (!candidate.StartScene().empty()) {
+            const fs::path relative = sage::PathFromUtf8(candidate.StartScene() + ".sage");
+            if (relative.has_root_path()) throw std::runtime_error("Invalid start scene path");
+            for (const auto& part : relative)
+                if (part == "..") throw std::runtime_error("Invalid start scene path");
+            opened = candidate.ScenesDir() / relative;
+            if (!fs::is_regular_file(opened, ec))
+                throw std::runtime_error("Start scene not found: " + sage::PathToUtf8(opened));
+        } else {
+            std::vector<fs::path> scenes;
+            for (fs::directory_iterator it(candidate.ScenesDir(), ec), end; !ec && it != end; it.increment(ec)) {
+                if (it->path().extension() == ".sage") scenes.push_back(it->path());
+            }
+            if (ec) throw fs::filesystem_error("Cannot list project scenes", candidate.ScenesDir(), ec);
+            std::sort(scenes.begin(), scenes.end());
+            if (!scenes.empty()) opened = scenes.front();
+        }
+        ProjectAssetTransaction assets;
+        sage::AssetDatabase::Instance().ScanProject(sage::PathToUtf8(candidate.Dir()));
+        if (!opened.empty()) {
+            preparedScene = SceneSerializer::Load(sage::PathToUtf8(opened));
+            if (!preparedScene) throw std::runtime_error("Scene loader returned no scene");
+        }
+        // Adopt configures saves/languages and may rescan assets. Preserve the
+        // candidate load's dependency and broken-reference diagnostics too.
+        sage::AssetDatabase preparedAssets;
+        preparedAssets.SwapProjectState(sage::AssetDatabase::Instance());
+        candidate.Adopt();
+        preparedAssets.SwapProjectState(sage::AssetDatabase::Instance());
+        assets.Commit();
+    } catch (const std::exception& e) {
+        err = std::string(T("Failed to open the project: ")) + e.what();
+        SetStatusMessage(err);
+        LOG_ERROR("Editor") << err;
+        return false;
+    }
+    // Commit only after full deserialization, including component and asset
+    // loading. Never clear the old scene, history or graphs on a load failure.
+    m_project = std::move(candidate);
     ForgetPreviousProject();
+    if (preparedScene) {
+        m_scene = std::move(preparedScene);
+        m_scenePath = opened;
+        m_sceneDirty = false;
+    }
     // ПАНЕЛЬ АССЕТОВ ЖИВЁТ В assets/ И ТОЛЬКО В НЕЙ (см. AssetsPanel.cpp).
     m_assetsCwd = m_project.AssetsDir();
     m_projects.Touch(m_project.Dir().string());
@@ -422,26 +502,6 @@ bool EditorLayer::OpenProject(const std::string& path, std::string& err) {
     // Раскладка управления проекта — в окно «Управление»; отсутствие файла не
     // ошибка (у проекта её просто ещё нет).
     ReloadProjectInput();
-
-    // Открытый проект сразу показывает свой контент, а не осиротевшую демо-сцену.
-    // Открывается СТАРТОВАЯ сцена — та, с которой начнётся игра: человек,
-    // открывший проект, чаще всего идёт править именно её, и показывать вместо
-    // неё случайную первую по алфавиту значит каждый раз искать нужную руками.
-    std::error_code ec;
-    fs::path opened;
-    if (!m_project.StartScene().empty()) {
-        const fs::path start = m_project.ScenesDir() / (m_project.StartScene() + ".sage");
-        if (fs::exists(start, ec)) opened = start;
-    }
-    if (opened.empty()) {
-        std::vector<fs::path> scenes;
-        for (const auto& entry : fs::directory_iterator(m_project.ScenesDir(), ec)) {
-            if (entry.path().extension() == ".sage") scenes.push_back(entry.path());
-        }
-        std::sort(scenes.begin(), scenes.end());
-        if (!scenes.empty()) opened = scenes.front();
-    }
-    if (!opened.empty()) LoadSceneFromFile(opened);
 
     UpdateWindowTitle();
     return true;

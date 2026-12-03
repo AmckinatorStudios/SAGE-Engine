@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <nlohmann/json.hpp>
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -171,4 +172,53 @@ TEST(Launcher_rename_commits_descriptor_before_refresh_and_preserves_metadata) {
     CHECK_FALSE(db.Rename(path, "Invalid", error));
     std::ifstream(file) >> stored;
     CHECK_TRUE(stored.is_array());
+}
+
+TEST(Launcher_invalid_descriptor_types_do_not_abort_loading_or_mutate_entries) {
+    Sandbox sandbox;
+    using Sage::Launcher::ProjectDatabase;
+    using Sage::Launcher::ProjectEntry;
+    using json = nlohmann::json;
+    const auto bad = sandbox.root / "bad";
+    const auto good = sandbox.root / "good";
+    for (const auto& dir : {bad, good}) {
+        fs::create_directories(dir);
+        std::ofstream(dir / "project.sageproj") << R"({"name":"Valid"})";
+    }
+    ProjectDatabase db;
+    std::string error;
+    CHECK_TRUE(db.Import(bad, error));
+    CHECK_TRUE(db.Import(good, error));
+    const std::vector<json> wrongTypes = {
+        {{"name", 123}}, {{"name", nullptr}}, {{"name", true}}, {{"name", json::array()}},
+        {{"description", 123}}, {{"type", json::object()}}, {{"engine_version", false}},
+        {{"name", "Partially parsed"}, {"created", "yesterday"}}, {{"created", 1.5}},
+        {{"created", std::numeric_limits<std::uint64_t>::max()}}, json::array(), json(42), json(nullptr)
+    };
+    for (const auto& descriptor : wrongTypes) {
+        std::ofstream(bad / "project.sageproj") << descriptor.dump();
+        ProjectEntry out;
+        out.Name = "Unchanged";
+        out.Description = "Keep this";
+        out.Opened = 123;
+        CHECK_FALSE(ProjectDatabase::ReadDescriptor(bad, out));
+        CHECK_TRUE(out.Name == "Unchanged" && out.Description == "Keep this" && out.Opened == 123);
+        CHECK_FALSE(ProjectDatabase::IsProject(bad));
+        CHECK_FALSE(db.Import(bad, error));
+        db.Refresh(sage::PathToUtf8(bad));
+        CHECK_TRUE(db.Find(sage::PathToUtf8(bad)) && db.Find(sage::PathToUtf8(bad))->Missing);
+        ProjectDatabase restarted;
+        restarted.Load();
+        CHECK_TRUE(restarted.All().size() == 2);
+        CHECK_TRUE(restarted.Find(sage::PathToUtf8(good)) && !restarted.Find(sage::PathToUtf8(good))->Missing);
+    }
+    // A malformed database entry must not drop valid entries after it either.
+    json list = {json{{"path", 123}}, json{{"path", sage::PathToUtf8(bad)}, {"opened", "wrong"}},
+                 json{{"path", sage::PathToUtf8(bad)}, {"opened", std::numeric_limits<std::uint64_t>::max()}},
+                 json{{"path", sage::PathToUtf8(good)}, {"opened", 42}}};
+    std::ofstream(sage::ConfigDir() / "projects.json") << json{{"projects", list}};
+    ProjectDatabase restarted;
+    restarted.Load();
+    CHECK_TRUE(restarted.All().size() == 1);
+    CHECK_TRUE(restarted.Find(sage::PathToUtf8(good)) && restarted.Find(sage::PathToUtf8(good))->Opened == 42);
 }

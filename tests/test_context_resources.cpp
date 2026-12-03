@@ -70,6 +70,30 @@ TEST(Project_asset_paths_never_fall_back_to_another_projects_cwd) {
     CHECK_TRUE(assets.LocatePath("same.sagemat") == "same.sagemat");
 }
 
+TEST(Project_asset_transaction_restores_records_dependencies_and_root) {
+    Projects projects;
+    sage::AssetDatabase live, saved;
+    live.ScanProject(projects.Dir("owner"));
+    const std::string ownerRoot = live.ProjectDir();
+    const auto guid = live.GuidOf("same.sagemat");
+    const auto missing = sage::AssetGuid::Generate();
+    live.AddDependency(guid, missing);
+    live.NoteBroken(guid, missing, "missing.sagemat");
+    saved.SwapProjectState(live);
+    CHECK_TRUE(live.Count() == 0 && live.ProjectDir().empty());
+    live.ScanProject(projects.Dir("other"));
+    const std::string otherRoot = live.ProjectDir();
+    CHECK_TRUE(live.GuidOf("same.sagemat") != guid);
+    saved.SwapProjectState(live);
+    CHECK_TRUE(live.ProjectDir() == ownerRoot);
+    CHECK_TRUE(live.Count() == 1 && live.GuidOf("same.sagemat") == guid);
+    CHECK_TRUE(live.PathOf(guid) == "same.sagemat");
+    CHECK_TRUE(live.Dependencies(guid).size() == 1 && live.Dependencies(guid).front() == missing);
+    CHECK_TRUE(live.Dependents(missing).size() == 1 && live.Dependents(missing).front() == guid);
+    CHECK_TRUE(live.Broken().size() == 1 && live.Broken().front().Hint == "missing.sagemat");
+    CHECK_TRUE(saved.ProjectDir() == otherRoot);
+}
+
 TEST(Resources_use_owner_assets_when_another_context_is_current) {
     Projects projects;
     sage::ScopedEngineContext owner;
