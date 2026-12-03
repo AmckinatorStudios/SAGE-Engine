@@ -203,6 +203,7 @@ RenderStats RenderBatch::RenderColor(Scene& scene, const glm::mat4& view, const 
     if (!m_textured.empty()) {
         Shader& tex = TexShader();
         setupCommon(tex);
+        tex.SetInt("uInstanced", 1);
         // Юниты текстур: albedo=0, shadow=1, normal=2, metallic=3, roughness=4, ao=5.
         tex.SetInt("uAlbedoMap", 0);
         tex.SetInt("uNormalMap", 2);
@@ -216,42 +217,37 @@ RenderStats RenderBatch::RenderColor(Scene& scene, const glm::mat4& view, const 
         tex.SetVec4("uMetallicMask", glm::vec4(1, 0, 0, 0));
         tex.SetVec4("uRoughnessMask", glm::vec4(1, 0, 0, 0));
         tex.SetVec4("uAOMask", glm::vec4(1, 0, 0, 0));
-        for (const TexturedItem& it : m_textured) {
-            bindLightmap(tex, it.LmPage);
-            bindProbe(tex, it.Probe);
-            setCull(it.Mat ? (int)it.Mat->Render.Cull : (int)CullFaces::Back);
-            tex.SetMat4("uModel", it.Model);
-            // Свёрнутое значение, а не it.Mat->Albedo: тон экземпляра обязан
-            // работать и на текстурном пути (см. TexturedItem в заголовке).
-            tex.SetVec3("uAlbedoFactor", it.Color);
-            UploadTiling(tex, it.Mat->Render);
+        for (const auto& [key, instances] : m_textured) {
+            bindLightmap(tex, key.LmPage);
+            bindProbe(tex, key.Probe);
+            setCull((int)key.Mat->Render.Cull);
+            UploadTiling(tex, key.Mat->Render);
             tex.SetVec2("uUVOffset",
-                        glm::vec2(it.Mat->Render.UVOffsetX, it.Mat->Render.UVOffsetY));
-            tex.SetFloat("uMetallic", it.Mat->Metallic);
-            tex.SetFloat("uRoughness", it.Mat->Roughness);
-            tex.SetInt("uHasAlbedo", it.Mat->AlbedoTex ? 1 : 0);
-            tex.SetInt("uHasNormal", it.Mat->NormalTex ? 1 : 0);
-            tex.SetInt("uHasMetallic", it.Mat->MetallicTex ? 1 : 0);
-            tex.SetInt("uHasRoughness", it.Mat->RoughnessTex ? 1 : 0);
-            tex.SetInt("uHasAO", it.Mat->AOTex ? 1 : 0);
-            tex.SetVec3("uEmissive", it.Emissive);
-            tex.SetInt("uHasEmissive", it.Mat->EmissiveTex ? 1 : 0);
+                        glm::vec2(key.Mat->Render.UVOffsetX, key.Mat->Render.UVOffsetY));
+            tex.SetFloat("uMetallic", key.Mat->Metallic);
+            tex.SetFloat("uRoughness", key.Mat->Roughness);
+            tex.SetInt("uHasAlbedo", key.Mat->AlbedoTex ? 1 : 0);
+            tex.SetInt("uHasNormal", key.Mat->NormalTex ? 1 : 0);
+            tex.SetInt("uHasMetallic", key.Mat->MetallicTex ? 1 : 0);
+            tex.SetInt("uHasRoughness", key.Mat->RoughnessTex ? 1 : 0);
+            tex.SetInt("uHasAO", key.Mat->AOTex ? 1 : 0);
+            tex.SetInt("uHasEmissive", key.Mat->EmissiveTex ? 1 : 0);
             // Юнит 12, а не 6: на шестом сидят три текстуры GI-объёма
             // (sampler3D), и карта самосвечения занимала его же — один юнит,
             // два разных типа сэмплера, то есть неопределённое поведение по
             // спецификации. Раскладка юнитов целиком — в render/ShadowMap.h.
             tex.SetInt("uEmissiveMap", kEmissiveUnit);
-            if (it.Mat->EmissiveTex) it.Mat->EmissiveTex->Bind(kEmissiveUnit);
-            if (it.Mat->AlbedoTex) it.Mat->AlbedoTex->Bind(0);
-            if (it.Mat->NormalTex) it.Mat->NormalTex->Bind(2);
-            if (it.Mat->MetallicTex) it.Mat->MetallicTex->Bind(3);
-            if (it.Mat->RoughnessTex) it.Mat->RoughnessTex->Bind(4);
-            if (it.Mat->AOTex) it.Mat->AOTex->Bind(5);
-            tex.SetFloat("uOpacity", it.Opacity);
-            tex.SetFloat("uAlphaCutoff", it.Mat->Render.AlphaCutoff);
-            tex.SetFloat("uTranslucency", it.Mat->Render.Translucency);
-            tex.SetInt("uUnlit", it.Mat->Render.Unlit ? 1 : 0);
-            it.Mesh_->DrawSubmesh(it.Submesh);
+            if (key.Mat->EmissiveTex) key.Mat->EmissiveTex->Bind(kEmissiveUnit);
+            if (key.Mat->AlbedoTex) key.Mat->AlbedoTex->Bind(0);
+            if (key.Mat->NormalTex) key.Mat->NormalTex->Bind(2);
+            if (key.Mat->MetallicTex) key.Mat->MetallicTex->Bind(3);
+            if (key.Mat->RoughnessTex) key.Mat->RoughnessTex->Bind(4);
+            if (key.Mat->AOTex) key.Mat->AOTex->Bind(5);
+            tex.SetFloat("uAlphaCutoff", key.Mat->Render.AlphaCutoff);
+            tex.SetFloat("uTranslucency", key.Mat->Render.Translucency);
+            tex.SetInt("uUnlit", key.Mat->Render.Unlit ? 1 : 0);
+            key.Mesh_->SetInstances(instances.data(), instances.size());
+            key.Mesh_->DrawSubmeshInstances(key.Submesh, instances.size());
             ++m_stats.Batches;
         }
     }
@@ -368,6 +364,7 @@ RenderStats RenderBatch::RenderColor(Scene& scene, const glm::mat4& view, const 
             if (head.Textured) {
                 if (!texShader) { texShader = &TexShader(); setupCommon(*texShader); }
                 Shader& t = *texShader;
+                t.SetInt("uInstanced", 0);
                 t.SetInt("uAlbedoMap", 0); t.SetInt("uNormalMap", 2);
                 t.SetInt("uMetallicMap", 3); t.SetInt("uRoughnessMap", 4); t.SetInt("uAOMap", 5);
                 t.SetVec4("uMetallicMask", glm::vec4(1, 0, 0, 0));
@@ -377,7 +374,7 @@ RenderStats RenderBatch::RenderColor(Scene& scene, const glm::mat4& view, const 
                 bindProbe(t, head.Probe);
                 t.SetMat4("uModel", head.Inst.Model);
                 // Тон и свечение — из инстанса (свёрнутые), как на всех
-                // остальных путях; см. TexturedItem в заголовке.
+                // остальных путях.
                 t.SetVec3("uAlbedoFactor", head.Inst.Color);
                 UploadTiling(t, head.Mat->Render);
                 t.SetVec2("uUVOffset",

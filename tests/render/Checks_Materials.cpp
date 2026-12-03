@@ -26,6 +26,7 @@
 #include "sage/ecs/RenderComponents.h"
 #include "sage/render/Material.h"
 #include "sage/render/ResourceManager.h"
+#include "sage/render/Texture.h"
 #include "sage/scene/Components.h"
 #include "sage/scene/Scene.h"
 
@@ -766,7 +767,114 @@ void TestEveryMapReachesTheFrame(FrameRenderer& r) {
     std::filesystem::remove_all(dir, ec);
 }
 
+
+static void TestTexturedInstances() {
+    Scene scene("TexturedInstances");
+    const unsigned char red[] = {255, 0, 0, 255};
+    const unsigned char green[] = {0, 255, 0, 255};
+    const unsigned char invisible[] = {255, 0, 0, 0};
+    auto material = [](const unsigned char* rgba) {
+        auto m = std::make_shared<Material>();
+        m->Albedo = glm::vec3(1.0f);
+        m->Render.Unlit = true;
+        m->AlbedoTex = std::make_shared<Texture>(rgba, 1, 1);
+        return m;
+    };
+    auto shared = material(red);
+    auto mesh = ResourceManager::Instance().GetPrimitive(MeshRef::Type::Cube);
+    auto cube = [&](Scene& dst, const char* name, glm::vec3 pos, glm::vec3 scale) {
+        GameObject obj = dst.CreateObject(name);
+        obj.Renderer().Ref = MeshRef{MeshRef::Type::Cube};
+        obj.Renderer().MeshPtr = mesh;
+        obj.Renderer().MaterialPtr = shared;
+        obj.GetTransform().Position = pos;
+        obj.GetTransform().Scale = scale;
+        return obj;
+    };
+    cube(scene, "Left", {-1.25f, 0, 0}, {1.0f, 0.7f, 0.6f});
+    auto right = cube(scene, "Right", {1.25f, 0, 0}, {0.7f, 1.1f, 0.9f});
+    right.GetTransform().Rotation.y = 28.0f;
+    cube(scene, "Outside", {40, 0, 0}, glm::vec3(1.0f));
+
+    auto& device = sage::rhi::GraphicsDevice::Get();
+    Framebuffer target(kW, kH);
+    sage::ecs::RenderBatch batch;
+    const glm::vec3 eye(0, 0, 5);
+    const glm::mat4 view = glm::lookAt(eye, glm::vec3(0), glm::vec3(0, 1, 0));
+    const glm::mat4 proj = glm::ortho(-3.0f, 3.0f, -2.25f, 2.25f, 0.1f, 20.0f);
+    auto clearTarget = [&] {
+        target.Bind();
+        device.SetClearColor(0, 0, 0, 1);
+        device.SetDepthTest(true);
+        device.SetDepthWrite(true);
+        device.SetDepthFunc(sage::rhi::DepthFunc::Less);
+        device.Clear(true, true);
+    };
+    auto capture = [&] {
+        Image frame = Capture(kW, kH);
+        device.BindDefaultFramebuffer();
+        return frame;
+    };
+    auto draw = [&] {
+        clearTarget();
+        return batch.RenderColor(scene, view, proj, eye, scene.Lighting, {}, 0);
+    };
+    auto leftPixel = [](const Image& frame) { return PatchColor(frame, .27f, .47f, .31f, .53f); };
+    auto rightPixel = [](const Image& frame) { return PatchColor(frame, .69f, .47f, .73f, .53f); };
+    const auto same = draw();
+    const auto both = capture();
+    Check(same.Drawn == 2 && same.Culled == 1 && same.Batches == 1,
+          "Textured instancing: two visible copies, one draw; offscreen copy culled");
+    Check(leftPixel(both).r > .7f && rightPixel(both).r > .7f,
+          "Textured instancing: both instance transforms reach the GPU");
+
+    right.Renderer().MaterialPtr = material(green);
+    const auto split = draw();
+    const auto mixed = capture();
+    Check(split.Batches == 2 && leftPixel(mixed).r > .7f && rightPixel(mixed).g > .7f,
+          "Textured instancing: different materials remain separate");
+
+    right.Renderer().MaterialPtr = shared;
+    right.Renderer().Color = glm::vec3(.2f);
+    const auto tintedStats = draw();
+    const auto tinted = capture();
+    Check(tintedStats.Batches == 1 && leftPixel(tinted).r > .7f && rightPixel(tinted).r < .1f,
+          "Textured instancing: instance tint remains independent within one batch");
+    right.Renderer().Color = glm::vec3(1.0f);
+    shared->Opacity = .35f;
+    const auto transparentStats = draw();
+    const auto transparent = capture();
+    Check(transparentStats.Batches == 2 && leftPixel(transparent).r > .2f &&
+          leftPixel(transparent).r < .6f && rightPixel(transparent).r > .2f &&
+          rightPixel(transparent).r < .6f,
+          "Textured instancing: transparent copies use ordered individual draws and opacity");
+    shared->Opacity = 1.0f;
+    const auto opaqueAgain = draw();
+    const auto restored = capture();
+    Check(opaqueAgain.Batches == 1 && leftPixel(restored).r > .7f && rightPixel(restored).r > .7f,
+          "Textured instancing: opaque pass restores instance mode after transparency");
+    shared->Render.AlphaCutoff = .5f;
+    // Две копии пишут глубину, пока альфа проходит маску. При нулевой
+    // альфе тот же проход не должен закрывать расположенный сзади объект.
+    Scene background("DepthCheckBackground");
+    auto back = cube(background, "Back", {0, 0, -2}, {5.0f, 2.0f, .3f});
+    back.Renderer().MaterialPtr = material(green);
+    auto depthCheck = [&] {
+        clearTarget();
+        batch.RenderDepth(scene, proj * view);
+        batch.RenderColor(background, view, proj, eye, background.Lighting, {}, 0);
+        return capture();
+    };
+    const auto blocked = depthCheck();
+    shared->AlbedoTex = std::make_shared<Texture>(invisible, 1, 1);
+    const auto holes = depthCheck();
+    Check(leftPixel(blocked).g < .1f && rightPixel(blocked).g < .1f &&
+          leftPixel(holes).g > .7f && rightPixel(holes).g > .7f,
+          "Textured instancing: both shadow casters respect the alpha mask");
+}
+
 void RunMaterialChecks(FrameRenderer& r) {
+    TestTexturedInstances();
     TestMaterialPaintsAndUpdatesLive(r);
     TestEditingByAnotherSpellingReachesTheObject(r);
     TestPbrFactorsReachTheShader(r);

@@ -133,6 +133,17 @@ layout (location = 2) in vec2 aUV;
 layout (location = 3) in vec4 aTangent;
 layout (location = 11) in vec2 aUV2;
 
+layout (location = 4) in vec4 iM0;
+layout (location = 5) in vec4 iM1;
+layout (location = 6) in vec4 iM2;
+layout (location = 7) in vec4 iM3;
+layout (location = 8) in vec3 iColor;
+layout (location = 12) in float iAlpha;
+layout (location = 14) in vec3 iEmissive;
+
+flat out vec3 InstanceColor;
+flat out float InstanceOpacity;
+flat out vec3 InstanceEmissive;
 out vec3 FragPos;
 out vec3 Normal;
 out vec2 TexCoords;
@@ -140,21 +151,26 @@ out mat3 TBN;
 out vec2 vUV2;
 
 uniform mat4 uModel;
+uniform bool uInstanced;
 uniform mat4 uView;
 uniform mat4 uProjection;
 )") + sage::render::kUVTilingGlsl + R"(
 void main() {
-    vec4 world = uModel * vec4(aPos, 1.0);
+    mat4 model = uInstanced ? mat4(iM0, iM1, iM2, iM3) : uModel;
+    InstanceColor = iColor;
+    InstanceOpacity = iAlpha;
+    InstanceEmissive = iEmissive;
+    vec4 world = model * vec4(aPos, 1.0);
     FragPos = world.xyz;
     // Нормальная матрица (обратно-транспонированная) — верные N/T при любом масштабе.
-    mat3 nm = transpose(inverse(mat3(uModel)));
+    mat3 nm = transpose(inverse(mat3(model)));
     vec3 N = normalize(nm * aNormal);
     vec3 T = normalize(nm * aTangent.xyz);
     T = normalize(T - N * dot(N, T));       // Gram-Schmidt в мировом пространстве
     vec3 B = cross(N, T) * aTangent.w;      // знак ориентации (handedness) UV-развёртки
     TBN = mat3(T, B, N);
     Normal = N;
-    TexCoords = TiledUV(aUV, aNormal, uModel);
+    TexCoords = TiledUV(aUV, aNormal, model);
     vUV2 = aUV2;
     gl_Position = uProjection * uView * world;
 }
@@ -164,7 +180,7 @@ void main() {
 // собирает себе скелетная модель (см. render/SkinnedModel.cpp). Держать её
 // здесь значило бы иметь две редакции одного шейдера, которые расходятся при
 // первой же правке — ровно так скин и остался без половины карт материала.
-std::string TexFragSource() { return sage::render::TexturedPbrFragSource(); }
+std::string TexFragSource() { return sage::render::TexturedPbrFragSource(true); }
 
 // --- Depth-шейдеры для карты теней (инстансный и uModel — для текстурных) ---
 const char* kDepthInstVert = R"(#version 330 core
@@ -196,13 +212,19 @@ const std::string kDepthAlphaVert = std::string(R"(#version 330 core
 layout (location = 0) in vec3 aPos;
 layout (location = 1) in vec3 aNormal;
 layout (location = 2) in vec2 aUV;
+layout (location = 4) in vec4 iM0;
+layout (location = 5) in vec4 iM1;
+layout (location = 6) in vec4 iM2;
+layout (location = 7) in vec4 iM3;
 uniform mat4 uLightSpace;
 uniform mat4 uModel;
+uniform bool uInstanced;
 out vec2 TexCoords;
 )") + sage::render::kUVTilingGlsl + R"(
 void main() {
-    TexCoords = TiledUV(aUV, aNormal, uModel);
-    gl_Position = uLightSpace * uModel * vec4(aPos, 1.0);
+    mat4 model = uInstanced ? mat4(iM0, iM1, iM2, iM3) : uModel;
+    TexCoords = TiledUV(aUV, aNormal, model);
+    gl_Position = uLightSpace * model * vec4(aPos, 1.0);
 }
 )";
 const char* kDepthAlphaFrag = R"(#version 330 core
@@ -547,9 +569,7 @@ void RenderBatch::CollectVisible(Scene& scene, const glm::mat4& cullMatrix, bool
                                          glm::dot(c.Center - m_viewPos, c.Center - m_viewPos),
                                          textured, probe});
             } else if (textured) {
-                // Есть текстурные карты — индивидуальный текстурный PBR-путь.
-                m_textured.push_back({c.Mesh_, si, c.Model, mat, c.LmPage, opacity,
-                                      inst.Color, inst.Emissive, probe});
+                m_textured[TexturedKey{c.Mesh_, si, mat, c.LmPage, probe}].push_back(inst);
             } else {
                 // Плоский цвет — быстрый инстансный путь. Metallic/roughness из
                 // материала (если назначен), иначе дефолты MeshInstance.
@@ -806,6 +826,15 @@ void RenderBatch::RenderDepth(Scene& scene, const glm::mat4& lightMatrix, bool r
         kv.first.Mesh_->DrawSubmeshInstances(kv.first.Submesh, kv.second.Instances.size());
     }
 
+    // Непрозрачные текстурные меши без выреза используют ту же глубину,
+    // что и flat-группы; карты нужны только альфа-маске.
+    for (const auto& [key, instances] : m_textured) {
+        if (CutsByAlpha(key.Mat)) continue;
+        depthCull(key.Mat);
+        key.Mesh_->SetInstances(instances.data(), instances.size());
+        key.Mesh_->DrawSubmeshInstances(key.Submesh, instances.size());
+    }
+
     // Сплошные — одной программой, вырезаемые по альфе — другой; сперва
     // раскладываем, чтобы не переключать программу на каждом объекте.
     struct DepthItem { Mesh* Mesh_; unsigned int Submesh; glm::mat4 Model; const Material* Mat; };
@@ -819,10 +848,6 @@ void RenderBatch::RenderDepth(Scene& scene, const glm::mat4& lightMatrix, bool r
         if (it.Inst.Alpha < 0.5f) continue;
         (CutsByAlpha(it.Mat) ? cutout : solid).push_back({it.Mesh_, it.Submesh, it.Inst.Model, it.Mat});
     }
-    // Текстурные — индивидуально (uModel).
-    for (const TexturedItem& it : m_textured)
-        (CutsByAlpha(it.Mat) ? cutout : solid).push_back({it.Mesh_, it.Submesh, it.Model, it.Mat});
-
     if (!solid.empty()) {
         Shader& du = DepthUModelShader();
         du.Use();
@@ -833,21 +858,37 @@ void RenderBatch::RenderDepth(Scene& scene, const glm::mat4& lightMatrix, bool r
             it.Mesh_->DrawSubmesh(it.Submesh);
         }
     }
-    if (!cutout.empty()) {
+    const auto hasMasked = std::any_of(m_textured.begin(), m_textured.end(),
+        [](const auto& group) { return CutsByAlpha(group.first.Mat); });
+    if (hasMasked || !cutout.empty()) {
         Shader& da = DepthAlphaShader();
         da.Use();
         da.SetMat4("uLightSpace", lightMatrix);
         da.SetInt("uAlbedoMap", 0);
-        for (const DepthItem& it : cutout) {
-            depthCull(it.Mat);
-            da.SetMat4("uModel", it.Model);
-            // Повтор и сдвиг — той же общей функцией, что и в цветном проходе
-            // (Material.h): иначе вырез тени съехал бы относительно листа.
-            UploadTiling(da, it.Mat->Render);
-            da.SetVec2("uUVOffset", glm::vec2(it.Mat->Render.UVOffsetX, it.Mat->Render.UVOffsetY));
-            da.SetFloat("uAlphaCutoff", it.Mat->Render.AlphaCutoff);
-            it.Mat->AlbedoTex->Bind(0);
-            it.Mesh_->DrawSubmesh(it.Submesh);
+        auto bindMask = [&](const Material& mat) {
+            depthCull(&mat);
+            // Повтор и сдвиг должны совпадать с цветным проходом.
+            UploadTiling(da, mat.Render);
+            da.SetVec2("uUVOffset", glm::vec2(mat.Render.UVOffsetX, mat.Render.UVOffsetY));
+            da.SetFloat("uAlphaCutoff", mat.Render.AlphaCutoff);
+            mat.AlbedoTex->Bind(0);
+        };
+        if (hasMasked) {
+            da.SetInt("uInstanced", 1);
+            for (const auto& [key, instances] : m_textured) {
+                if (!CutsByAlpha(key.Mat)) continue;
+                bindMask(*key.Mat);
+                key.Mesh_->SetInstances(instances.data(), instances.size());
+                key.Mesh_->DrawSubmeshInstances(key.Submesh, instances.size());
+            }
+        }
+        if (!cutout.empty()) {
+            da.SetInt("uInstanced", 0);
+            for (const DepthItem& it : cutout) {
+                bindMask(*it.Mat);
+                da.SetMat4("uModel", it.Model);
+                it.Mesh_->DrawSubmesh(it.Submesh);
+            }
         }
     }
     // Отсечение вернулось к обычному: следующий проход (скелетные модели,

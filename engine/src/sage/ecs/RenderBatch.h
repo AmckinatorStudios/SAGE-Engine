@@ -193,24 +193,6 @@ public:
     const RenderStats& LastStats() const { return m_stats; }
 
 private:
-    // Одна видимая текстурная сущность (с albedo/normal-картами) — рисуется
-    // индивидуально текстурным PBR-шейдером (нельзя инстансить с текстурами).
-    // LmPage >= 0 — сущность лайтмапнута (страница атласа GI).
-    // Color/Emissive — УЖЕ СВЁРНУТЫЕ значения (EffectiveColor/EffectiveEmissive:
-    // материал + поправка экземпляра), а не факторы материала. Инстансный путь
-    // всегда брал их из MeshInstance, а текстурный читал материал напрямую — и
-    // получалось, что тон и свечение отдельного объекта работают ровно до тех
-    // пор, пока материалу не назначили ни одной карты.
-    //
-    // Submesh — какую ЧАСТЬ меша рисует этот элемент. Многоматериальная модель
-    // даёт по элементу на часть: у каждой свой материал, а значит и свои карты,
-    // и слить их в один вызов нельзя (см. sage::render::Submesh).
-    struct TexturedItem { Mesh* Mesh_; unsigned int Submesh; glm::mat4 Model;
-                          const Material* Mat; int LmPage;
-                          float Opacity = 1.0f;
-                          glm::vec3 Color{1.0f}; glm::vec3 Emissive{0.0f};
-                          int Probe = -1; };   // зонд отражений (ReflectionProbeSet::Pick)
-
     // Полупрозрачный кандидат. В отличие от непрозрачных, эти НЕЛЬЗЯ сложить в
     // бакеты по мешу и нарисовать в любом порядке: результат смешивания зависит
     // от того, что нарисовано раньше. Поэтому они собираются в отдельный список
@@ -292,6 +274,27 @@ private:
         }
     };
 
+    // Текстуры и фиксированные параметры общие; цвет, свечение, прозрачность
+    // и мировая матрица остаются данными инстанса.
+    struct TexturedKey {
+        Mesh* Mesh_;
+        unsigned int Submesh;
+        const Material* Mat;
+        int LmPage;
+        int Probe;
+        bool operator==(const TexturedKey& o) const {
+            return Mesh_ == o.Mesh_ && Submesh == o.Submesh && Mat == o.Mat &&
+                   LmPage == o.LmPage && Probe == o.Probe;
+        }
+    };
+    struct TexturedKeyHash {
+        size_t operator()(const TexturedKey& k) const {
+            return std::hash<const void*>()(k.Mesh_) ^ (std::hash<const void*>()(k.Mat) << 1) ^
+                   (std::hash<unsigned int>()(k.Submesh) << 2) ^
+                   (std::hash<int>()(k.LmPage) << 3) ^ (std::hash<int>()(k.Probe) << 4);
+        }
+    };
+
     // Инстанс-группа одной части меша. У запечённой статики меш уникален для
     // сущности (свои лайтмап-UV), так что LmPage один на группу.
     struct Group {
@@ -351,7 +354,7 @@ private:
     void CollectVisible(Scene& scene, const glm::mat4& cullMatrix, bool reuseGather = false);
 
     std::unordered_map<MeshSlotKey, Group, MeshSlotKeyHash> m_groups; // flat-инстансы по части меша
-    std::vector<TexturedItem> m_textured;                          // текстурные (индивидуально)
+    std::unordered_map<TexturedKey, std::vector<MeshInstance>, TexturedKeyHash> m_textured;
     std::vector<TransparentItem> m_transparent;                    // полупрозрачные (по глубине)
     std::unordered_map<CustomKey, CustomGroup, CustomKeyHash> m_custom; // свои шейдеры
     glm::vec3 m_viewPos{0.0f}; // позиция камеры кадра — по ней сортируются прозрачные

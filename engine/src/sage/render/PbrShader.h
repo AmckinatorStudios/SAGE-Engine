@@ -61,8 +61,9 @@ vec2 TiledUV(vec2 uv, vec3 localNormal, mat4 model) {
 //
 // Вход (его обязан дать вершинный шейдер): FragPos, Normal, TexCoords, TBN,
 // vUV2. Выход — цвет с альфой материала.
-inline std::string TexturedPbrFragSource() {
-    return std::string(R"(#version 330 core
+inline std::string TexturedPbrFragSource(bool supportsInstancing = false) {
+    return std::string("#version 330 core\n") +
+        (supportsInstancing ? "#define SAGE_TEXTURED_INSTANCING\n" : "") + R"(
 in vec3 FragPos;
 in vec3 Normal;
 in vec2 TexCoords;
@@ -128,12 +129,28 @@ uniform bool uUnlit;
 uniform vec3 uEmissive;
 uniform sampler2D uEmissiveMap;
 uniform bool uHasEmissive;
-)") + kPbrSharedGlsl + R"(
+#ifdef SAGE_TEXTURED_INSTANCING
+uniform bool uInstanced;
+flat in vec3 InstanceColor;
+flat in float InstanceOpacity;
+flat in vec3 InstanceEmissive;
+#endif
+)" + kPbrSharedGlsl + R"(
 void main() {
     SetSunShadowFootprint(max(length(dFdx(FragPos)), length(dFdy(FragPos))));
     vec2 uv = TexCoords + uUVOffset;
     if (uFlipV == 1) uv.y = 1.0 - uv.y;
-    vec4 base = vec4(uAlbedoFactor, 1.0);
+    vec3 baseFactor = uAlbedoFactor;
+    vec3 emissiveFactor = uEmissive;
+    float opacity = uOpacity;
+#ifdef SAGE_TEXTURED_INSTANCING
+    if (uInstanced) {
+        baseFactor = InstanceColor;
+        emissiveFactor = InstanceEmissive;
+        opacity = InstanceOpacity;
+    }
+#endif
+    vec4 base = vec4(baseFactor, 1.0);
     if (uHasAlbedo) base *= texture(uAlbedoMap, uv);
     // Отсечение по альфе — ДО всей остальной работы: отброшенный пиксель не
     // должен стоить ни выборок карт, ни освещения.
@@ -144,9 +161,9 @@ void main() {
     // БЕЗ ОСВЕЩЕНИЯ — раньше всего остального: ни карты нормалей, ни тени,
     // ни туман мультяшной заливке не нужны, и платить за них незачем.
     if (uUnlit && uShadingMode == 0) {
-        vec3 glow = uEmissive;
+        vec3 glow = emissiveFactor;
         if (uHasEmissive) glow *= texture(uEmissiveMap, uv).rgb;
-        FragColor = vec4(albedo + glow, uOpacity);
+        FragColor = vec4(albedo + glow, opacity);
         return;
     }
 
@@ -184,11 +201,11 @@ void main() {
 
     if (uShadingMode != 0) {
         vec4 dbg;
-        vec3 dbgEmissive = uEmissive;
+        vec3 dbgEmissive = emissiveFactor;
         if (uHasEmissive) dbgEmissive *= texture(uEmissiveMap, uv).rgb;
         if (DebugShade(uShadingMode, N, FragPos, albedo, metallic, rough, ao, dbgEmissive,
                        CalcSunShadow(FragPos, N, normalize(-uSunDir)), dbg)) {
-            FragColor = vec4(dbg.rgb, uOpacity);
+            FragColor = vec4(dbg.rgb, opacity);
             return;
         }
     }
@@ -201,7 +218,7 @@ void main() {
     // зелень.
     if (uTranslucency > 0.0 && !uLightmapEnabled)
         indirect += DefaultIndirect(FragPos, -N) * uTranslucency;
-    vec3 emissive = uEmissive;
+    vec3 emissive = emissiveFactor;
     if (uHasEmissive) emissive *= texture(uEmissiveMap, uv).rgb;
     vec3 lit = ShadePBRgi(N, FragPos, albedo, metallic, rough, ao, indirect);
     // ПРОСВЕЧИВАНИЕ ЛИСТВЫ. Две добавки к солнцу, обе только для тонких
@@ -223,7 +240,7 @@ void main() {
         // солнцем принимает весь свет (π сокращается с π Ламберта).
         lit += albedo * uSunColor * uSunIntensity * uTranslucency * (back + wrap) * vis;
     }
-    FragColor = vec4(emissive + lit, uOpacity);
+    FragColor = vec4(emissive + lit, opacity);
 }
 )";
 }
