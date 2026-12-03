@@ -278,6 +278,8 @@ TEST(SpriteResolver_keeps_generations_and_resolves_packed_atlas) {
     request.Player = root / "fixture-player.bin";
     request.AssetIndex = database.ExportIndex();
     request.SpriteReferences = {region, sequence};
+    CHECK_TRUE(sage::WriteFileAtomic(sage::PathToUtf8(root / "project.sageproj"),
+        R"({"sage_project_version":1,"name":"SpriteFixture"})", error));
     CHECK_TRUE(sage::WriteFileAtomic(sage::PathToUtf8(request.Player), "fixture executable", error));
     const auto built = BuildGame(request);
     CHECK_TRUE(built.Ok);

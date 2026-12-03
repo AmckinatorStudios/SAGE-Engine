@@ -22,6 +22,7 @@
 #include <thread>
 
 #include "sage/assets/AssetCache.h"
+#include "sage/core/EngineContext.h"
 #include "sage/render/Material.h"
 #include "sage/render/ModelData.h"
 #include "sage/render/ResourceManager.h"
@@ -175,6 +176,7 @@ TEST(AssetCache_disabled_means_disabled) {
 // Материал, а не модель: он читается из текстового файла без графического
 // контекста, поэтому проверяется на CPU. Механизм у обоих один.
 TEST(ResourceManager_reloads_a_material_edited_outside_the_editor) {
+    sage::ScopedEngineContext context;
     const fs::path dir = MakeDir("sage_reload");
     std::error_code ec;
     const fs::path saved = fs::current_path(ec);
@@ -229,6 +231,7 @@ TEST(ResourceManager_reloads_a_material_edited_outside_the_editor) {
 // трогается не больше budget файлов, а правка всё равно находится — за
 // несколько вызовов, по кругу.
 TEST(ResourceManager_polls_changed_files_a_few_per_call) {
+    sage::ScopedEngineContext context;
     const fs::path dir = MakeDir("sage_reload_budget");
     std::error_code ec;
     const fs::path saved = fs::current_path(ec);
@@ -276,6 +279,7 @@ TEST(ResourceManager_polls_changed_files_a_few_per_call) {
 // Проверяется самое сильное утверждение, какое здесь можно сделать: любые
 // написания пути к одному файлу дают ОДИН И ТОТ ЖЕ указатель.
 TEST(ResourceManager_one_file_is_one_material_however_it_is_spelled) {
+    sage::ScopedEngineContext context;
     const fs::path dir = MakeDir("sage_matkey");
     std::error_code ec;
     const fs::path saved = fs::current_path(ec);

@@ -362,6 +362,7 @@ return Caller
         CHECK_TRUE(out[2].AsInt() >= 1);                    // Update пришёл
     }
     CHECK_NEAR(luaGot, 17.0f, 1e-5f);                       // Lua получил ответ Python
+    sys.Shutdown();
     UnregisterLanguages("project");
     fs::remove_all(project);
 }
@@ -392,6 +393,7 @@ TEST(ProcessLanguage_hung_or_broken_language_is_an_error_not_a_hang) {
     CHECK_EQ(sys.AttachScene(scene), 0);
     const double waited = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     CHECK_TRUE(waited < 5.0);
+    sys.Shutdown();
     UnregisterLanguages("project");
 
     // Ошибка в скрипте Python — с номером строки, следующий кадр жив.
@@ -415,6 +417,7 @@ TEST(ProcessLanguage_hung_or_broken_language_is_an_error_not_a_hang) {
     for (const ScriptError& e : errors)
         if (e.Line == 3 && e.Message.find("сломано") != std::string::npos) sawLine = true;
     CHECK_TRUE(sawLine);
+    sys2.Shutdown();
     UnregisterLanguages("project");
     fs::remove_all(project);
     fs::remove_all(py);

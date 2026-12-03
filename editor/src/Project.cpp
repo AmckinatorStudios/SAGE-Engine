@@ -294,6 +294,7 @@ bool Project::PrepareOpen(const fs::path& fileOrDir, std::string& error) {
     json j;
     try {
         in >> j;
+        in.close(); // Windows cannot atomically replace the descriptor while it is open.
         if (!sage::format::Upgrade(j, ProjectFormat(), error)) return false;
         const std::string name = j.value("name", sage::PathToUtf8(file.parent_path().filename()));
         const std::string startScene = j.value("startScene", std::string());
