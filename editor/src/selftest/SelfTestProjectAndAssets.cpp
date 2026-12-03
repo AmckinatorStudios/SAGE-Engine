@@ -237,12 +237,22 @@ bool EditorLayer::SelfTestProjectAndAssets() {
             ok = false;
         }
         ok = m_animGraph.Save(*this) && ok;
+        sage::EngineConfig freshSettings;
+        freshSettings.ApplyEnvOverrides();
+        m_settings.ShadowDistance = freshSettings.ShadowDistance + 17.0f;
+        m_projectInput.CreateContext("previous-project-only", 7);
+        m_projectInputDirty = true;
         if (ok && !CreateProject(".", "selftest_ghost_project", ghostErr)) {
             LOG_ERROR("Editor") << "SELFTEST: не создать проект для проверки призраков: "
                                 << ghostErr;
             ok = false;
         }
         if (ok) {
+            if (m_settings.ShadowDistance != freshSettings.ShadowDistance ||
+                m_projectInput.FindContext("previous-project-only") || m_projectInputDirty) {
+                LOG_ERROR("Editor") << "SELFTEST: new project inherited settings or input";
+                ok = false;
+            } else LOG_INFO("Editor") << "SELFTEST: new project settings and input isolation PASS";
             if (!documentsClosed() || m_aiGraph.Save(*this) || m_visualScript.Save(*this) ||
                 m_animGraph.Save(*this) || m_animation.SaveCurrent(*this)) {
                 LOG_ERROR("Editor") << "SELFTEST: документы прошлого проекта остались после CreateProject";

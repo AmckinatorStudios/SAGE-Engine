@@ -34,12 +34,15 @@ bool Project::CreateNew(const fs::path& baseDir, const std::string& name, std::s
     json j;
     j["sage_project_version"] = 1;
     j["name"] = name;
+    j["saveId"] = sage::AssetGuid::Generate().ToString();
     // Новый проект начинается с main: редактор создаёт эту сцену сам, и
     // оставить поле пустым значило бы, что первая же сборка снова угадывает.
     j["startScene"] = "main";
     std::ofstream file(dir / "project.sageproj");
     if (!file.is_open()) { error = "Failed to write project file"; return false; }
     file << j.dump(2);
+    file.close();
+    if (!file) { error = "Failed to write project file"; return false; }
 
     m_dir = dir;
     m_name = name;
@@ -108,7 +111,11 @@ void Project::Adopt() {
     // Сохранения Play-режима идут в ту же папку, что и у собранной игры: иначе
     // проверить работу сохранений в редакторе было бы нечем — она писала бы в
     // одно место, а игра читала из другого.
-    sage::save::SetGameName(m_name);
+    std::string saveId, saveError;
+    if (sage::save::EnsureProjectSaveId(sage::PathToUtf8(m_dir), saveId, saveError))
+        sage::save::SetGameIdentity(m_name, saveId);
+    else
+        throw std::runtime_error("Cannot configure project saves: " + saveError);
     // Пользовательские папки проекта — для Play-режима: в папке данных игры,
     // примеры — из <проект>/userfolders/<имя>.
     {
@@ -283,6 +290,8 @@ bool Project::Open(const fs::path& fileOrDir, std::string& error) {
         return false;
     }
     if (!sage::format::Upgrade(j, ProjectFormat(), error)) return false;
+    std::string saveId;
+    if (!sage::save::EnsureProjectSaveId(sage::PathToUtf8(file.parent_path()), saveId, error)) return false;
 
     m_dir = file.parent_path();
     m_name = j.value("name", m_dir.filename().string());

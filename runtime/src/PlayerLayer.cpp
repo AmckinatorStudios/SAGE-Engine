@@ -245,7 +245,12 @@ void PlayerLayer::OnAttach() {
     // Имя игры определяет папку сохранений. Ставится ДО загрузки сцены: скрипт
     // с OnStart вправе сразу прочитать прогресс, и к этому моменту он обязан
     // знать, откуда читать.
-    sage::save::SetGameName(m_projectName);
+    std::string saveId, saveError;
+    if (!sage::save::EnsureProjectSaveId(sage::PathToUtf8(m_projectDir), saveId, saveError)) {
+        Fail("Cannot configure game saves", {saveError});
+        return;
+    }
+    sage::save::SetGameIdentity(m_projectName, saveId);
 
     // 3. Главная сцена.
     // SAGE_PLAY_SCENE — сцена, которую редактор запускает кнопкой Play (текущая,

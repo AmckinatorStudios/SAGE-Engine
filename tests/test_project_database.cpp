@@ -73,3 +73,18 @@ TEST(Launcher_deleted_folders_and_empty_list_survive_restart) {
     restarted.Load();
     CHECK_TRUE(restarted.Empty());
 }
+
+TEST(Launcher_duplicate_gets_independent_save_identity) {
+    Sandbox sandbox;
+    const auto project = sandbox.root / "source";
+    fs::create_directories(project);
+    const std::string original = "0123456789abcdef0123456789abcdef";
+    std::ofstream(project / "project.sageproj") << nlohmann::json{{"name", "Test"}, {"saveId", original}};
+    Sage::Launcher::ProjectDatabase db;
+    std::string error, copy;
+    CHECK_TRUE(db.Duplicate(sage::PathToUtf8(project), "copy", error, &copy));
+    nlohmann::json descriptor;
+    std::ifstream(sandbox.root / "copy" / "project.sageproj") >> descriptor;
+    CHECK_TRUE(descriptor.value("saveId", std::string()) != original);
+    CHECK_TRUE(descriptor.value("saveId", std::string()).size() == 32);
+}

@@ -1,4 +1,5 @@
 #include "ProjectDatabase.h"
+#include "sage/assets/AssetDatabase.h"
 
 #include <algorithm>
 #include <chrono>
@@ -509,6 +510,7 @@ bool ProjectDatabase::Duplicate(const std::string& path, const std::string& newN
             try { in >> j; } catch (const std::exception&) { j = json::object(); }
         }
         j["name"] = newName;
+        j["saveId"] = sage::AssetGuid::Generate().ToString();
         j["created"] = NowUnix();
         std::ofstream out(dst / kDescriptor);
         if (out.is_open()) out << j.dump(2) << "\n";

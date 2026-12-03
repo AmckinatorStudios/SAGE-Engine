@@ -1,4 +1,6 @@
 #include "sage/assets/SaveGame.h"
+#include "sage/assets/AssetDatabase.h"
+#include "sage/assets/Pack.h"
 
 #include <algorithm>
 #include <chrono>
@@ -143,10 +145,49 @@ long long NowUnix() {
 
 } // namespace
 
-void SetGameName(const std::string& name) { g_gameName = name; }
+namespace { std::string g_saveId; }
+void SetGameName(const std::string& name) { g_gameName = name; g_saveId.clear(); }
+void SetGameIdentity(const std::string& name, const std::string& id) {
+    g_gameName = name;
+    g_saveId = id;
+}
+
+bool EnsureProjectSaveId(const std::string& directory, std::string& id, std::string& error) {
+    const auto file = sage::PathFromUtf8(directory) / "project.sageproj";
+    std::string text;
+    try {
+        if (!sage::assets::vfs::ReadText(sage::PathToUtf8(file), text)) {
+            error = "Cannot read project save identity";
+            return false;
+        }
+        auto project = json::parse(text);
+        const std::string stored = project.value("saveId", std::string());
+        if (!stored.empty()) {
+            if (!sage::AssetGuid::FromString(stored).Valid()) {
+                error = "Invalid project saveId";
+                return false;
+            }
+            id = sage::AssetGuid::FromString(stored).ToString();
+            return true;
+        }
+        if (sage::assets::vfs::Mounted()) {
+            error = "Game package has no saveId; rebuild the game";
+            return false;
+        }
+        const std::string fresh = sage::AssetGuid::Generate().ToString();
+        project["saveId"] = fresh;
+        if (!sage::WriteFileAtomic(sage::PathToUtf8(file), project.dump(2), error)) return false;
+        id = fresh;
+        return true;
+    } catch (const std::exception& e) {
+        error = e.what();
+        return false;
+    }
+}
 const std::string& GameName() { return g_gameName; }
 
 std::string GameDirectory() {
+    if (!g_saveId.empty()) return UserDataRoot() + "/sage-projects/" + g_saveId;
     std::string game = g_gameName.empty() ? "sage-game" : SafeSlot(g_gameName);
     return UserDataRoot() + "/" + game;
 }

@@ -206,7 +206,7 @@ target_compile_definitions(sage_tests PRIVATE SAGE_TEST_DATA_DIR="${CMAKE_CURREN
 add_test(NAME sage_tests COMMAND sage_tests)
 # Focused CPU lifecycle/resource contracts; no editor frontend or window.
 add_executable(sage_context_tests main.cpp test_context_binding.cpp
-    test_context_resources.cpp test_jobsystem.cpp test_resources.cpp)
+    test_context_resources.cpp test_jobsystem.cpp test_resources.cpp test_project_saves.cpp)
 target_link_libraries(sage_context_tests PRIVATE sage::engine)
 add_test(NAME sage_context_tests COMMAND sage_context_tests)
 set_tests_properties(sage_context_tests PROPERTIES TIMEOUT 60)

@@ -97,10 +97,12 @@ struct WriteOptions {
     bool KeepBackup = true;
 };
 
-// Имя игры определяет папку сохранений. Задаётся один раз при старте (рантайм
-// берёт его из имени проекта). Пустое имя означает «sage-game» — работать
-// будет, но соседние игры на движке сложат прогресс в одну папку.
+// Legacy API for standalone clients; clears the project identity.
+// Editor and player use SetGameIdentity with a validated persistent saveId.
 void SetGameName(const std::string& name);
+// Project identity is persisted in project.sageproj and travels with game builds.
+bool EnsureProjectSaveId(const std::string& directory, std::string& id, std::string& error);
+void SetGameIdentity(const std::string& name, const std::string& id);
 const std::string& GameName();
 
 // Каталог сохранений (создаётся при первой записи).

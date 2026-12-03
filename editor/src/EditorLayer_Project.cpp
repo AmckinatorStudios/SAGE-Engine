@@ -286,6 +286,12 @@ bool EditorLayer::CreateProject(const std::string& dir, const std::string& name,
     m_assetsCwd = m_project.AssetsDir();
     m_projects.Touch(m_project.Dir().string());
 
+    m_settings = sage::EngineConfig{};
+    m_settings.LoadFile((m_project.Dir() / "sage.cfg").string());
+    m_settings.ApplyEnvOverrides();
+    ApplyEngineSettings();
+    ReloadProjectInput();
+
     // Новый проект — пустой ПРОЕКТ, а не чистый лист для кода: сцену в нём
     // открывает человек, и она обязана быть освещена своим солнцем.
     NewSceneForUser();

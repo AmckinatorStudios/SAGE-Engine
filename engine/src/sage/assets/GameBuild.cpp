@@ -1,4 +1,5 @@
 #include "sage/assets/GameBuild.h"
+#include "sage/assets/SaveGame.h"
 
 #include <atomic>
 #include <cctype>
@@ -132,6 +133,11 @@ GameBuildResult BuildGame(const GameBuildRequest& req, const GameBuildHooks& hoo
     auto cancelled = [&] { return hooks.Cancelled && hooks.Cancelled(); };
 
     GameBuildResult res;
+    std::string saveId;
+    if (!sage::save::EnsureProjectSaveId(sage::PathToUtf8(req.ProjectDir), saveId, res.ErrorDetail)) {
+        res.ErrorKey = "Cannot configure game saves: ";
+        return res;
+    }
     std::error_code ec;
     const std::string exeSuffix = req.Player.extension().string();
 
