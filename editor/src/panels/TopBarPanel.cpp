@@ -103,8 +103,8 @@ void TopBarPanel::Draw(EditorHost& host, float height) {
 
     Metrics m;
     m.h = ImGui::GetFrameHeight();
-    m.padX = ImGui::GetStyle().FramePadding.x;
-    m.iconS = std::floor(m.h * 0.68f);
+    m.padX = EditorTheme::KitMetrics().ButtonPadX;
+    m.iconS = std::floor(EditorTheme::KitMetrics().IconSize);
     const float top = std::floor((height - m.h) * 0.5f);   // единая вертикаль всех кнопок
 
     const EditorPlayState state = host.GetPlayState();
@@ -129,7 +129,6 @@ void TopBarPanel::Draw(EditorHost& host, float height) {
             pen.x += groupGap * 0.5f;
         };
         // File actions use the current ImGui spacing in both measurement and drawing.
-        const float previousGap = pen.gap;
         pen.gap = lv.tight ? itemInnerSpacing.x : itemSpacing.x;
         if (!lv.fileInMenu) {
             pen.Item(m.IconW(), [&] { if (EditorIcons::IconOnlyButton("file", T("New scene"))) host.NewSceneWithPrompt(); });
@@ -138,8 +137,9 @@ void TopBarPanel::Draw(EditorHost& host, float height) {
         }
         pen.Item(m.IconW(), [&] { if (EditorIcons::IconOnlyButton("save", T("Save scene (Ctrl+S)"))) host.SaveCurrentScene(); });
         // Leave a standard gap before the existing divider to the next block.
-        pen.x += previousGap - pen.gap + itemSpacing.x;
-        pen.gap = previousGap;
+        pen.x += itemInnerSpacing.x - pen.gap + itemSpacing.x;
+        // Keep adjacent workspace and history buttons distinct at every layout level.
+        pen.gap = itemInnerSpacing.x;
 
         if (!lv.workspaceInMenu) {
             divider();
