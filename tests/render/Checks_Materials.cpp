@@ -27,6 +27,8 @@
 #include "sage/render/Material.h"
 #include "sage/render/ResourceManager.h"
 #include "sage/render/Texture.h"
+#include "sage/core/Config.h"
+#include "sage/core/Stats.h"
 #include "sage/scene/Components.h"
 #include "sage/scene/Scene.h"
 
@@ -768,6 +770,71 @@ void TestEveryMapReachesTheFrame(FrameRenderer& r) {
 }
 
 
+static void TestInstancingToggleDrawPaths() {
+    auto& config = sage::EngineConfig::Get();
+    struct Restore { bool value; ~Restore() { sage::EngineConfig::Get().GpuInstancing = value; } } restore{config.GpuInstancing};
+    auto& device = sage::rhi::GraphicsDevice::Get();
+    const std::string vertex = R"(#version 330 core
+layout(location=0) in vec2 pos;
+layout(location=1) in vec2 offset;
+layout(location=2) in vec3 tint;
+out vec3 color;
+void main() { gl_Position=vec4(pos+offset,0,1); color=tint; }
+)";
+    const std::string fragment = R"(#version 330 core
+in vec3 color;
+out vec4 result;
+void main() { result=vec4(color,1); }
+)";
+    auto shader = device.CreateShaderProgram(vertex, fragment);
+    Check(shader != nullptr, "GPU Instancing: fallback test shader compiles");
+    if (!shader) return;
+    sage::rhi::VertexLayout layout;
+    layout.Stride = 2 * sizeof(float);
+    layout.Attributes = {{0, 2, sage::rhi::AttribType::Float, 0}};
+    layout.InstanceStride = 5 * sizeof(float);
+    layout.InstanceAttributes = {{1, 2, sage::rhi::AttribType::Float, 0},
+                                 {2, 3, sage::rhi::AttribType::Float, 2 * sizeof(float)}};
+    auto geometry = device.CreateGeometry(layout);
+    const float positions[] = {-.2f,-.3f, .2f,-.3f, 0,.3f};
+    const unsigned int indices[] = {0,0,0, 0,1,2};
+    const float instances[] = {-.5f,0, 1,0,0, .5f,0, 0,1,0};
+    geometry->SetVertexData(positions, sizeof(positions), false);
+    geometry->SetIndexData(indices, 6, false);
+    geometry->SetInstanceData(instances, sizeof(instances));
+    Framebuffer target(kW, kH);
+    auto draw = [&](int path, bool enabled) {
+        config.GpuInstancing = enabled;
+        target.Bind();
+        device.SetCullMode(sage::rhi::CullMode::Off);
+        device.SetBlend(false);
+        device.SetDepthTest(false);
+        device.SetClearColor(0,0,0,1);
+        device.Clear(true, true);
+        shader->Use();
+        const int before = g_renderStats.DrawCalls;
+        if (path == 0) geometry->DrawInstanced(3, 2);
+        else if (path == 1) geometry->DrawIndexedInstanced(6, 2);
+        else geometry->DrawIndexedInstancedRange(3, 3, 2);
+        Check(g_renderStats.DrawCalls - before == (enabled ? 1 : 2),
+              "GPU Instancing: every array/indexed/range path switches one batch to two ordinary draws");
+        const auto frame = Capture(kW, kH);
+        device.BindDefaultFramebuffer();
+        return frame;
+    };
+    for (int path = 0; path < 3; ++path) {
+        const auto batched = draw(path, true);
+        const auto individual = draw(path, false);
+        const auto reenabled = draw(path, true);
+        Check(!batched.Empty() && batched.Pixels == individual.Pixels && batched.Pixels == reenabled.Pixels &&
+              PatchColor(batched,.24f,.48f,.26f,.52f).r > .9f &&
+              PatchColor(batched,.74f,.48f,.76f,.52f).g > .9f,
+              "GPU Instancing: both instance attributes and pixels survive off/on without reupload");
+    }
+    device.SetDepthTest(true);
+    device.SetCullMode(sage::rhi::CullMode::Back);
+}
+
 static void TestTexturedInstances() {
     Scene scene("TexturedInstances");
     const unsigned char red[] = {255, 0, 0, 255};
@@ -874,6 +941,7 @@ static void TestTexturedInstances() {
 }
 
 void RunMaterialChecks(FrameRenderer& r) {
+    TestInstancingToggleDrawPaths();
     TestTexturedInstances();
     TestMaterialPaintsAndUpdatesLive(r);
     TestEditingByAnotherSpellingReachesTheObject(r);

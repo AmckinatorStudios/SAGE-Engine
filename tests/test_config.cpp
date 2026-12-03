@@ -656,3 +656,26 @@ TEST(Config_monitor_refresh_and_profile_round_trip) {
     CHECK_TRUE(l.MatchesPreset(QualityPreset::Minimal));
     std::remove(path);
 }
+
+TEST(Config_gpu_instancing_defaults_on_and_round_trips_both_modes) {
+    const std::string path = "sage_gpu_instancing_test.cfg";
+    CHECK_TRUE(EngineConfig{}.GpuInstancing);
+    for (bool enabled : {false, true}) {
+        EngineConfig authored;
+        authored.GpuInstancing = enabled;
+        CHECK_TRUE(authored.SaveFile(path));
+        CHECK_TRUE(authored.ToJsonString().find("gpuInstancing") != std::string::npos);
+        EngineConfig loaded;
+        loaded.GpuInstancing = !enabled;
+        CHECK_TRUE(loaded.LoadFile(path));
+        CHECK_EQ(loaded.GpuInstancing, enabled);
+    }
+    { std::ofstream out(path); out << R"({"graphics":{}})"; }
+    EngineConfig legacy;
+    CHECK_TRUE(legacy.LoadFile(path));
+    CHECK_TRUE(legacy.GpuInstancing);
+    { std::ofstream out(path); out << R"({"graphics":{"gpuInstancing":"off"}})"; }
+    CHECK_FALSE(legacy.LoadFile(path));
+    CHECK_TRUE(legacy.GpuInstancing);
+    std::remove(path.c_str());
+}

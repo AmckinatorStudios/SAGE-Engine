@@ -270,6 +270,7 @@ bool EngineConfig::LoadFile(const std::string& path) {
         loaded.ShadowCascades = std::clamp(gfx.value("shadowCascades", loaded.ShadowCascades), 1, 3);
         loaded.LocalShadows = gfx.value("localShadows", loaded.LocalShadows);
         loaded.LocalShadowResolution = gfx.value("localShadowResolution", loaded.LocalShadowResolution);
+        loaded.GpuInstancing = gfx.value("gpuInstancing", loaded.GpuInstancing);
         loaded.OcclusionCulling = gfx.value("occlusionCulling", loaded.OcclusionCulling);
         loaded.Reflections      = gfx.value("reflections", loaded.Reflections);
         loaded.PlanarReflections= gfx.value("planarReflections", loaded.PlanarReflections);
@@ -348,7 +349,7 @@ std::string EngineConfig::ToJsonString() const {
         {"shadows", Shadows}, {"shadowResolution", ShadowResolution},
         {"shadowCascades", ShadowCascades}, {"shadowDistance", ShadowDistance},
         {"localShadows", LocalShadows}, {"localShadowResolution", LocalShadowResolution},
-        {"occlusionCulling", OcclusionCulling},
+        {"occlusionCulling", OcclusionCulling}, {"gpuInstancing", GpuInstancing},
         {"reflections", Reflections}, {"planarReflections", PlanarReflections},
         {"screenSpaceGI", ScreenSpaceGI},
         {"fog", Fog}, {"skybox", Skybox},

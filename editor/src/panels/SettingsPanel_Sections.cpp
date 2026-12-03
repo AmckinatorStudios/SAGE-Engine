@@ -174,6 +174,12 @@ void SettingsPanel::DrawQuality(EditorHost& host, ui::Ctx& ctx) {
     ui::BeginGroup(ctx, T("Performance"));
     {
         ui::RowOpts o;
+        o.Keywords = "gpu instancing batching instances инстансинг батчинг";
+        ToggleRow(ctx, T("GPU Instancing"), c.GpuInstancing, Def().GpuInstancing,
+                  T("Draws repeated geometry together. Off uses individual draws, including shadows and particles"), o);
+    }
+    {
+        ui::RowOpts o;
         o.Keywords = "occlusion culling hidden отсечение невидимых";
         ToggleRow(ctx, T("Occlusion culling"), c.OcclusionCulling, Def().OcclusionCulling,
                   T("Skips objects hidden behind others: faster in dense scenes"), o);
@@ -604,6 +610,7 @@ void SettingsPanel::ResetCategory(EditorHost& host, Category cat) {
             c.Fog = d.Fog;
             c.Skybox = d.Skybox;
             c.OcclusionCulling = d.OcclusionCulling;
+            c.GpuInstancing = d.GpuInstancing;
             c.MultithreadedRender = d.MultithreadedRender;
             c.WorkerThreads = d.WorkerThreads;
             break;

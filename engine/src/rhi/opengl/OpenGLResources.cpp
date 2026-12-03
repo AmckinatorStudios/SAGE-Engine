@@ -2,6 +2,7 @@
 #include "rhi/opengl/GLDebug.h"
 #include "sage/core/Log.h"
 #include "sage/core/Stats.h"
+#include "sage/core/Config.h"
 #include <algorithm>
 #include <cstring>
 #include <glad/glad.h>
@@ -132,22 +133,22 @@ void GLShaderProgram::SetInt(const std::string& name, int v) const {
 // ============================================================================
 
 namespace {
-void ApplyAttributes(const std::vector<VertexAttribute>& attrs, int stride, bool perInstance) {
+void ApplyAttributes(const std::vector<VertexAttribute>& attrs, int stride, bool perInstance, size_t baseOffset = 0) {
     for (const VertexAttribute& a : attrs) {
         glEnableVertexAttribArray(a.Location);
         switch (a.Type) {
             case AttribType::Float:
                 glVertexAttribPointer(a.Location, a.Components, GL_FLOAT, GL_FALSE,
-                                      stride, (const void*)(intptr_t)a.Offset);
+                                      stride, (const void*)(baseOffset + static_cast<size_t>(a.Offset)));
                 break;
             case AttribType::UByteNorm:
                 glVertexAttribPointer(a.Location, a.Components, GL_UNSIGNED_BYTE, GL_TRUE,
-                                      stride, (const void*)(intptr_t)a.Offset);
+                                      stride, (const void*)(baseOffset + static_cast<size_t>(a.Offset)));
                 break;
             case AttribType::UInt:
                 // IPointer: целые доходят до шейдера целыми, без перевода в float.
                 glVertexAttribIPointer(a.Location, a.Components, GL_UNSIGNED_INT, stride,
-                                       (const void*)(intptr_t)a.Offset);
+                                       (const void*)(baseOffset + static_cast<size_t>(a.Offset)));
                 break;
         }
         if (perInstance) glVertexAttribDivisor(a.Location, 1); // атрибут продвигается раз на инстанс
@@ -155,7 +156,8 @@ void ApplyAttributes(const std::vector<VertexAttribute>& attrs, int stride, bool
 }
 } // namespace
 
-GLGeometry::GLGeometry(const VertexLayout& layout) {
+GLGeometry::GLGeometry(const VertexLayout& layout)
+    : m_instanceAttributes(layout.InstanceAttributes), m_instanceStride(layout.InstanceStride) {
     glGenVertexArrays(1, &m_vao);
     glGenBuffers(1, &m_vbo);
     glBindVertexArray(m_vao);
@@ -225,6 +227,10 @@ void GLGeometry::DrawArrays(size_t vertexCount) const {
 }
 
 void GLGeometry::DrawInstanced(size_t vertexCount, size_t instanceCount) const {
+    if (!sage::EngineConfig::Get().GpuInstancing) {
+        DrawIndividual(0, vertexCount, instanceCount, false);
+        return;
+    }
     ++g_renderStats.DrawCalls;
     glBindVertexArray(m_vao);
     glDrawArraysInstanced(GL_TRIANGLES, 0, (GLsizei)vertexCount, (GLsizei)instanceCount);
@@ -232,6 +238,10 @@ void GLGeometry::DrawInstanced(size_t vertexCount, size_t instanceCount) const {
 }
 
 void GLGeometry::DrawIndexedInstanced(size_t indexCount, size_t instanceCount) const {
+    if (!sage::EngineConfig::Get().GpuInstancing) {
+        DrawIndividual(0, indexCount, instanceCount, true);
+        return;
+    }
     ++g_renderStats.DrawCalls;
     glBindVertexArray(m_vao);
     glDrawElementsInstanced(GL_TRIANGLES, (GLsizei)indexCount, GL_UNSIGNED_INT, 0, (GLsizei)instanceCount);
@@ -240,6 +250,10 @@ void GLGeometry::DrawIndexedInstanced(size_t indexCount, size_t instanceCount) c
 
 void GLGeometry::DrawIndexedInstancedRange(size_t firstIndex, size_t indexCount,
                                            size_t instanceCount) const {
+    if (!sage::EngineConfig::Get().GpuInstancing) {
+        DrawIndividual(firstIndex, indexCount, instanceCount, true);
+        return;
+    }
     ++g_renderStats.DrawCalls;
     glBindVertexArray(m_vao);
     // Смещение — в БАЙТАХ внутри индексного буфера (u32-индексы), как и у
@@ -247,6 +261,26 @@ void GLGeometry::DrawIndexedInstancedRange(size_t firstIndex, size_t indexCount,
     glDrawElementsInstanced(GL_TRIANGLES, (GLsizei)indexCount, GL_UNSIGNED_INT,
                             (const void*)(firstIndex * sizeof(unsigned int)),
                             (GLsizei)instanceCount);
+    glBindVertexArray(0);
+}
+
+// Rebase the instance attributes onto one record, then issue an ordinary draw.
+// This single fallback covers meshes, custom shaders, every shadow pass and
+// particle geometry (which bypasses Mesh). No duplicate shader/material logic.
+void GLGeometry::DrawIndividual(size_t firstIndex, size_t count, size_t instances, bool indexed) const {
+    glBindVertexArray(m_vao);
+    glBindBuffer(GL_ARRAY_BUFFER, m_instanceVbo);
+    for (size_t i = 0; i < instances; ++i) {
+        ApplyAttributes(m_instanceAttributes, m_instanceStride, true, i * m_instanceStride);
+        ++g_renderStats.DrawCalls;
+        if (indexed)
+            glDrawElements(GL_TRIANGLES, (GLsizei)count, GL_UNSIGNED_INT,
+                           (const void*)(firstIndex * sizeof(unsigned int)));
+        else
+            glDrawArrays(GL_TRIANGLES, 0, (GLsizei)count);
+    }
+    // Preserve the VAO contract for another pass and for toggling back on.
+    ApplyAttributes(m_instanceAttributes, m_instanceStride, true);
     glBindVertexArray(0);
 }
 

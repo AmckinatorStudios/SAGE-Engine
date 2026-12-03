@@ -56,6 +56,8 @@ target_compile_definitions(sage_render_tests PRIVATE SAGE_TEST_ROOT="${SAGE_ENGI
 
 add_test(NAME sage_render_tests
          COMMAND sage_render_tests --references ${CMAKE_CURRENT_SOURCE_DIR}/references)
+add_test(NAME sage_render_tests_no_instancing
+         COMMAND sage_render_tests --references ${CMAKE_CURRENT_SOURCE_DIR}/references --no-instancing)
 
 add_executable(sage_opengl_texture_upload_tests TextureUpload.cpp)
 target_link_libraries(sage_opengl_texture_upload_tests PRIVATE sage::engine glfw glad)

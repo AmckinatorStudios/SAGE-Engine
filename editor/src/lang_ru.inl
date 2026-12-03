@@ -1,7 +1,7 @@
 // СГЕНЕРИРОВАНО scripts/gen_lang.py из editor/lang/ru.json — не править руками.
 // Правки вносятся в JSON, затем: python3 scripts/gen_lang.py
 //
-// Язык: Русский. Строк: 4402.
+// Язык: Русский. Строк: 4404.
 struct TranslationPair {
     const char* Key;
     const char* Value;
@@ -2424,6 +2424,8 @@ constexpr TranslationPair kRussianStrings[] = {
      "Рисуется как скелетная модель (см. Animation)"},
     {"Draws a mesh with a material",
      "Рисует меш с материалом"},
+    {"Draws repeated geometry together. Off uses individual draws, including shadows and particles",
+     "Рисует повторяющуюся геометрию вместе. При отключении рисует каждый объект отдельно, включая тени и частицы"},
     {"Drives",
      "Диски"},
     {"Drop a .frag screen shader",
@@ -3188,6 +3190,8 @@ constexpr TranslationPair kRussianStrings[] = {
      "GI: нет статичных сущностей — добавь компонент GI Static"},
     {"GI: the scene changed during the bake — the result was dropped",
      "GI: сцена изменилась во время бейка — результат отброшен"},
+    {"GPU Instancing",
+     "GPU-инстансинг"},
     {"GPU objects: %s",
      "GPU-объекты: %s"},
     {"GPU, ms",

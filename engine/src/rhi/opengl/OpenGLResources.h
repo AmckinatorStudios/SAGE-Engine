@@ -81,6 +81,9 @@ public:
     void DrawLines(size_t vertexCount) const override;
 
 private:
+    void DrawIndividual(size_t firstIndex, size_t count, size_t instances, bool indexed) const;
+    std::vector<VertexAttribute> m_instanceAttributes;
+    int m_instanceStride = 0;
     unsigned int m_vao = 0, m_vbo = 0, m_ebo = 0, m_instanceVbo = 0;
 };
 

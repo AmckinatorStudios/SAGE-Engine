@@ -1,6 +1,8 @@
 {
   "name": "Русский",
   "strings": {
+    "GPU Instancing": "GPU-инстансинг",
+    "Draws repeated geometry together. Off uses individual draws, including shadows and particles": "Рисует повторяющуюся геометрию вместе. При отключении рисует каждый объект отдельно, включая тени и частицы",
     "Save graph and animation changes or discard them before switching projects": "Сохраните или отмените изменения графов и анимации перед сменой проекта",
     "Unsaved input mapping": "Несохранённая раскладка управления",
     "Save input mapping changes before switching projects?": "Сохранить изменения раскладки управления перед сменой проекта?",

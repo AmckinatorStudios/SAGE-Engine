@@ -25,6 +25,7 @@
 #include "Fixture.h"
 
 #include "sage/core/EngineContext.h"
+#include "sage/core/Config.h"
 #include "sage/core/CrashHandler.h"
 #include "sage/core/Log.h"
 #include "sage/core/Profiler.h"
@@ -47,8 +48,10 @@ int main(int argc, char** argv) {
         if (std::strcmp(argv[i], "--update") == 0) SetUpdateMode(true);
         else if (std::strcmp(argv[i], "--references") == 0 && i + 1 < argc) referenceDir = argv[++i];
         else if (std::strcmp(argv[i], "--properties") == 0) SetPropertiesOnly(true);
+        else if (std::strcmp(argv[i], "--no-instancing") == 0) sage::EngineConfig::Get().GpuInstancing = false;
     }
     SetReferenceDir(referenceDir);
+    std::printf("GPU Instancing: %s\n", sage::EngineConfig::Get().GpuInstancing ? "on" : "off");
 
     Log::Init("sage_render_tests.log");
     std::printf("SAGE Engine — эталонные кадры\n");
