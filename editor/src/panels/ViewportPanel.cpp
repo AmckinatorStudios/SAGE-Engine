@@ -420,32 +420,41 @@ void ViewportPanel::Draw(EditorHost& host, bool* open, const std::string& window
         StopPilot(host);
     SyncPilotCamera(host);
 
+    GameObject selected = host.SelectedObject();
+    const bool terrainEditing = selected.Valid() && host.GetPlayState()==EditorPlayState::Editing &&
+        selected.Registry()->all_of<MeshRendererComponent>(selected.Entity()) &&
+        selected.Renderer().Ref.type==MeshRef::Type::Terrain && selected.Renderer().Ref.terrain.Editing &&
+        selected.Renderer().Ref.terrain.Enabled;
+    if(!ImGui::IsMouseDown(ImGuiMouseButton_Left)) m_terrainStrokeEntity=-1;
+
     // --- Хоткеи гизмо (не во время полёта камеры и не в полях ввода) ---
     if (hovered && !m_cameraDriving && !m_cameraOrbiting && !io.WantTextInput) {
-        // Q — «просто выбирать»: гизмо убрано с глаз и не ловит клики.
-        if (ImGui::IsKeyPressed(ImGuiKey_Q)) host.Tools().GizmoOp = EditorHost::kGizmoSelectOnly;
-        if (ImGui::IsKeyPressed(ImGuiKey_W)) host.Tools().GizmoOp = (int)ImGuizmo::TRANSLATE;
-        if (ImGui::IsKeyPressed(ImGuiKey_E)) host.Tools().GizmoOp = (int)ImGuizmo::ROTATE;
-        if (ImGui::IsKeyPressed(ImGuiKey_R)) host.Tools().GizmoOp = (int)ImGuizmo::SCALE;
-        if (ImGui::IsKeyPressed(ImGuiKey_T)) host.Tools().GizmoOp = (int)ImGuizmo::UNIVERSAL;
-        if (ImGui::IsKeyPressed(ImGuiKey_Y)) host.Tools().GizmoOp = (int)ImGuizmo::BOUNDS;
-        // X — оси гизмо: мира или объекта (как в Unity); G — привязка к шагу.
-        // Ctrl не трогаем: Ctrl+D, Ctrl+Z — команды, а Ctrl во время жеста —
-        // привязка «наоборот» (EditorTools::SnapActive).
-        if (!io.KeyCtrl && !io.KeyAlt && !io.KeyShift) {
-            if (ImGui::IsKeyPressed(ImGuiKey_X))
-                host.Tools().GizmoSpace = host.Tools().GizmoSpace == EditorGizmoSpace::World
-                                              ? EditorGizmoSpace::Local
-                                              : EditorGizmoSpace::World;
-            if (ImGui::IsKeyPressed(ImGuiKey_G)) {
-                host.Tools().Snap = !host.Tools().Snap;
-                host.Tools().SaveSnap();
+        if (!terrainEditing) {
+            // Q — «просто выбирать»: гизмо убрано с глаз и не ловит клики.
+            if (ImGui::IsKeyPressed(ImGuiKey_Q)) host.Tools().GizmoOp = EditorHost::kGizmoSelectOnly;
+            if (ImGui::IsKeyPressed(ImGuiKey_W)) host.Tools().GizmoOp = (int)ImGuizmo::TRANSLATE;
+            if (ImGui::IsKeyPressed(ImGuiKey_E)) host.Tools().GizmoOp = (int)ImGuizmo::ROTATE;
+            if (ImGui::IsKeyPressed(ImGuiKey_R)) host.Tools().GizmoOp = (int)ImGuizmo::SCALE;
+            if (ImGui::IsKeyPressed(ImGuiKey_T)) host.Tools().GizmoOp = (int)ImGuizmo::UNIVERSAL;
+            if (ImGui::IsKeyPressed(ImGuiKey_Y)) host.Tools().GizmoOp = (int)ImGuizmo::BOUNDS;
+            // X — оси гизмо: мира или объекта (как в Unity); G — привязка к шагу.
+            // Ctrl не трогаем: Ctrl+D, Ctrl+Z — команды, а Ctrl во время жеста —
+            // привязка «наоборот» (EditorTools::SnapActive).
+            if (!io.KeyCtrl && !io.KeyAlt && !io.KeyShift) {
+                if (ImGui::IsKeyPressed(ImGuiKey_X))
+                    host.Tools().GizmoSpace = host.Tools().GizmoSpace == EditorGizmoSpace::World
+                                                  ? EditorGizmoSpace::Local
+                                                  : EditorGizmoSpace::World;
+                if (ImGui::IsKeyPressed(ImGuiKey_G)) {
+                    host.Tools().Snap = !host.Tools().Snap;
+                    host.Tools().SaveSnap();
+                }
             }
+            // C — правка коллайдера. Рядом с остальными инструментами: это такой же
+            // режим гизмо, только тянет он форму столкновения.
+            if (ImGui::IsKeyPressed(ImGuiKey_C) && !ImGui::GetIO().KeyCtrl)
+                host.ColliderEditMode() = !host.ColliderEditMode();
         }
-        // C — правка коллайдера. Рядом с остальными инструментами: это такой же
-        // режим гизмо, только тянет он форму столкновения.
-        if (ImGui::IsKeyPressed(ImGuiKey_C) && !ImGui::GetIO().KeyCtrl)
-            host.ColliderEditMode() = !host.ColliderEditMode();
         // F — показать выделенное в кадре, End — посадить на поверхность.
         // Обе операции до этого делались правкой чисел в инспекторе: подвести
         // камеру к далёкому объекту и посадить его ровно на пол — самые частые
@@ -479,12 +488,6 @@ void ViewportPanel::Draw(EditorHost& host, bool* open, const std::string& window
     else ImGuizmo::SetDrawlist();
     ImGuizmo::SetRect(imgPos.x, imgPos.y, avail.x, avail.y);
 
-    GameObject selected = host.SelectedObject();
-    const bool terrainEditing = selected.Valid() && host.GetPlayState()==EditorPlayState::Editing &&
-        selected.Registry()->all_of<MeshRendererComponent>(selected.Entity()) &&
-        selected.Renderer().Ref.type==MeshRef::Type::Terrain && selected.Renderer().Ref.terrain.Editing &&
-        selected.Renderer().Ref.terrain.Enabled;
-    if(!ImGui::IsMouseDown(ImGuiMouseButton_Left)) m_terrainStrokeEntity=-1;
     // --- ГИЗМО КОЛЛАЙДЕРА — ОТДЕЛЬНЫМ БЛОКОМ, а не веткой внутри гизмо объекта.
     //
     // Оно тянет ФОРМУ СТОЛКНОВЕНИЯ, а не объект, и потому работает в любом
@@ -883,29 +886,7 @@ void ViewportPanel::Draw(EditorHost& host, bool* open, const std::string& window
     // отпускание — на глаз разницы нет, а рамка иначе сперва выбирала бы один
     // объект под курсором и тут же заменяла его набором.
     {
-        bool terrainBrush=false;
-        if(selected.Valid() && host.GetPlayState()==EditorPlayState::Editing &&
-           selected.Registry()->all_of<MeshRendererComponent>(selected.Entity())) {
-            auto& mr=selected.Renderer();
-            terrainBrush=mr.Ref.type==MeshRef::Type::Terrain && mr.Ref.terrain.Enabled && mr.Ref.terrain.Editing;
-            if(terrainBrush && hovered && !gizmoBusy && ImGui::IsMouseDown(ImGuiMouseButton_Left) && !io.KeyAlt && !m_cameraDriving && !m_cameraOrbiting) {
-                const ImVec2 mouse=ImGui::GetMousePos();
-                const float u=(mouse.x-imgPos.x)/avail.x, v=(mouse.y-imgPos.y)/avail.y;
-                if(u>=0 && u<=1 && v>=0 && v<=1 && mr.MeshPtr) {
-                    const glm::mat4 inverse=glm::inverse(activeProj*activeView);
-                    glm::vec4 a=inverse*glm::vec4(u*2-1,1-v*2,-1,1), b=inverse*glm::vec4(u*2-1,1-v*2,1,1);
-                    a/=a.w;b/=b.w;
-                    const glm::mat4 local=glm::inverse(host.CurrentScene().WorldMatrix(selected.Entity()));
-                    const glm::vec3 origin=glm::vec3(local*a), direction=glm::vec3(local*glm::vec4(glm::vec3(b-a),0));
-                    const auto hit=sage::render::RayMesh(*mr.MeshPtr,origin,direction);
-                    if(hit.Hit && hit.Exact) {
-                        if(m_terrainStrokeEntity!=selected.Id()) {host.PushUndoSnapshot();m_terrainStrokeEntity=selected.Id();}
-                        const glm::vec3 point=origin+direction*hit.Distance;
-                        if(mr.Ref.terrain.Apply({point.x,point.z},std::min(io.DeltaTime,.1f))) sage::ecs::RefreshTerrainMesh(mr);
-                    }
-                }
-            }
-        }
+        const bool terrainBrush=terrainEditing;
         namespace rectselect = sage::editor::rectselect;
         const bool rectActive = !terrainBrush && rectselect::Begin(m_rect);
         auto toUv = [&](const ImVec2& p) {
@@ -945,6 +926,60 @@ void ViewportPanel::Draw(EditorHost& host, bool* open, const std::string& window
     // Инструменты — ПОСЛЕДНИМИ в кадре: дочерние окна ImGui рисуются в порядке
     // подачи, и виджет обязан лечь поверх картинки сцены и поверх гизмо.
     DrawToolsOverlay(host, viewsOrigin, cell);
+    // The overlay has now submitted its current bounds and popups. Resolve input
+    // after it, so newly expanded toolbar rows also own their first click.
+    GameObject terrainObject=host.SelectedObject();
+    const bool terrainAvailable=terrainObject.Valid() && host.GetPlayState()==EditorPlayState::Editing &&
+        terrainObject.Registry()->all_of<MeshRendererComponent>(terrainObject.Entity()) &&
+        terrainObject.Renderer().Ref.type==MeshRef::Type::Terrain && terrainObject.Renderer().Ref.terrain.Enabled &&
+        terrainObject.Renderer().Ref.terrain.Editing;
+    const ImVec2 mouse=ImGui::GetMousePos();
+    const bool overTools=mouse.x>=m_toolsMin.x && mouse.x<=m_toolsMax.x && mouse.y>=m_toolsMin.y && mouse.y<=m_toolsMax.y;
+    const bool blocked=overTools || m_toolsHovered || ImGui::IsPopupOpen("",ImGuiPopupFlags_AnyPopupId|ImGuiPopupFlags_AnyPopupLevel) || io.WantTextInput;
+    const bool navigating=io.KeyAlt || m_cameraDriving || m_cameraOrbiting || gizmoBusy ||
+        ImGui::IsMouseDown(ImGuiMouseButton_Right) || ImGui::IsMouseDown(ImGuiMouseButton_Middle);
+    // Release/cancel even when there is no surface hit. Acquisition happens
+    // only below, on an exact hit in the frame of the initial press.
+    m_terrainStroke.Update(terrainObject.Valid()?terrainObject.Id():-1,terrainAvailable,hovered,
+        blocked,navigating,false,ImGui::IsMouseDown(ImGuiMouseButton_Left));
+    if(terrainAvailable && hovered && !blocked && !navigating) {
+        auto& mr=terrainObject.Renderer();auto& terrain=mr.Ref.terrain;
+        const float u=(mouse.x-imgPos.x)/avail.x, v=(mouse.y-imgPos.y)/avail.y;
+        if(u>=0 && u<=1 && v>=0 && v<=1 && mr.MeshPtr) {
+            const glm::mat4 inverse=glm::inverse(activeProj*activeView);
+            glm::vec4 a=inverse*glm::vec4(u*2-1,1-v*2,-1,1), b=inverse*glm::vec4(u*2-1,1-v*2,1,1);
+            a/=a.w;b/=b.w;
+            const glm::mat4 world=host.CurrentScene().WorldMatrix(terrainObject.Entity());
+            const glm::mat4 local=glm::inverse(world);
+            const glm::vec3 origin=glm::vec3(local*a), direction=glm::vec3(local*glm::vec4(glm::vec3(b-a),0));
+            const auto hit=sage::render::RayMesh(*mr.MeshPtr,origin,direction);
+            if(hit.Hit && hit.Exact) {
+                const glm::vec3 point=origin+direction*hit.Distance;
+                const bool paint=m_terrainStroke.Update(terrainObject.Id(),true,true,false,false,
+                    ImGui::IsMouseClicked(ImGuiMouseButton_Left),ImGui::IsMouseDown(ImGuiMouseButton_Left));
+                if(paint) {
+                    if(m_terrainStrokeEntity!=terrainObject.Id()) {host.PushUndoSnapshot();m_terrainStrokeEntity=terrainObject.Id();}
+                    if(terrain.Apply({point.x,point.z},std::min(io.DeltaTime,.1f))) sage::ecs::RefreshTerrainMesh(mr);
+                }
+                // Project a local-space circle onto the actual two-plane cell
+                // surface, matching the brush radius even on scaled terrain.
+                auto* draw=ImGui::GetWindowDrawList();
+                draw->PushClipRect(imgPos,ImVec2(imgPos.x+avail.x,imgPos.y+avail.y),true);
+                ImVec2 previous;bool connected=false;
+                for(int i=0;i<=96;++i) {
+                    const float angle=i*6.28318530718f/96;
+                    const glm::vec2 p(point.x+std::cos(angle)*terrain.Radius,point.z+std::sin(angle)*terrain.Radius);
+                    if(std::abs(p.x)>terrain.Size*.5f || std::abs(p.y)>terrain.Size*.5f) {connected=false;continue;}
+                    const glm::vec4 clip=activeProj*activeView*world*glm::vec4(p.x,terrain.HeightAt(p),p.y,1);
+                    if(clip.w<=0 || clip.z < -clip.w || clip.z > clip.w) {connected=false;continue;}
+                    const ImVec2 screen(imgPos.x+(clip.x/clip.w*.5f+.5f)*avail.x,imgPos.y+(.5f-clip.y/clip.w*.5f)*avail.y);
+                    if(connected) draw->AddLine(previous,screen,ImGui::GetColorU32(ImGuiCol_PlotLinesHovered));
+                    previous=screen;connected=true;
+                }
+                draw->PopClipRect();
+            }
+        }
+    }
     DrawCameraPreview(host, imgPos, ImVec2(imgPos.x + avail.x, imgPos.y + avail.y));
 
     ImGui::End(); // Viewport

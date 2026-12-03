@@ -921,7 +921,7 @@ static void TestTerrainPaintRanges() {
     Scene scene("Terrain paint ranges");auto object=scene.CreateObject("Terrain");auto& mr=object.Renderer();
     mr.Ref.type=MeshRef::Type::Terrain;auto& t=mr.Ref.terrain;t.Resolution=4;t.Size=4;t.Validate();
     t.Colors[0]={1,0,0};t.Colors[3]={0,0,1};
-    for(int z=0;z<4;++z) for(int x=0;x<4;++x) t.Paint[z*4+x]=x<2 ? 0 : 3;
+    for(int z=0;z<4;++z) for(int x=0;x<4;++x) t.Paint[z*4+x]=t.PaintSecond[z*4+x]=x<2 ? 0 : 3;
     sage::ecs::RefreshTerrainMesh(mr);
     for(auto& slot:mr.Slots) slot.Ptr->Render.Unlit=true;
     Framebuffer target(kW,kH);target.Bind();
@@ -934,6 +934,20 @@ static void TestTerrainPaintRanges() {
     const auto pixels=Capture(kW,kH);
     Check(PatchColor(pixels,.2f,.45f,.3f,.55f).r>.9f && PatchColor(pixels,.7f,.45f,.8f,.55f).b>.9f,
           "Terrain: painted cells render the correct sparse palette ranges");
+    // Split every cell along its existing diagonal; sample safely inside each
+    // face near the middle of the frame. Both instancing CTest modes run this.
+    for(size_t i=0;i<t.Paint.size();++i) {t.Paint[i]=0;t.PaintSecond[i]=3;}
+    t.TrianglePaint=true;sage::ecs::RefreshTerrainMesh(mr);
+    for(auto& slot:mr.Slots) slot.Ptr->Render.Unlit=true;
+    device.Clear(true,true);batch.RenderColor(scene,view,projection,eye,scene.Lighting,{},0);
+    const auto split=Capture(kW,kH);
+    auto sample=[&](float p) {
+        const glm::vec4 clip=projection*view*glm::vec4(p,0,p,1);
+        const float x=clip.x*.5f+.5f,y=.5f-clip.y*.5f;
+        return PatchColor(split,x-.01f,y-.01f,x+.01f,y+.01f);
+    };
+    Check(sample(1.0f/3).r>.9f && sample(2.0f/3).b>.9f,
+          "Terrain: independently painted triangle faces reach pixels");
     device.BindDefaultFramebuffer();
 }
 

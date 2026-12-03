@@ -1,7 +1,7 @@
 // СГЕНЕРИРОВАНО scripts/gen_lang.py из editor/lang/ru.json — не править руками.
 // Правки вносятся в JSON, затем: python3 scripts/gen_lang.py
 //
-// Язык: Русский. Строк: 4432.
+// Язык: Русский. Строк: 4435.
 struct TranslationPair {
     const char* Key;
     const char* Value;
@@ -3290,6 +3290,8 @@ constexpr TranslationPair kRussianStrings[] = {
      "Дать объекту этот тег"},
     {"Give this object the AI Graph behavior",
      "Назначить объекту поведение AI Graph"},
+    {"Gizmo",
+     "Гизмо"},
     {"Gizmo axes",
      "Оси гизмо"},
     {"Gizmo axes of the bone or object itself",
@@ -5260,6 +5262,8 @@ constexpr TranslationPair kRussianStrings[] = {
      "Отступ по X"},
     {"Padding l,t,r,b",
      "Отступы л,в,п,н"},
+    {"Paint mode",
+     "Режим покраски"},
     {"Paint surface",
      "Покраска поверхности"},
     {"Paint surface slot",
@@ -7096,6 +7100,8 @@ constexpr TranslationPair kRussianStrings[] = {
      "Квадрат"},
     {"Square Root",
      "Корень"},
+    {"Squares",
+     "Квадраты"},
     {"Squeeze",
      "Сжатием"},
     {"Stack",

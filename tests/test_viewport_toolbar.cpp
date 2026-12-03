@@ -183,3 +183,40 @@ TEST(ViewportToolbar_overlay_prefs_survive_a_restart) {
     CHECK_TRUE(!back.Enabled && !back.View && back.Selection && back.Camera && back.Stats);
     before.Save();   // настройки человека — как были
 }
+
+TEST(ViewportToolbar_terrain_mode_requires_edit_selected_enabled_terrain) {
+    CHECK_TRUE(vp::TerrainToolsAvailable(true,true,true));
+    CHECK_TRUE(!vp::TerrainToolsAvailable(false,true,true));
+    CHECK_TRUE(!vp::TerrainToolsAvailable(true,false,true));
+    CHECK_TRUE(!vp::TerrainToolsAvailable(true,true,false));
+}
+TEST(ViewportToolbar_terrain_stroke_cannot_start_from_toolbar_or_navigation) {
+    vp::TerrainStroke s;
+    CHECK_TRUE(!s.Update(1,true,false,false,false,true,true));
+    CHECK_TRUE(!s.Update(1,true,true,false,false,false,true));
+    s.Update(1,true,true,false,false,false,false);
+    CHECK_TRUE(!s.Update(1,true,true,true,false,true,true));
+    CHECK_TRUE(!s.Update(1,true,true,false,false,false,true));
+    CHECK_TRUE(!s.Update(1,true,true,false,false,false,false));
+    CHECK_TRUE(!s.Update(1,true,true,false,true,true,true));
+    CHECK_TRUE(!s.Update(1,true,true,false,false,false,true));
+    s.Update(1,true,true,false,false,false,false);
+    CHECK_TRUE(s.Update(1,true,true,false,false,true,true));
+    CHECK_TRUE(s.Update(1,true,true,false,false,false,true));
+    CHECK_TRUE(!s.Update(1,true,true,true,false,false,true));
+    CHECK_TRUE(!s.Update(1,true,true,false,false,false,true));
+}
+TEST(ViewportToolbar_terrain_stroke_ends_on_mode_selection_or_play_change) {
+    vp::TerrainStroke s;
+    CHECK_TRUE(s.Update(1,true,true,false,false,true,true));
+    CHECK_TRUE(!s.Update(2,true,true,false,false,false,true));
+    CHECK_TRUE(!s.Update(2,true,true,false,false,false,true));
+    s.Update(2,true,true,false,false,false,false);
+    CHECK_TRUE(s.Update(2,true,true,false,false,true,true));
+    CHECK_TRUE(!s.Update(2,false,true,false,false,false,true));
+    CHECK_TRUE(!s.Update(2,true,true,false,false,false,true));
+    s.Update(2,true,true,false,false,false,false);
+    CHECK_TRUE(s.Update(2,true,true,false,false,true,true));
+    CHECK_TRUE(!s.Update(2,true,true,false,true,false,true));
+    CHECK_TRUE(!s.Update(2,true,true,false,false,false,true));
+}

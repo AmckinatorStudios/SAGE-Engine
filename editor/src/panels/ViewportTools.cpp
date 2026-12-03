@@ -12,6 +12,8 @@
 #include "EditorIcons.h"
 #include "EditorTheme.h"
 #include "InspectorControls.h"
+#include "InspectorPanel.h"
+#include "sage/ecs/RenderComponents.h"
 #include "ViewGizmo.h"
 #include "../Localization.h"
 #include "../ui/UI.h"
@@ -243,6 +245,10 @@ void ViewportPanel::DrawMoreMenu(EditorHost& host) {
 }
 
 void ViewportPanel::DrawToolsOverlay(EditorHost& host, ImVec2 origin, ImVec2 cellSize) {
+    GameObject sel = host.SelectedObject();
+    const bool terrainAvailable = vptools::TerrainToolsAvailable(host.GetPlayState()==EditorPlayState::Editing,
+        sel.Valid() && sel.Registry()->all_of<MeshRendererComponent>(sel.Entity()) && sel.Renderer().Ref.type==MeshRef::Type::Terrain,
+        sel.Valid() && sel.Registry()->all_of<MeshRendererComponent>(sel.Entity()) && sel.Renderer().Ref.terrain.Enabled);
     const float pad = Sage::UI::Get().SpacingSM;
     ImGui::SetCursorScreenPos(ImVec2(origin.x + pad, origin.y + pad));
     // Окно без подложки — только кнопки: им ловится мышь, и по нему считается
@@ -256,7 +262,10 @@ void ViewportPanel::DrawToolsOverlay(EditorHost& host, ImVec2 origin, ImVec2 cel
     // reachable through scrolling instead of spilling into adjacent views.
     const ImVec2 limit(std::max(1.0f, cellSize.x - pad * 2.0f),
                        std::max(1.0f, cellSize.y - pad * 2.0f));
-    ImGui::SetNextWindowSizeConstraints(ImVec2(1, 1), limit);
+    const bool brushLayout=terrainAvailable && sel.Renderer().Ref.terrain.Editing;
+    const float brushWidth=std::min(360.0f*Sage::UI::Scale(),limit.x);
+    ImGui::SetNextWindowSizeConstraints(ImVec2(brushLayout?brushWidth:1.0f,1),
+        ImVec2(brushLayout?brushWidth:limit.x,limit.y));
     ImGui::BeginChild("##viewtools", ImVec2(0, 0), ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY,
                       ImGuiWindowFlags_HorizontalScrollbar | ImGuiWindowFlags_NoNavFocus);
 
@@ -268,7 +277,6 @@ void ViewportPanel::DrawToolsOverlay(EditorHost& host, ImVec2 origin, ImVec2 cel
     const float maxWidth = std::max(h * 4.0f, cellSize.x - pad * 2.0f - sage::editor::viewgizmo::Extent());
 
     // Правка коллайдера доступна, если у выделенного форма с ручками.
-    const GameObject sel = host.SelectedObject();
     const bool colliderOk = sel.Valid() && vptools::ColliderEditAvailable(host.CurrentScene().Registry(), sel.Entity());
     m_colliderButtonEnabled = colliderOk;
     const std::string snapLabel = vptools::SnapLabel(t.SnapMove, t.SnapRotate, t.SnapScale);
@@ -284,57 +292,74 @@ void ViewportPanel::DrawToolsOverlay(EditorHost& host, ImVec2 origin, ImVec2 cel
         if (rows[i] == rows[i - 1]) ImGui::SameLine(0.0f, groupGap);
     };
 
-    // --- 1. Чем работаем ----------------------------------------------------
-    {
-        ictl::GroupItem items[4];
-        const char* icons[4] = {"select", "move", "rotate", "scale"};
-        const int ops[4] = {EditorHost::kGizmoSelectOnly, (int)ImGuizmo::TRANSLATE, (int)ImGuizmo::ROTATE,
-                            (int)ImGuizmo::SCALE};
-        const char* tips[4] = {T("Select (Q): no gizmo, clicks pick objects"), T("Move (W): drag along the axes"),
-                               T("Rotate (E): turn around the axes"), T("Scale (R): resize along the axes")};
-        for (int i = 0; i < 4; ++i) {
-            items[i].Icon = icons[i];
-            items[i].Tooltip = tips[i];
-            items[i].Active = t.GizmoOp == ops[i];
+    if(terrainAvailable) {
+        auto& terrain=sel.Renderer().Ref.terrain;
+        ictl::GroupItem modes[2];
+        modes[0].Text=T("Gizmo");modes[0].Active=!terrain.Editing;
+        modes[1].Text=T("Terrain");modes[1].Active=terrain.Editing;
+        const int mode=ictl::ButtonGroup("##terrain_mode",modes,2,ictl::ButtonLook::Compact);
+        if(mode>=0 && terrain.Editing!=(mode==1)) {host.PushUndoSnapshot();terrain.Editing=mode==1;}
+    }
+    const bool terrainMode=terrainAvailable && sel.Renderer().Ref.terrain.Editing;
+    if(terrainMode) {
+        // Same fields, undo tracking and scene-owned values as Inspector.
+        ImGui::PushItemWidth(std::min(280.0f,maxWidth));
+        sage::editor::DrawTerrainBrushControls(host,sel.Renderer());
+        ImGui::PopItemWidth();
+        m_snapFieldShown=false;
+    } else {
+        // --- 1. Чем работаем ----------------------------------------------------
+        {
+            ictl::GroupItem items[4];
+            const char* icons[4] = {"select", "move", "rotate", "scale"};
+            const int ops[4] = {EditorHost::kGizmoSelectOnly, (int)ImGuizmo::TRANSLATE, (int)ImGuizmo::ROTATE,
+                                (int)ImGuizmo::SCALE};
+            const char* tips[4] = {T("Select (Q): no gizmo, clicks pick objects"), T("Move (W): drag along the axes"),
+                                   T("Rotate (E): turn around the axes"), T("Scale (R): resize along the axes")};
+            for (int i = 0; i < 4; ++i) {
+                items[i].Icon = icons[i];
+                items[i].Tooltip = tips[i];
+                items[i].Active = t.GizmoOp == ops[i];
+            }
+            const int hit = ictl::ButtonGroup("##ops", items, 4, ictl::ButtonLook::IconOnly);
+            if (hit >= 0) t.GizmoOp = ops[hit];
         }
-        const int hit = ictl::ButtonGroup("##ops", items, 4, ictl::ButtonLook::IconOnly);
-        if (hit >= 0) t.GizmoOp = ops[hit];
-    }
 
-    // --- 2. В каких осях: два подписанных сегмента ---------------------------
-    placeGroup(1);
-    {
-        ictl::GroupItem items[2];
-        items[0].Text = T("Local");
-        items[0].Tooltip = T("Local (X): the gizmo follows the object's own axes");
-        items[0].Active = t.GizmoSpace == EditorGizmoSpace::Local;
-        items[1].Text = T("Global");
-        items[1].Tooltip = T("Global (X): the gizmo follows the axes of the scene. Scale always uses the object's axes");
-        items[1].Active = t.GizmoSpace == EditorGizmoSpace::World;
-        const int hit = ictl::ButtonGroup("##space", items, 2, ictl::ButtonLook::Compact);
-        if (hit >= 0) t.GizmoSpace = hit == 0 ? EditorGizmoSpace::Local : EditorGizmoSpace::World;
-    }
+        // --- 2. В каких осях: два подписанных сегмента ---------------------------
+        placeGroup(1);
+        {
+            ictl::GroupItem items[2];
+            items[0].Text = T("Local");
+            items[0].Tooltip = T("Local (X): the gizmo follows the object's own axes");
+            items[0].Active = t.GizmoSpace == EditorGizmoSpace::Local;
+            items[1].Text = T("Global");
+            items[1].Tooltip = T("Global (X): the gizmo follows the axes of the scene. Scale always uses the object's axes");
+            items[1].Active = t.GizmoSpace == EditorGizmoSpace::World;
+            const int hit = ictl::ButtonGroup("##space", items, 2, ictl::ButtonLook::Compact);
+            if (hit >= 0) t.GizmoSpace = hit == 0 ? EditorGizmoSpace::Local : EditorGizmoSpace::World;
+        }
 
-    // --- 3. Привязка: кнопка и (только при включённой) поле шагов -----------
-    placeGroup(2);
-    if (ictl::Button("magnet", nullptr, T("Snap to step (G): moves, turns and scales jump by the step. "
-                                          "Hold Ctrl to invert while dragging"),
-                     ictl::ButtonLook::IconOnly, 0.0f, t.Snap)) {
-        t.Snap = !t.Snap;
-        t.SaveSnap();
-    }
-    if (t.Snap) {
-        ImGui::SameLine(0.0f, inner);
-        ImGui::SetNextItemWidth(SnapFieldWidth(snapLabel));
-        m_snapAnchor = ImVec2(ImGui::GetCursorScreenPos().x, ImGui::GetCursorScreenPos().y + h + inner);
-        if (ictl::DropButton("##snap_steps", snapLabel.c_str(), ImGui::IsPopupOpen("##snap_menu"),
-                             T("Snap steps: move per axis, rotation, scale")))
-            ImGui::OpenPopup("##snap_menu");
-    }
-    DrawSnapMenu(host);
+        // --- 3. Привязка: кнопка и (только при включённой) поле шагов -----------
+        placeGroup(2);
+        if (ictl::Button("magnet", nullptr, T("Snap to step (G): moves, turns and scales jump by the step. "
+                                              "Hold Ctrl to invert while dragging"),
+                         ictl::ButtonLook::IconOnly, 0.0f, t.Snap)) {
+            t.Snap = !t.Snap;
+            t.SaveSnap();
+        }
+        if (t.Snap) {
+            ImGui::SameLine(0.0f, inner);
+            ImGui::SetNextItemWidth(SnapFieldWidth(snapLabel));
+            m_snapAnchor = ImVec2(ImGui::GetCursorScreenPos().x, ImGui::GetCursorScreenPos().y + h + inner);
+            if (ictl::DropButton("##snap_steps", snapLabel.c_str(), ImGui::IsPopupOpen("##snap_menu"),
+                                 T("Snap steps: move per axis, rotation, scale")))
+                ImGui::OpenPopup("##snap_menu");
+        }
+        DrawSnapMenu(host);
 
+    }
     // --- 4. Помощники: сетка и правка коллайдера ------------------------------
-    placeGroup(3);
+    if(!terrainMode && !terrainAvailable) placeGroup(3);
     if (ictl::Button("grid", nullptr, T("Grid: the floor grid of the viewport"), ictl::ButtonLook::IconOnly, 0.0f,
                      t.ShowGrid))
         t.ShowGrid = !t.ShowGrid;

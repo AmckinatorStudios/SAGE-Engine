@@ -4433,6 +4433,9 @@
     "Terrain surfaces": "Поверхности ландшафта",
     "Surface color": "Цвет поверхности",
     "Editable heightfield with terrain brushes and surface painting": "Редактируемый ландшафт с кистями высоты и покраской поверхности",
-    "Enable the brush, select this terrain, then drag the left mouse button over its surface. Brush radius is in terrain local units.": "Включите кисть, выберите ландшафт и проведите по его поверхности левой кнопкой мыши. Радиус задан в локальных единицах ландшафта."
+    "Enable the brush, select this terrain, then drag the left mouse button over its surface. Brush radius is in terrain local units.": "Включите кисть, выберите ландшафт и проведите по его поверхности левой кнопкой мыши. Радиус задан в локальных единицах ландшафта.",
+    "Gizmo": "Гизмо",
+    "Squares": "Квадраты",
+    "Paint mode": "Режим покраски"
   }
 }

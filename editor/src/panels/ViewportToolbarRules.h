@@ -17,6 +17,20 @@
 
 namespace sage::editor::vptools {
 
+// A press belongs to one surface for its entire lifetime. UI/navigation cannot
+// turn into a stroke when the held button later enters the viewport.
+struct TerrainStroke {
+    int Target = -1;
+    bool Update(int target, bool eligible, bool hovered, bool blocked, bool navigating, bool clicked, bool down) {
+        if (!down || !eligible || blocked || navigating || (Target >= 0 && Target != target)) Target = -1;
+        if (clicked && down && eligible && hovered && !blocked && !navigating) Target = target;
+        return Target == target && target >= 0 && eligible && hovered && !blocked && !navigating && down;
+    }
+};
+inline bool TerrainToolsAvailable(bool editing, bool selectedTerrain, bool enabled) {
+    return editing && selectedTerrain && enabled;
+}
+
 // --- Перенос групп ----------------------------------------------------------
 //
 // Ширины групп по порядку; номер строки для каждой. Первая группа (основные

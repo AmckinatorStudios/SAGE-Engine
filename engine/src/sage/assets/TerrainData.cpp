@@ -18,23 +18,37 @@ void TerrainData::Validate() {
     Paint.resize((size_t)Resolution * Resolution, 0);
     for (auto& h : Heights) h = std::clamp(Finite(h, 0), -10000.0f, 10000.0f);
     for (auto& p : Paint) p = std::min<unsigned char>(p, 3);
+    const size_t previous = PaintSecond.size();
+    PaintSecond.resize(Paint.size());
+    for (size_t i = previous; i < PaintSecond.size(); ++i) PaintSecond[i] = Paint[i];
+    for (auto& p : PaintSecond) p = std::min<unsigned char>(p, 3);
     for (auto& c : Colors) for (int i=0;i<3;++i) c[i]=std::clamp(Finite(c[i], .5f), 0.0f, 1.0f);
 }
 void TerrainData::Resize(int resolution) {
     Validate();
     const int old = Resolution;
-    const auto heights = Heights; const auto paint = Paint;
+    const auto heights = Heights; const auto paint = Paint; const auto second = PaintSecond;
     Resolution = std::clamp(resolution, 2, MaxResolution);
     Heights.assign((size_t)(Resolution+1)*(Resolution+1), 0);
     Paint.resize((size_t)Resolution*Resolution);
+    PaintSecond.resize(Paint.size());
     for (int z=0;z<=Resolution;++z) for(int x=0;x<=Resolution;++x) {
         const float u=(float)x*old/Resolution, v=(float)z*old/Resolution;
         const int a=std::min((int)u, old-1), b=std::min((int)v, old-1);
         auto at=[&](int xx,int zz){return heights[(size_t)zz*(old+1)+xx];};
         Heights[(size_t)z*(Resolution+1)+x]=glm::mix(glm::mix(at(a,b),at(a+1,b),u-a),glm::mix(at(a,b+1),at(a+1,b+1),u-a),v-b);
     }
-    for(int z=0;z<Resolution;++z) for(int x=0;x<Resolution;++x)
-        Paint[(size_t)z*Resolution+x]=paint[(size_t)std::min(z*old/Resolution,old-1)*old+std::min(x*old/Resolution,old-1)];
+    for(int z=0;z<Resolution;++z) for(int x=0;x<Resolution;++x) {
+        // Sample each new face in the old triangulation, including its diagonal.
+        auto sample = [&](float offset) {
+            const float u=(x+offset)*old/Resolution, v=(z+offset)*old/Resolution;
+            const int xx=std::min((int)u,old-1), zz=std::min((int)v,old-1);
+            const size_t i=(size_t)zz*old+xx;
+            return u-xx+v-zz <= 1.0f ? paint[i] : second[i];
+        };
+        Paint[(size_t)z*Resolution+x]=sample(1.0f/3.0f);
+        PaintSecond[(size_t)z*Resolution+x]=sample(2.0f/3.0f);
+    }
 }
 bool TerrainData::Apply(glm::vec2 center, float amount) {
     if (!Enabled || !Editing || !std::isfinite(center.x) || !std::isfinite(center.y) ||
@@ -45,9 +59,13 @@ bool TerrainData::Apply(glm::vec2 center, float amount) {
     if (Tool==Brush::Paint) {
         if (Strength<=0) return false;
         for(int z=0;z<Resolution;++z) for(int x=0;x<Resolution;++x) {
-            const glm::vec2 p((x+.5f)*step-Size*.5f,(z+.5f)*step-Size*.5f);
-            auto& cell=Paint[(size_t)z*Resolution+x];
-            if(glm::distance(p,center)<Radius && cell!=Surface) {cell=(unsigned char)Surface;changed=true;}
+            const size_t i=(size_t)z*Resolution+x;
+            auto paint = [&](unsigned char& value, float offset) {
+                const glm::vec2 p((x+offset)*step-Size*.5f,(z+offset)*step-Size*.5f);
+                if(glm::distance(p,center)<Radius && value!=Surface) {value=(unsigned char)Surface;changed=true;}
+            };
+            paint(Paint[i], TrianglePaint ? 1.0f/3.0f : .5f);
+            paint(PaintSecond[i], TrianglePaint ? 2.0f/3.0f : .5f);
         }
         return changed;
     }
@@ -71,6 +89,18 @@ bool TerrainData::Apply(glm::vec2 center, float amount) {
     }
     return changed;
 }
+float TerrainData::HeightAt(glm::vec2 point) const {
+    if(Resolution<2 || Resolution>MaxResolution || Size<=0 || !std::isfinite(Size) ||
+       !std::isfinite(point.x) || !std::isfinite(point.y) || Heights.size()<(size_t)(Resolution+1)*(Resolution+1)) return 0;
+    const float u=std::clamp((point.x/Size+.5f)*Resolution,0.0f,(float)Resolution);
+    const float v=std::clamp((point.y/Size+.5f)*Resolution,0.0f,(float)Resolution);
+    const int x=std::min((int)u,Resolution-1), z=std::min((int)v,Resolution-1);
+    const float fx=u-x, fz=v-z;
+    auto h=[&](int xx,int zz){return Heights[(size_t)zz*(Resolution+1)+xx];};
+    // Exactly the same diagonal and piecewise planar surface as Build/collision.
+    if(fx+fz<=1) return h(x,z)*(1-fx-fz)+h(x+1,z)*fx+h(x,z+1)*fz;
+    return h(x+1,z+1)*(fx+fz-1)+h(x,z+1)*(1-fx)+h(x+1,z)*(1-fz);
+}
 MeshData TerrainData::Build() const {
     TerrainData t=*this;t.Validate();MeshData mesh;
     if(!t.Enabled) return mesh;
@@ -83,7 +113,8 @@ MeshData TerrainData::Build() const {
     std::array<std::vector<unsigned int>,4> buckets;
     for(int z=0;z<n;++z) for(int x=0;x<n;++x) {
         const unsigned int a=z*(n+1)+x,b=a+1,c=a+n+1,d=c+1;
-        for(auto i : {a,c,b,b,c,d}) buckets[t.Paint[(size_t)z*n+x]].push_back(i);
+        for(auto i : {a,c,b}) buckets[t.Paint[(size_t)z*n+x]].push_back(i);
+        for(auto i : {b,c,d}) buckets[t.PaintSecond[(size_t)z*n+x]].push_back(i);
     }
     for(const auto& indices:buckets) for(size_t i=0;i<indices.size();i+=3) {
         const auto a=indices[i],b=indices[i+1],c=indices[i+2];
@@ -108,7 +139,7 @@ MeshData TerrainData::Build() const {
 }
 nlohmann::json TerrainData::Save() const {
     nlohmann::json j={{"enabled",Enabled},{"collision",Collision},{"flat",Flat},{"size",Size},{"resolution",Resolution},{"heights",Heights},{"paint",Paint},
-        {"editing",Editing},{"tool",(int)Tool},{"radius",Radius},{"strength",Strength},{"level",Level},{"surface",Surface}};
+        {"paintSecond",PaintSecond},{"trianglePaint",TrianglePaint},{"editing",Editing},{"tool",(int)Tool},{"radius",Radius},{"strength",Strength},{"level",Level},{"surface",Surface}};
     for(const auto& c:Colors) j["colors"].push_back({c.x,c.y,c.z});
     return j;
 }
@@ -119,6 +150,8 @@ TerrainData TerrainData::Load(const nlohmann::json& j) {
     const size_t count=(size_t)(t.Resolution+1)*(t.Resolution+1);
     if(auto a=j.find("heights");a!=j.end() && a->is_array()) for(size_t i=0;i<std::min(count,a->size());++i) t.Heights.push_back((*a)[i].get<float>());
     if(auto a=j.find("paint");a!=j.end() && a->is_array()) for(size_t i=0;i<std::min((size_t)t.Resolution*t.Resolution,a->size());++i) t.Paint.push_back((unsigned char)std::clamp((*a)[i].get<int>(),0,3));
+    t.TrianglePaint=j.value("trianglePaint",false);
+    if(auto a=j.find("paintSecond");a!=j.end() && a->is_array()) for(size_t i=0;i<std::min((size_t)t.Resolution*t.Resolution,a->size());++i) t.PaintSecond.push_back((unsigned char)std::clamp((*a)[i].get<int>(),0,3));
     if(auto a=j.find("colors");a!=j.end() && a->is_array()) for(size_t i=0;i<std::min((size_t)4,a->size());++i) if((*a)[i].is_array() && (*a)[i].size()==3) t.Colors[i]={(*a)[i][0].get<float>(),(*a)[i][1].get<float>(),(*a)[i][2].get<float>()};
     t.Editing=j.value("editing",false);t.Tool=(Brush)j.value("tool",0);t.Radius=j.value("radius",3.0f);t.Strength=j.value("strength",2.0f);t.Level=j.value("level",0.0f);t.Surface=j.value("surface",0);
     t.Validate();return t;

@@ -144,6 +144,22 @@ void DrawPrimitiveGeometry(EditorHost& host, MeshRendererComponent& mr) {
 } // namespace sage::editor
 
 namespace sage::editor {
+void DrawTerrainBrushControls(EditorHost& host, MeshRendererComponent& mr) {
+    auto& t=mr.Ref.terrain;
+    const char* tools[]={T("Raise"),T("Lower"),T("Smooth"),T("Flatten"),T("Paint surface")};
+    int tool=(int)t.Tool;
+    if(ifield::Combo(host,T("Terrain brush"),&tool,tools,5)) t.Tool=(sage::assets::TerrainData::Brush)tool;
+    ifield::Float(host,T("Brush radius"),&t.Radius,.1f,.01f,4096);
+    ifield::Float(host,T("Brush strength"),&t.Strength,.05f,0,100);
+    if(t.Tool==sage::assets::TerrainData::Brush::Flatten) ifield::Float(host,T("Flatten height"),&t.Level,.1f,-10000,10000);
+    if(t.Tool==sage::assets::TerrainData::Brush::Paint) {
+        ifield::Int(host,T("Paint surface slot"),&t.Surface,0,3);
+        const char* modes[]={T("Squares"),T("Triangles")};
+        int mode=t.TrianglePaint?1:0;
+        if(ifield::Combo(host,T("Paint mode"),&mode,modes,2)) t.TrianglePaint=mode==1;
+        if(ifield::Color3(host,T("Surface color"),&t.Colors[(size_t)t.Surface])) sage::ecs::RefreshTerrainMesh(mr);
+    }
+}
 void DrawTerrainProperties(EditorHost& host, MeshRendererComponent& mr) {
     if(mr.Ref.type!=MeshRef::Type::Terrain) return;
     ImGui::Spacing();
@@ -160,13 +176,7 @@ void DrawTerrainProperties(EditorHost& host, MeshRendererComponent& mr) {
     rebuild |= ifield::Check(host,T("Flat terrain normals"),&t.Flat);
     ifield::Check(host,T("Terrain collision"),&t.Collision);
     ifield::Check(host,T("Edit terrain brush"),&t.Editing);
-    const char* tools[]={T("Raise"),T("Lower"),T("Smooth"),T("Flatten"),T("Paint surface")};
-    int tool=(int)t.Tool;
-    if(ifield::Combo(host,T("Terrain brush"),&tool,tools,5)) t.Tool=(sage::assets::TerrainData::Brush)tool;
-    ifield::Float(host,T("Brush radius"),&t.Radius,.1f,.01f,4096);
-    ifield::Float(host,T("Brush strength"),&t.Strength,.05f,0,100);
-    if(t.Tool==sage::assets::TerrainData::Brush::Flatten) ifield::Float(host,T("Flatten height"),&t.Level,.1f,-10000,10000);
-    if(t.Tool==sage::assets::TerrainData::Brush::Paint) ifield::Int(host,T("Paint surface slot"),&t.Surface,0,3);
+    DrawTerrainBrushControls(host,mr);
     EditorTheme::Hint(T("Enable the brush, select this terrain, then drag the left mouse button over its surface. Brush radius is in terrain local units."));
     if(ictl::SubSection("terrain_surfaces",T("Terrain surfaces"))) {
         for (int i = 0; i < 4; ++i) {
