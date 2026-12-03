@@ -25,7 +25,7 @@ namespace ifield = sage::editor::ifield;
 
 void DrawRenderTextureSection(EditorHost& host, GameObject obj, entt::registry& reg, bool* remove) {
     if (!reg.all_of<RenderTextureComponent>(obj.Entity())) return;
-    if (!EditorTheme::SectionHeader("camera", T("Render Texture" "###Render Texture"), ImGuiTreeNodeFlags_DefaultOpen,
+    if (!EditorTheme::ComponentHeader("camera", T("Render Texture" "###Render Texture"), ImGuiTreeNodeFlags_DefaultOpen,
                                     remove, T("Films the scene from this object into a picture named rt:<name>")))
         return;
     sage::editor::inspectorlayout::ComponentFields componentFields;

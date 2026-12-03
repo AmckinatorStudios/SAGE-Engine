@@ -273,7 +273,7 @@ namespace {
 // его держал CollapsingHeader (хранилище окна по id подписи), — состояние и
 // «###id» прежние.
 bool HeaderImpl(const char* icon, const char* label, ImGuiTreeNodeFlags flags, bool* removeClicked,
-                const char* hint, bool* resetClicked) {
+                const char* hint, bool* resetClicked, bool leadingArrow = false) {
     // Шапка — общая шапка Editor UI Kit (та же, что у разделов инспектора
     // интерфейса); здесь — только где помнить раскрытие: в хранилище окна,
     // по подписи раздела.
@@ -284,6 +284,7 @@ bool HeaderImpl(const char* icon, const char* label, ImGuiTreeNodeFlags flags, b
     act.Reset = resetClicked;
     act.Remove = removeClicked;
     act.Hint = hint;
+    act.LeadingArrow = leadingArrow;
     if (sage::editor::ictl::SectionHeader(label, icon, label, &open, act)) storage->SetInt(id, open ? 1 : 0);
     return open;
 }
@@ -298,6 +299,11 @@ bool SectionHeader(const char* icon, const char* label, ImGuiTreeNodeFlags flags
 bool SectionHeader(const char* label, ImGuiTreeNodeFlags flags, bool* removeClicked,
                    const char* hint, bool* resetClicked) {
     return HeaderImpl(nullptr, label, flags, removeClicked, hint, resetClicked);
+}
+
+bool ComponentHeader(const char* icon, const char* label, ImGuiTreeNodeFlags flags,
+                     bool* removeClicked, const char* hint, bool* resetClicked) {
+    return HeaderImpl(icon, label, flags, removeClicked, hint, resetClicked, true);
 }
 
 bool ColoredButton(const char* label, Role role, const ImVec2& size) {

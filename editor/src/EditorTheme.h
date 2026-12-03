@@ -222,6 +222,13 @@ bool SectionHeader(const char* icon, const char* label,
                    bool* removeClicked = nullptr, const char* hint = nullptr,
                    bool* resetClicked = nullptr);
 
+// Inspector components: leading disclosure arrow, compact text alignment.
+bool ComponentHeader(const char* icon, const char* label,
+                     ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_DefaultOpen,
+                     bool* removeClicked = nullptr, const char* hint = nullptr,
+                     bool* resetClicked = nullptr);
+
+
 // ПОЯСНЕНИЕ К ПОСЛЕДНЕМУ ЭЛЕМЕНТУ — всплывающей подсказкой, а не строкой под ним.
 //
 // ЗАЧЕМ. Пояснения писались серой строкой прямо в панели, под полем: «Dynamic

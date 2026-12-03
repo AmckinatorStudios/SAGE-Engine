@@ -258,6 +258,7 @@ void EndSection();
 // «сброс» и «удалить», когда они есть (не nullptr). *open переключается
 // щелчком по шапке; true — щёлкнули по шапке.
 struct HeaderActions {
+    bool LeadingArrow = false;
     bool* Reset = nullptr;
     bool* Remove = nullptr;
     const char* Hint = nullptr;
@@ -276,6 +277,8 @@ bool SectionHeader(const char* id, const char* icon, const char* title, bool* op
 // actions->EditName не nullptr, на месте подписи стоит поле с этим текстом:
 // Enter — *EditResult = 1, Escape или уход фокуса — -1, иначе 0.
 struct SubSectionActions {
+    const char* ActionLabel = nullptr;
+    bool* Action = nullptr;
     bool* Rename = nullptr;
     bool* Remove = nullptr;
     const char* RenameHint = nullptr;

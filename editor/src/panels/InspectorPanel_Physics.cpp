@@ -126,7 +126,7 @@ void LayerMaskCombo(EditorHost& host, const char* label, sage::physics::LayerMas
 void InspectorPanel::DrawPhysicsSections(EditorHost& host, GameObject obj, entt::registry& reg,
                                    EntityRemovals& rm) {
     // --- Твёрдое тело (симулируется в Play-режиме выбранным бэкендом физики) ---
-    if (reg.all_of<RigidBodyComponent>(obj.Entity()) && EditorTheme::SectionHeader("physics", T("Rigid Body" "###Rigid Body"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Body,
+    if (reg.all_of<RigidBodyComponent>(obj.Entity()) && EditorTheme::ComponentHeader("physics", T("Rigid Body" "###Rigid Body"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Body,
                                        T("Dynamic falls under gravity; Static/Kinematic don't"))) {
         sage::editor::inspectorlayout::ComponentFields componentFields;
         if (RigidBodyComponent* rb = reg.try_get<RigidBodyComponent>(obj.Entity())) {
@@ -235,7 +235,7 @@ void InspectorPanel::DrawPhysicsSections(EditorHost& host, GameObject obj, entt:
     }
 
     // --- Коллайдер (форма для физики; размеры домножаются на Transform.Scale) ---
-    if (reg.all_of<ColliderComponent>(obj.Entity()) && EditorTheme::SectionHeader("physics", T("Collider" "###Collider"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Collider,
+    if (reg.all_of<ColliderComponent>(obj.Entity()) && EditorTheme::ComponentHeader("physics", T("Collider" "###Collider"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Collider,
                                        Hint2(T("Sizes are scaled by the entity's Transform scale"),
                                        T("Parts override the single shape above")).c_str())) {
         sage::editor::inspectorlayout::ComponentFields componentFields;
@@ -356,7 +356,7 @@ void InspectorPanel::DrawPhysicsSections(EditorHost& host, GameObject obj, entt:
     // скриптом или правкой .sage руками. Компонент, который нельзя увидеть в
     // редакторе, для человека, работающего в редакторе, не существует.
     if (reg.all_of<CharacterControllerComponent>(obj.Entity()) &&
-        EditorTheme::SectionHeader("physics", T("Character Controller" "###Character Controller"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Character)) {
+        EditorTheme::ComponentHeader("physics", T("Character Controller" "###Character Controller"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Character)) {
         sage::editor::inspectorlayout::ComponentFields componentFields;
         if (CharacterControllerComponent* ch =
                 reg.try_get<CharacterControllerComponent>(obj.Entity())) {
@@ -416,7 +416,7 @@ void InspectorPanel::DrawPhysicsSections(EditorHost& host, GameObject obj, entt:
     }
 
     // --- Соединение (constraint/joint) с другим телом или миром ---
-    if (reg.all_of<JointComponent>(obj.Entity()) && EditorTheme::SectionHeader("ik", T("Joint" "###Joint"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Joint,
+    if (reg.all_of<JointComponent>(obj.Entity()) && EditorTheme::ComponentHeader("ik", T("Joint" "###Joint"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Joint,
                                        T("Needs a Rigid Body; only the Jolt backend simulates joints"))) {
         sage::editor::inspectorlayout::ComponentFields componentFields;
         if (JointComponent* jc = reg.try_get<JointComponent>(obj.Entity())) {

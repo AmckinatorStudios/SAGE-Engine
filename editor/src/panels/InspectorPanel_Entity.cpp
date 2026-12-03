@@ -190,7 +190,7 @@ static void DrawPostProcessSection(EditorHost& host, entt::registry& reg, entt::
                                    bool* removed) {
     using namespace sage::render;
     if (!reg.all_of<PostProcessComponent>(entity)) return;
-    if (!EditorTheme::SectionHeader("camera", T("Post Processing" "###Post Processing"),
+    if (!EditorTheme::ComponentHeader("camera", T("Post Processing" "###Post Processing"),
                                     ImGuiTreeNodeFlags_DefaultOpen, removed))
         return;
     sage::editor::inspectorlayout::ComponentFields componentFields;
@@ -223,7 +223,7 @@ static void DrawPostProcessSection(EditorHost& host, entt::registry& reg, entt::
 static void DrawObjectEffectsSection(EditorHost& host, entt::registry& reg, entt::entity entity, bool* removed) {
     using namespace sage::render;
     if (!reg.all_of<ObjectEffectsComponent>(entity)) return;
-    if (!EditorTheme::SectionHeader("particles", T("Object Effects" "###Object Effects"), ImGuiTreeNodeFlags_DefaultOpen,
+    if (!EditorTheme::ComponentHeader("particles", T("Object Effects" "###Object Effects"), ImGuiTreeNodeFlags_DefaultOpen,
                                     removed))
         return;
     sage::editor::inspectorlayout::ComponentFields componentFields;
@@ -265,7 +265,7 @@ void InspectorPanel::DrawEntityProperties(EditorHost& host) {
 
     ImGui::Spacing();
     bool resetTransform = false;
-    const bool transformOpen = EditorTheme::SectionHeader("move", T("Transform" "###Transform"),
+    const bool transformOpen = EditorTheme::ComponentHeader("move", T("Transform" "###Transform"),
                                                           ImGuiTreeNodeFlags_DefaultOpen, nullptr, nullptr,
                                                           &resetTransform);
     if (resetTransform) {
@@ -385,7 +385,7 @@ void InspectorPanel::DrawEntityProperties(EditorHost& host) {
         ImGui::Spacing();
         ImGui::Separator();
         ImGui::Spacing();
-        if (EditorTheme::SectionHeader("cube", T("Mesh" "###Mesh"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Mesh)) {
+        if (EditorTheme::ComponentHeader("cube", T("Mesh" "###Mesh"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Mesh)) {
             sage::editor::inspectorlayout::ComponentFields componentFields;
             ImGui::Spacing();
             MeshRendererComponent& mr = obj.Renderer();
@@ -402,7 +402,7 @@ void InspectorPanel::DrawEntityProperties(EditorHost& host) {
     // --- Камера (игровая): панель Game рендерит от первой Primary-камеры ---
     bool resetCamera = false;
     if (reg.all_of<CameraComponent>(obj.Entity()) &&
-        EditorTheme::SectionHeader("camera", T("Camera" "###Camera"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Camera,
+        EditorTheme::ComponentHeader("camera", T("Camera" "###Camera"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Camera,
                                    nullptr, &resetCamera)) {
         sage::editor::inspectorlayout::ComponentFields componentFields;
         if (CameraComponent* cam = reg.try_get<CameraComponent>(obj.Entity())) {
@@ -430,7 +430,7 @@ void InspectorPanel::DrawEntityProperties(EditorHost& host) {
 
     bool resetLight = false;
     if (reg.all_of<LightComponent>(obj.Entity()) &&
-        EditorTheme::SectionHeader("light", T("Light" "###Light"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Light,
+        EditorTheme::ComponentHeader("light", T("Light" "###Light"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Light,
                                    nullptr, &resetLight)) {
         sage::editor::inspectorlayout::ComponentFields componentFields;
         if (LightComponent* light = reg.try_get<LightComponent>(obj.Entity())) {
@@ -536,7 +536,7 @@ void InspectorPanel::DrawEntityProperties(EditorHost& host) {
     // объекта своя лайтмапа (иначе он только заслоняет и отражает свет) и во
     // сколько раз она плотнее обычной.
     if (reg.all_of<GIStaticComponent>(obj.Entity()) &&
-        EditorTheme::SectionHeader("sun", T("GI Static" "###GIStatic"), ImGuiTreeNodeFlags_DefaultOpen,
+        EditorTheme::ComponentHeader("sun", T("GI Static" "###GIStatic"), ImGuiTreeNodeFlags_DefaultOpen,
                                    &rm.GiStatic, T("Static geometry for baked lighting"))) {
         sage::editor::inspectorlayout::ComponentFields componentFields;
         GIStaticComponent& gs = reg.get<GIStaticComponent>(obj.Entity());
@@ -581,7 +581,7 @@ void InspectorPanel::DrawEntityProperties(EditorHost& host) {
         // собственной секции выше — вместе с файлом, который их объявил.
         const bool hasVars = reg.all_of<VarsComponent>(obj.Entity());
         if (hasVars &&
-            EditorTheme::SectionHeader("list", T("Variables" "###Variables"), ImGuiTreeNodeFlags_DefaultOpen)) {
+            EditorTheme::ComponentHeader("list", T("Variables" "###Variables"), ImGuiTreeNodeFlags_DefaultOpen)) {
             sage::editor::inspectorlayout::ComponentFields componentFields;
             VarsComponent& vc = reg.get_or_emplace<VarsComponent>(obj.Entity());
             // Снимок для отмены берут сами поля (см. VarsEditor.cpp): у
@@ -607,14 +607,14 @@ void InspectorPanel::DrawEntityProperties(EditorHost& host) {
     // оказывались поля кнопки, и понять, чем одно отличается от другого, было
     // нечем.
     if (reg.all_of<sage::ui::InterfaceComponent>(obj.Entity()) &&
-        EditorTheme::SectionHeader("layout", T("Interface" "###Interface"),
+        EditorTheme::ComponentHeader("layout", T("Interface" "###Interface"),
                                    ImGuiTreeNodeFlags_DefaultOpen, &rm.Interface)) {
         sage::editor::inspectorlayout::ComponentFields componentFields;
         sage::editor::DrawInterfaceProperties(host, obj);
     }
 
     if (reg.all_of<sage::ui::Element>(obj.Entity()) &&
-        EditorTheme::SectionHeader("layout", T("UI Element" "###UI Element"), ImGuiTreeNodeFlags_DefaultOpen)) {
+        EditorTheme::ComponentHeader("layout", T("UI Element" "###UI Element"), ImGuiTreeNodeFlags_DefaultOpen)) {
         sage::editor::inspectorlayout::ComponentFields componentFields;
         DrawUIElement(host, obj);
     }
@@ -631,7 +631,7 @@ void InspectorPanel::DrawEntityProperties(EditorHost& host) {
         ImGui::Spacing();
         ImGui::Separator();
         ImGui::Spacing();
-        if (EditorTheme::SectionHeader("anim", T("Events" "###Events"),
+        if (EditorTheme::ComponentHeader("anim", T("Events" "###Events"),
                                        any ? ImGuiTreeNodeFlags_DefaultOpen : 0, nullptr,
                                        T("What happens when this object's events fire: call a method "
                                          "of a script"))) {

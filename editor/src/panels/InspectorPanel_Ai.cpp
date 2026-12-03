@@ -31,7 +31,7 @@ namespace ifield = sage::editor::ifield;
 // ---------------------------------------------------------------------------
 void InspectorPanel::DrawAiSection(EditorHost& host, GameObject obj, entt::registry& reg, EntityRemovals& rm) {
     if (!reg.all_of<AiAgentComponent>(obj.Entity())) return;
-    if (!EditorTheme::SectionHeader("wire", T("AI" "###AI"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Ai)) return;
+    if (!EditorTheme::ComponentHeader("wire", T("AI" "###AI"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Ai)) return;
     sage::editor::inspectorlayout::ComponentFields componentFields;
     AiAgentComponent& ai = reg.get<AiAgentComponent>(obj.Entity());
 
@@ -66,7 +66,7 @@ void InspectorPanel::DrawAiSection(EditorHost& host, GameObject obj, entt::regis
 void InspectorPanel::DrawVisualScriptSection(EditorHost& host, GameObject obj, entt::registry& reg,
                                              EntityRemovals& rm) {
     if (!reg.all_of<VisualScriptComponent>(obj.Entity())) return;
-    if (!EditorTheme::SectionHeader("wire", T("Script Graph" "###VisualScriptSection"), ImGuiTreeNodeFlags_DefaultOpen,
+    if (!EditorTheme::ComponentHeader("wire", T("Script Graph" "###VisualScriptSection"), ImGuiTreeNodeFlags_DefaultOpen,
                                     &rm.VisualScript))
         return;
     sage::editor::inspectorlayout::ComponentFields componentFields;

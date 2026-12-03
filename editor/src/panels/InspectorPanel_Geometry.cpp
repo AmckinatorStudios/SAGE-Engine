@@ -60,7 +60,7 @@ void DrawPrimitiveGeometry(EditorHost& host, MeshRendererComponent& mr) {
     ImGui::Separator();
     ImGui::Spacing();
     bool reset = false;
-    if (!EditorTheme::SectionHeader("wire", T("Geometry" "###Geometry"), ImGuiTreeNodeFlags_DefaultOpen, nullptr,
+    if (!EditorTheme::ComponentHeader("wire", T("Geometry" "###Geometry"), ImGuiTreeNodeFlags_DefaultOpen, nullptr,
                                     T("Detail and shading of the shape. Its size is Transform → Scale"), &reset))
         return;
     sage::editor::inspectorlayout::ComponentFields componentFields;

@@ -1,7 +1,7 @@
 // СГЕНЕРИРОВАНО scripts/gen_lang.py из editor/lang/ru.json — не править руками.
 // Правки вносятся в JSON, затем: python3 scripts/gen_lang.py
 //
-// Язык: Русский. Строк: 4405.
+// Язык: Русский. Строк: 4409.
 struct TranslationPair {
     const char* Key;
     const char* Value;
@@ -638,6 +638,10 @@ constexpr TranslationPair kRussianStrings[] = {
      "Все слои"},
     {"All lines are hidden by the level buttons above",
      "Все строки скрыты кнопками уровней вверху"},
+    {"All materials...",
+     "Все материалы…"},
+    {"All materials...###all_materials",
+     "Все материалы…###all_materials"},
     {"All panels are closed",
      "Все панели закрыты"},
     {"All parts already have their own materials",
@@ -2632,6 +2636,8 @@ constexpr TranslationPair kRussianStrings[] = {
      "Пустой путь — процедурное демо («щупальце»)"},
     {"Empty room inside a row or column that takes what is left",
      "Пустое место в ряду или столбце, забирающее остаток"},
+    {"Empty slots use the saved object material, or the object appearance if there is none.",
+     "Пустые слоты используют сохранённый материал объекта, а при его отсутствии — вид объекта."},
     {"Empty — a round disc",
      "Пусто — круглый диск"},
     {"Enable Fog",
@@ -8108,6 +8114,8 @@ constexpr TranslationPair kRussianStrings[] = {
      "Взять тракт проекта"},
     {"User folders",
      "Пользовательские папки"},
+    {"Uses the saved object material. Assign here to override this part; clear to inherit again.",
+     "Используется сохранённый материал объекта. Назначьте другой для этой части; очистите слот, чтобы снова наследовать."},
     {"Uses this object's own mesh",
      "Берётся меш самого объекта"},
     {"Usually the aspect ratio is enough to tell. Set it by hand\nif the sky came out scrambled: 4:3 is not always a cross.",

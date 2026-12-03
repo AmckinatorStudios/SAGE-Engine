@@ -4406,6 +4406,10 @@
     "Stop Play and restore the scene before saving a prefab": "Остановите Play и восстановите сцену перед сохранением префаба",
     "Save the scene or discard its changes before switching projects": "Сохраните сцену или отмените её изменения перед сменой проекта",
     "ImGui Dark": "ImGui Dark",
-    "Load failed (see Console)": "Загрузка не удалась (см. консоль)"
+    "Load failed (see Console)": "Загрузка не удалась (см. консоль)",
+    "All materials...": "Все материалы…",
+    "All materials...###all_materials": "Все материалы…###all_materials",
+    "Uses the saved object material. Assign here to override this part; clear to inherit again.": "Используется сохранённый материал объекта. Назначьте другой для этой части; очистите слот, чтобы снова наследовать.",
+    "Empty slots use the saved object material, or the object appearance if there is none.": "Пустые слоты используют сохранённый материал объекта, а при его отсутствии — вид объекта."
   }
 }

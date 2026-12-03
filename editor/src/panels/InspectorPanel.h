@@ -242,6 +242,7 @@ private:
     // только у моделей, которые разметку несут: у куба и одноматериального
     // ассета показывать было бы нечего.
     void DrawSubmeshMaterials(EditorHost& host, MeshRendererComponent& mr);
+    void DrawMaterialSlotsContent(EditorHost& host, MeshRendererComponent& mr);
     void CreateMaterialForObject(EditorHost& host, MeshRendererComponent& mr);
     void WriteMaterialForObject(EditorHost& host, MeshRendererComponent& mr,
                                 const std::string& path);

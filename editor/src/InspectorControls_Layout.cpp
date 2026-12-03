@@ -239,20 +239,27 @@ bool SectionHeader(const char* id, const char* icon, const char* title, bool* op
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const float r = K().Rounding;
     dl->AddRectFilled(p, ImVec2(p.x + w, p.y + h), EditorTheme::Color32(hovered ? Role::Hover : Role::SurfaceAlt), r);
-    float x = p.x + K().HeaderPadX;
+    const float chev = std::floor(side * K().ChevronIcon);
+    float x = p.x + (act.LeadingArrow ? ImGui::GetStyle().ItemInnerSpacing.x : K().HeaderPadX);
     const float is = K().IconSize;
-    if (icon && *icon) {
+    if (act.LeadingArrow) {
+        EditorIcons::Overlay(dl, x, std::floor(p.y + (h - chev) * 0.5f), chev,
+                             *open ? "chevron-down" : "chevron-right",
+                             Vec3(EditorTheme::IconTint(hovered ? State::Hover : State::Normal)));
+        x += chev + ImGui::GetStyle().ItemInnerSpacing.x;
+    } else if (icon && *icon) {
         EditorIcons::Overlay(dl, x, p.y + std::floor((h - is) * 0.5f), is, icon);
         x += is + K().IconGap;
     }
     const std::string upper = UpperTitle(title);
+    dl->PushClipRect(p, ImVec2(p.x + w - buttons, p.y + h), true);
     dl->AddText(ImVec2(x, std::floor(p.y + (h - ImGui::GetTextLineHeight()) * 0.5f)), EditorTheme::Color32(Role::Text),
                 upper.c_str());
-    // Шеврон — у правого края, перед кнопками: вниз — раскрыт, вправо — свёрнут.
-    const float chev = std::floor(side * K().ChevronIcon);
-    EditorIcons::Overlay(dl, std::floor(p.x + w - buttons - chev - 6.0f), std::floor(p.y + (h - chev) * 0.5f), chev,
-                         *open ? "chevron-down" : "chevron-right",
-                         Vec3(EditorTheme::IconTint(hovered ? State::Hover : State::Normal)));
+    dl->PopClipRect();
+    if (!act.LeadingArrow)
+        EditorIcons::Overlay(dl, std::floor(p.x + w - buttons - chev - 6.0f), std::floor(p.y + (h - chev) * 0.5f), chev,
+                             *open ? "chevron-down" : "chevron-right",
+                             Vec3(EditorTheme::IconTint(hovered ? State::Hover : State::Normal)));
 
     // Кнопки справа — по центру высоты шапки; вид — тот же, что у всех
     // значковых кнопок kit.
@@ -298,6 +305,7 @@ bool SubSection(const char* id, const char* title, bool defaultOpen, const std::
                 const SubSectionActions* act) {
     if (act && act->Rename) *act->Rename = false;
     if (act && act->Remove) *act->Remove = false;
+    if (act && act->Action) *act->Action = false;
     if (act && act->EditResult) *act->EditResult = 0;
     const std::string key = std::string("inspector.sub.") + id;
     bool open = prefs::GetBool(key, defaultOpen);
@@ -309,7 +317,9 @@ bool SubSection(const char* id, const char* title, bool defaultOpen, const std::
     // Кнопки справа — квадраты высотой со строку; строка нажимается вся,
     // кроме них (как шапка раздела, SectionHeader).
     const int slots = act ? (act->Rename ? 1 : 0) + (act->Remove ? 1 : 0) : 0;
-    const float buttons = slots > 0 ? slots * h + (slots - 1) * 2.0f + 2.0f : 0.0f;
+    const float actionWidth = act && act->Action && act->ActionLabel
+        ? ImGui::CalcTextSize(act->ActionLabel).x + ImGui::GetStyle().FramePadding.x * 2.0f + ImGui::GetStyle().ItemInnerSpacing.x : 0.0f;
+    const float buttons = (slots > 0 ? slots * h + (slots - 1) * 2.0f + 2.0f : 0.0f) + actionWidth;
     const bool editing = act && act->EditName;
     bool hovered = false;
     if (editing) {
@@ -360,7 +370,7 @@ bool SubSection(const char* id, const char* title, bool defaultOpen, const std::
                     EditorTheme::Color32(hovered ? Role::Text : Role::TextDim), shown.c_str());
         dl->PopClipRect();
     }
-    if (slots > 0) {
+    if (slots > 0 || actionWidth > 0) {
         float bx = p.x + w - buttons + 2.0f;
         ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0, 0, 0, 0));
         if (act->Rename) {
@@ -382,6 +392,10 @@ bool SubSection(const char* id, const char* title, bool defaultOpen, const std::
             ImGui::PopStyleColor(2);
         }
         ImGui::PopStyleColor();
+        if (actionWidth > 0) {
+            ImGui::SetCursorScreenPos(ImVec2(p.x + w - actionWidth, p.y));
+            *act->Action = ImGui::Button(act->ActionLabel);
+        }
         ImGui::SetCursorScreenPos(ImVec2(p.x, p.y + h));
         ImGui::Dummy(ImVec2(0.0f, 0.0f));
     }

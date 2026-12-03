@@ -266,7 +266,7 @@ void DrawScriptVariables(EditorHost& host, ScriptEntry& entry, const std::string
 
 void InspectorPanel::DrawScriptSection(EditorHost& host, GameObject obj, entt::registry& reg, EntityRemovals& rm) {
     if (!reg.all_of<ScriptComponent>(obj.Entity())) return;
-    if (!EditorTheme::SectionHeader("script", T("Script" "###Script"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Script,
+    if (!EditorTheme::ComponentHeader("script", T("Script" "###Script"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Script,
                                     T("Runs in Play mode: Start, Update, FixedUpdate, collisions")))
         return;
     sage::editor::inspectorlayout::ComponentFields componentFields;

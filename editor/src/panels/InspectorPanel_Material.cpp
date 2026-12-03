@@ -767,6 +767,11 @@ void InspectorPanel::WriteMaterialForObject(EditorHost& host, MeshRendererCompon
 
 // --- Mesh Renderer, часть 2: ЧЕМ красим --------------------------------------
 void InspectorPanel::DrawMaterialSlot(EditorHost& host, MeshRendererComponent& mr) {
+    if (mr.MeshPtr && (mr.MeshPtr->HasExplicitSubmeshes() || !mr.Slots.empty()) &&
+        !mr.MeshPtr->Submeshes().empty()) {
+        DrawSubmeshMaterials(host, mr);
+        return;
+    }
     ictl::SeparatorText(T("Material"));
 
     // Общий слот ассета: обложка (материал показывается шариком — по квадратику
@@ -833,7 +838,6 @@ void InspectorPanel::DrawMaterialSlot(EditorHost& host, MeshRendererComponent& m
         }
     }
 
-    DrawSubmeshMaterials(host, mr);
 }
 
 // --- Материалы ЧАСТЕЙ модели --------------------------------------------------
@@ -848,16 +852,37 @@ void InspectorPanel::DrawMaterialSlot(EditorHost& host, MeshRendererComponent& m
 // красится материалом объекта (см. MaterialForSubmesh), поэтому очистка слота
 // возвращает часть к общему виду, а не делает её невидимой.
 void InspectorPanel::DrawSubmeshMaterials(EditorHost& host, MeshRendererComponent& mr) {
-    if (!mr.MeshPtr) return;
-    const std::vector<sage::render::Submesh>& subs = mr.MeshPtr->Submeshes();
-    if (subs.empty()) return;
     char title[128];
-    std::snprintf(title, sizeof(title), T("Materials (%d)"), (int)subs.size());
-    if (!ictl::SubSection("materialSlots", title, false, [] {
-            EditorTheme::Hint(T("Each part of the model has its own material. Empty means "
-                                "the object material above."));
-        })) return;
+    std::snprintf(title, sizeof(title), T("Materials (%d)"), (int)mr.MeshPtr->Submeshes().size());
+    const char* popup = T("All materials...###all_materials");
+    bool showAll = false;
+    ictl::SubSectionActions actions;
+    actions.ActionLabel = T("All materials...");
+    actions.Action = &showAll;
+    const bool expanded = ictl::SubSection("materialSlots", title, false, {}, &actions);
+    if (showAll) ImGui::OpenPopup(popup);
+    const bool modal = ImGui::IsPopupOpen(popup);
+    if (expanded) {
+        if (!modal) DrawMaterialSlotsContent(host, mr);
+        ictl::EndSubSection();
+    }
+    const ImGuiViewport* viewport = ImGui::GetMainViewport();
+    ImGui::SetNextWindowSize(ImVec2(std::min(720.0f, viewport->WorkSize.x * .9f),
+                                  std::min(720.0f, viewport->WorkSize.y * .85f)), ImGuiCond_FirstUseEver);
+    bool open = true;
+    if (ImGui::BeginPopupModal(popup, &open, ImGuiWindowFlags_NoSavedSettings)) {
+        ImGui::TextUnformatted(title);
+        ImGui::Separator();
+        ImGui::BeginChild("##material_slots_scroll", ImVec2(0, -ImGui::GetFrameHeightWithSpacing()), false);
+        DrawMaterialSlotsContent(host, mr);
+        ImGui::EndChild();
+        if (ImGui::Button(T("Close")) || ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+    }
+}
 
+void InspectorPanel::DrawMaterialSlotsContent(EditorHost& host, MeshRendererComponent& mr) {
+    const auto& subs = mr.MeshPtr->Submeshes();
     // --- «ИМПОРТИРОВАТЬ МАТЕРИАЛЫ МОДЕЛИ» -----------------------------------
     //
     // Импорт запускался ровно в одном месте — когда модель НАЗНАЧАЮТ. Модель,
@@ -899,11 +924,19 @@ void InspectorPanel::DrawSubmeshMaterials(EditorHost& host, MeshRendererComponen
         // «Slot 3» — нет.
         const std::string label = std::to_string(i + 1) + ". " +
             (subs[i].Name.empty() ? std::string(T("Material")) : subs[i].Name);
-        const std::string path = i < mr.Slots.size() ? mr.Slots[i].Path : std::string();
+        const bool assigned = i < mr.Slots.size() && !mr.Slots[i].Path.empty();
+        const std::string path = assigned ? mr.Slots[i].Path : mr.MaterialPath;
+        const auto material = assigned ? mr.Slots[i].Ptr : mr.MaterialPtr;
         ImGui::TextUnformatted(label.c_str());
+        if (!assigned && !path.empty()) EditorTheme::Hint(T("Uses the saved object material. Assign here to override this part; clear to inherit again."));
+        assetslot::Actions actions;
+        actions.EditActive = !path.empty() && m_inlineMaterial == path;
+        if (material && !path.empty()) actions.Edit = [this, path, active = actions.EditActive]() {
+            m_inlineMaterial = active ? std::string() : path;
+        };
         const assetslot::Result r =
             assetslot::Draw(host, "submesh_material", assetslot::Kind::Material, path,
-                            &m_preview, T("Painted with the object material."));
+                            &m_preview, T("Empty slots use the saved object material, or the object appearance if there is none."), &actions);
         if (r.Changed) {
             host.PushUndoSnapshot();
             if (mr.Slots.size() <= i) mr.Slots.resize(i + 1);
@@ -932,7 +965,8 @@ void InspectorPanel::DrawSubmeshMaterials(EditorHost& host, MeshRendererComponen
         if (i < mr.Slots.size() && !mr.Slots[i].Path.empty() && !mr.Slots[i].Ptr) {
             ImGui::TextColored(ImVec4(1, 0.45f, 0.45f, 1), "%s", T("File cannot be read"));
         }
+        if (material && !path.empty() && m_inlineMaterial == path)
+            DrawMaterialFields(host, material, path, /*preview=*/false);
         ImGui::PopID();
     }
-    ictl::EndSubSection();
 }

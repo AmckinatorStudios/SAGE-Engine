@@ -410,9 +410,12 @@ TEST(Inspector_component_fields_are_nested_and_next_header_restores_alignment) {
             const float headerLeft = ImGui::GetCursorScreenPos().x;
             const float right = headerLeft + ImGui::GetContentRegionAvail().x;
             const auto& metrics = EditorTheme::KitMetrics();
-            const float headerText = headerLeft + metrics.HeaderPadX + metrics.IconSize + metrics.IconGap;
+            const float headerText = headerLeft + ImGui::GetStyle().ItemInnerSpacing.x * 2.0f +
+                std::floor(ImGui::GetFrameHeight() * metrics.ChevronIcon);
             bool open = true;
-            ictl::SectionHeader("first_component", "move", "Transform", &open);
+            ictl::HeaderActions actions;
+            actions.LeadingArrow = true;
+            ictl::SectionHeader("first_component", "move", "Transform", &open, actions);
             {
                 inspectorlayout::ComponentFields fields;
                 CHECK_TRUE(ImGui::GetCursorScreenPos().x > headerText);
@@ -426,5 +429,29 @@ TEST(Inspector_component_fields_are_nested_and_next_header_restores_alignment) {
         };
         frame.Run(width, draw);
         frame.Run(width, draw);
+    }
+}
+
+TEST(UiKit_subsection_action_is_separate_from_collapse_at_narrow_width) {
+    for (float width : {260.0f, 340.0f, 600.0f}) {
+        KitFrame frame;
+        ImVec2 actionCenter;
+        bool action = false, expanded = false;
+        auto draw = [&] {
+            const ImVec2 start = ImGui::GetCursorScreenPos();
+            const float right = start.x + ImGui::GetContentRegionAvail().x;
+            actionCenter = ImVec2(right - ImGui::GetStyle().ItemInnerSpacing.x - 8.0f,
+                                  start.y + ImGui::GetFrameHeight() * .5f);
+            ictl::SubSectionActions actions;
+            actions.ActionLabel = "All materials...";
+            actions.Action = &action;
+            expanded = ictl::SubSection("materials_action_test", "Materials (120)", false, {}, &actions);
+            if (expanded) ictl::EndSubSection();
+        };
+        frame.Run(width, draw);
+        frame.Run(width, draw);
+        frame.Click(actionCenter.x, actionCenter.y, width, draw);
+        CHECK_TRUE(action);
+        CHECK_TRUE(!expanded);
     }
 }

@@ -85,7 +85,7 @@ void InspectorPanel::DrawAnimationSections(EditorHost& host, GameObject obj, ent
     // объекта. Секция отвечает только на вопрос «как это движется», и первое,
     // что она обязана сказать, — ЕСТЬ ЛИ ЧТО анимировать: компонент,
     // добавленный к кубу, обязан объяснить, почему ничего не происходит.
-    if (reg.all_of<AnimationComponent>(obj.Entity()) && EditorTheme::SectionHeader("anim", T("Animation" "###Animation"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Animation,
+    if (reg.all_of<AnimationComponent>(obj.Entity()) && EditorTheme::ComponentHeader("anim", T("Animation" "###Animation"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Animation,
                                        T("Skeletal animation: a clip or a graph plays on the skeleton of the Mesh model"))) {
         sage::editor::inspectorlayout::ComponentFields componentFields;
         if (AnimationComponent* am = reg.try_get<AnimationComponent>(obj.Entity())) {
@@ -261,7 +261,7 @@ void InspectorPanel::DrawAnimationSections(EditorHost& host, GameObject obj, ent
     // (положение, цвет, прозрачность, размер). Создать и править клип можно
     // прямо отсюда: не надо сначала идти в Animation и искать кнопку.
     if (reg.all_of<PropertyAnimatorComponent>(obj.Entity()) &&
-        EditorTheme::SectionHeader("clock", T("Property Animation" "###Property Animation"),
+        EditorTheme::ComponentHeader("clock", T("Property Animation" "###Property Animation"),
                                    ImGuiTreeNodeFlags_DefaultOpen, &rm.PropertyAnim,
                                    T("Plays a .sageclip: properties of this object and its children"))) {
         sage::editor::inspectorlayout::ComponentFields componentFields;
@@ -319,7 +319,7 @@ void InspectorPanel::DrawAnimationSections(EditorHost& host, GameObject obj, ent
     // повторял длительность, кривую и повтор из окна, и две копии одной
     // настройки расходились в голове быстрее, чем в данных.
     if (reg.all_of<sage::anim::TweenComponent>(obj.Entity()) &&
-        EditorTheme::SectionHeader("clock", T("Tween" "###Tween"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Tween,
+        EditorTheme::ComponentHeader("clock", T("Tween" "###Tween"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Tween,
                                    T("Quick changes of properties over time — no clip needed"))) {
         sage::editor::inspectorlayout::ComponentFields componentFields;
         auto& tc = reg.get<sage::anim::TweenComponent>(obj.Entity());
@@ -361,7 +361,7 @@ void InspectorPanel::DrawAnimationSections(EditorHost& host, GameObject obj, ent
 
     // --- Зонд отражений -----------------------------------------------------
     if (reg.all_of<ReflectionProbeComponent>(obj.Entity()) &&
-        EditorTheme::SectionHeader("probe", T("Reflection Probe" "###Reflection Probe"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Probe,
+        EditorTheme::ComponentHeader("probe", T("Reflection Probe" "###Reflection Probe"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Probe,
                                        Hint2(T("Captures the scene around this point into a cubemap"),
                                        T("Realtime = 6 scene passes per frame - use sparingly")).c_str())) {
         sage::editor::inspectorlayout::ComponentFields componentFields;
@@ -399,7 +399,7 @@ void InspectorPanel::DrawAnimationSections(EditorHost& host, GameObject obj, ent
     // Кость задаётся ИМЕНЕМ, а не индексом: модель может смениться (или ещё не
     // загрузиться), а имя переживает и то, и другое. Список имён показываем
     // только когда скелет уже есть.
-    if (reg.all_of<IKComponent>(obj.Entity()) && EditorTheme::SectionHeader("ik", T("IK" "###IK"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Ik)) {
+    if (reg.all_of<IKComponent>(obj.Entity()) && EditorTheme::ComponentHeader("ik", T("IK" "###IK"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Ik)) {
         sage::editor::inspectorlayout::ComponentFields componentFields;
         if (IKComponent* ik = reg.try_get<IKComponent>(obj.Entity())) {
             ifield::Check(host, T("IK Enabled"), &ik->Enabled);

@@ -82,7 +82,7 @@ void InspectorPanel::DrawEffectSections(EditorHost& host, GameObject obj, entt::
     // Готовых «огня» и «дыма» нет: эффект собирается модулями (ParticleUi) или
     // приходит файлом .sagefx — его можно загрузить сюда, а собранное здесь
     // сохранить в файл и переиспользовать в других сценах.
-    if (reg.all_of<ParticleEmitterComponent>(obj.Entity()) && EditorTheme::SectionHeader("particles", T("Particle Emitter" "###Particle Emitter"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Emitter)) {
+    if (reg.all_of<ParticleEmitterComponent>(obj.Entity()) && EditorTheme::ComponentHeader("particles", T("Particle Emitter" "###Particle Emitter"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Emitter)) {
         sage::editor::inspectorlayout::ComponentFields componentFields;
         if (ParticleEmitterComponent* em = reg.try_get<ParticleEmitterComponent>(obj.Entity())) {
             bool playing = em->Playing;
@@ -187,7 +187,7 @@ void InspectorPanel::DrawEffectSections(EditorHost& host, GameObject obj, entt::
     // из дерева проекта. Печатать путь к .wav наизусть — ровно тот барьер,
     // из-за которого звук в сценах не появлялся.
     if (reg.all_of<AudioSourceComponent>(obj.Entity()) &&
-        EditorTheme::SectionHeader("audio", T("Audio" "###Audio"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Audio)) {
+        EditorTheme::ComponentHeader("audio", T("Audio" "###Audio"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Audio)) {
         sage::editor::inspectorlayout::ComponentFields componentFields;
         if (AudioSourceComponent* au = reg.try_get<AudioSourceComponent>(obj.Entity())) {
             const assetslot::Result r =
