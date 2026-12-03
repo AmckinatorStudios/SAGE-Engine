@@ -116,6 +116,7 @@ void AnimationPanel::KeySelectedBone(EditorHost& host, bool onlyEdited) {
 }
 
 bool AnimationPanel::SaveCurrent(EditorHost& host) {
+    if (!m_hasClip) return false;
     if (m_skeletal) {
         if (m_clip.Imported || m_path.empty()) return false;
         try {

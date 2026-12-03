@@ -58,6 +58,23 @@ void AnimStage::SetTarget(EditorHost& host, int objectId) {
     Rebuild(host);
 }
 
+void AnimStage::ForgetProject(EditorHost& host) {
+    m_targetId = -1;
+    m_source = Source::Clip;
+    m_clipPath.clear();
+    m_clip = {};
+    m_clipRevision = m_pushedRevision = m_poseEdits = 0;
+    m_pushedPath.clear();
+    m_modelClip = -1;
+    m_graph.reset();
+    m_graphPath.clear();
+    m_params.clear();
+    m_time = 0.0f;
+    m_playing = m_externalTime = false;
+    // Принудительно: SetTarget(-1) может пропустить сброс при пустой цели.
+    Rebuild(host);
+}
+
 void AnimStage::EnsureFloor() {
     if (m_floorId >= 0 && m_scene->Get(m_floorId).Valid()) return;
     // ШАХМАТНЫЙ ПОЛ: позу читают по тому, как стопа стоит на плоскости, а

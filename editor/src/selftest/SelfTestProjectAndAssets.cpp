@@ -1,6 +1,7 @@
 #include "sage/assets/SpriteSheet.h"
 #include "sage/render/ParticleEffectIO.h"
 #include "SelfTestCommon.h"
+#include <fstream>
 
 namespace sage::editor::sprite {
 struct SpriteEditorTestAccess {
@@ -194,12 +195,59 @@ bool EditorLayer::SelfTestProjectAndAssets() {
         }
 
         std::string ghostErr;
+        // Документы проекта A не должны переживать создание B или открытие A.
+        const fs::path brain = m_project.AssetsDir() / "isolation.aigraph";
+        const fs::path logic = m_project.AssetsDir() / "isolation.sgraph";
+        const fs::path graph = m_project.AssetsDir() / "isolation.sageanimgraph";
+        const fs::path clip = m_project.AssetsDir() / "isolation.sageclip";
+        sage::ai::GraphDoc ai;
+        ai.Name = "IsolationBrain";
+        ai.Kind = sage::ai::GraphKind::Behavior;
+        { std::ofstream f(brain); f << sage::ai::SaveGraph(ai); }
+        ai.Name = "IsolationLogic";
+        ai.Kind = sage::ai::GraphKind::Script;
+        { std::ofstream f(logic); f << sage::ai::SaveGraph(ai); }
+        sage::anim::SaveAnimGraph({}, sage::PathToUtf8(graph));
+        sage::anim::PropertyClip propertyClip;
+        propertyClip.Name = "IsolationClip";
+        ok = sage::anim::SaveClipFile(propertyClip, sage::PathToUtf8(clip), ghostErr) && ok;
+        auto openDocuments = [&] {
+            if (!m_project.Dir().is_absolute()) return false;
+            m_aiGraph.Open(*this, sage::PathToUtf8(brain));
+            m_visualScript.Open(*this, sage::PathToUtf8(logic));
+            m_animGraph.Open(*this, sage::PathToUtf8(graph));
+            m_animation.OpenClip(*this, sage::PathToUtf8(clip));
+            return !m_aiGraph.Path().empty() && !m_visualScript.Path().empty() &&
+                   m_animGraph.HasGraph() && m_animation.HasClipOpen();
+        };
+        auto documentsClosed = [&] {
+            return m_aiGraph.Path().empty() && m_aiGraph.Doc().Name.empty() && !m_aiGraph.Library() &&
+                   m_visualScript.Path().empty() && m_visualScript.Doc().Name.empty() && !m_visualScript.Library() &&
+                   m_animGraph.Path().empty() && !m_animGraph.HasGraph() &&
+                   m_animation.DocumentPath().empty() && !m_animation.HasClipOpen() &&
+                   !m_aiGraph.Dirty() && !m_visualScript.Dirty() && !m_animGraph.Dirty() && !m_animation.Dirty();
+        };
+        ok = openDocuments() && ok;
+        m_animGraph.AddNodeAt(*this, sage::anim::AnimNodeKind::Float, {0.0f, 0.0f});
+        const fs::path previousProject = m_project.Dir();
+        std::string guardErr;
+        if (!m_animGraph.Dirty() || CreateProject(".", "selftest_ghost_project", guardErr) ||
+            OpenProject("selftest_project", guardErr) || m_project.Dir() != previousProject) {
+            LOG_ERROR("Editor") << "SELFTEST: смена проекта не защищает изменённые графы";
+            ok = false;
+        }
+        ok = m_animGraph.Save(*this) && ok;
         if (ok && !CreateProject(".", "selftest_ghost_project", ghostErr)) {
             LOG_ERROR("Editor") << "SELFTEST: не создать проект для проверки призраков: "
                                 << ghostErr;
             ok = false;
         }
         if (ok) {
+            if (!documentsClosed() || m_aiGraph.Save(*this) || m_visualScript.Save(*this) ||
+                m_animGraph.Save(*this) || m_animation.SaveCurrent(*this)) {
+                LOG_ERROR("Editor") << "SELFTEST: документы прошлого проекта остались после CreateProject";
+                ok = false;
+            }
             if (particles.AliveCount() != 0) {
                 LOG_ERROR("Editor") << "SELFTEST: после смены проекта осталось живых частиц: "
                                     << particles.AliveCount();
@@ -230,6 +278,11 @@ bool EditorLayer::SelfTestProjectAndAssets() {
         if (ok && !OpenProject("selftest_project", err)) {
             LOG_ERROR("Editor") << "SELFTEST: не вернуться в проект самопроверки: " << err;
             ok = false;
+        }
+        if (ok) {
+            ok = openDocuments() && OpenProject("selftest_project", err) && documentsClosed();
+            if (!ok) LOG_ERROR("Editor") << "SELFTEST: документы остались после OpenProject";
+            else LOG_INFO("Editor") << "SELFTEST: project document isolation PASS";
         }
     }
 
@@ -352,8 +405,7 @@ bool EditorLayer::SelfTestProjectAndAssets() {
                 }
             }
         }
-        // Пропавшая папка ПОМЕЧАЕТСЯ, а не вычёркивается: внешний диск
-        // отключают чаще, чем удаляют проекты.
+        // Удалённые папки не возвращаются после перезапуска лаунчера.
         if (ok) {
             const fs::path ghost = fs::absolute("selftest_ghost_project", ec);
             fs::create_directories(ghost, ec);
@@ -367,8 +419,8 @@ bool EditorLayer::SelfTestProjectAndAssets() {
                 ProjectDatabase reload;
                 reload.Load();
                 const ProjectEntry* e = reload.Find(ghost.string());
-                if (!e || !e->Missing) {
-                    LOG_ERROR("Editor") << "SELFTEST: пропавший проект не помечен";
+                if (e) {
+                    LOG_ERROR("Editor") << "SELFTEST: удалённый проект вернулся после загрузки базы";
                     ok = false;
                 }
                 reload.Forget(ghost.string());

@@ -38,6 +38,38 @@ struct Projects {
 };
 }
 
+TEST(Project_asset_paths_never_fall_back_to_another_projects_cwd) {
+    Projects projects;
+    struct RestoreCwd {
+        std::filesystem::path Previous = std::filesystem::current_path();
+        ~RestoreCwd() { std::filesystem::current_path(Previous); }
+    } restore;
+    sage::ScopedEngineContext context;
+    auto& assets = context->Assets();
+    std::filesystem::current_path(projects.Root);
+    assets.ScanProject("owner");
+    std::filesystem::current_path(projects.Dir("other"));
+    const auto ownFile = std::filesystem::path(projects.File("owner"));
+    CHECK_TRUE(std::filesystem::equivalent(assets.LocatePath("same.sagemat"), ownFile));
+    CHECK_TRUE(std::filesystem::equivalent(assets.LocatePath("./same.sagemat"), ownFile));
+    auto material = context->Resources().GetMaterial("same.sagemat");
+    CHECK_NEAR(material->Albedo.r, 1.0f, 0.001f);
+    CHECK_NEAR(material->Albedo.g, 0.0f, 0.001f);
+    // Only the foreign file remains. Neither LocatePath nor Resolve may use it.
+    std::filesystem::remove(ownFile);
+    assets.Clear();
+    assets.ScanProject(projects.Dir("owner"));
+    CHECK_TRUE(std::filesystem::path(assets.LocatePath("same.sagemat")) == ownFile);
+    CHECK_TRUE(assets.Resolve({}, "same.sagemat").empty());
+    CHECK_TRUE(assets.LocatePath("../other/same.sagemat").empty());
+    CHECK_TRUE(assets.LocatePath("..\\other\\same.sagemat").empty());
+    CHECK_TRUE(assets.Resolve({}, "../other/same.sagemat").empty());
+    // An explicit absolute file reference remains supported.
+    CHECK_TRUE(assets.LocatePath(projects.File("other")) == projects.File("other"));
+    assets.Clear();
+    CHECK_TRUE(assets.LocatePath("same.sagemat") == "same.sagemat");
+}
+
 TEST(Resources_use_owner_assets_when_another_context_is_current) {
     Projects projects;
     sage::ScopedEngineContext owner;

@@ -21,9 +21,9 @@ using json = nlohmann::json;
 
 bool Project::CreateNew(const fs::path& baseDir, const std::string& name, std::string& error) {
     if (name.empty()) { error = "Project name is empty"; return false; }
-    fs::path dir = baseDir / name;
-
     std::error_code ec;
+    const fs::path dir = fs::absolute(baseDir / name, ec).lexically_normal();
+    if (ec) { error = "Failed to resolve project directory: " + ec.message(); return false; }
     if (fs::exists(dir) && !fs::is_empty(dir, ec)) {
         error = "Directory already exists and is not empty: " + dir.string();
         return false;
@@ -268,7 +268,9 @@ const sage::format::Spec& ProjectFormat() {
 } // namespace
 
 bool Project::Open(const fs::path& fileOrDir, std::string& error) {
-    fs::path file = fileOrDir;
+    std::error_code ec;
+    fs::path file = fs::absolute(fileOrDir, ec).lexically_normal();
+    if (ec) { error = "Failed to resolve project path: " + ec.message(); return false; }
     if (fs::is_directory(file)) file /= "project.sageproj";
     if (!fs::exists(file)) { error = "Project file not found: " + file.string(); return false; }
 

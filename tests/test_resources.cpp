@@ -806,9 +806,8 @@ TEST(AssetDatabase_finds_project_files_from_another_working_directory) {
     const std::string absolute = (p.Dir / "assets/models/hero.glb").string();
     CHECK_TRUE(db.LocatePath(absolute) == absolute);
 
-    // Файла нет нигде — возвращаем как дали, чтобы об этом сообщил тот, кто его
-    // ждал, а не эта функция: она не знает, ошибка это или необязательный ассет.
-    CHECK_TRUE(db.LocatePath("assets/models/gone.glb") == "assets/models/gone.glb");
+    // Отсутствующий файл тоже принадлежит проекту: fallback в cwd запрещён.
+    CHECK_TRUE(afs::path(db.LocatePath("assets/models/gone.glb")) == p.Dir / "assets/models/gone.glb");
     CHECK_TRUE(db.LocatePath("").empty());
 }
 

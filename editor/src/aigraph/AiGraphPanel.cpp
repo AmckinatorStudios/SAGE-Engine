@@ -162,6 +162,13 @@ GraphEditorMode GraphEditorMode::Visual() {
 
 AiGraphPanel::AiGraphPanel(GraphEditorMode mode) : m_mode(std::move(mode)) {}
 AiGraphPanel::~AiGraphPanel() = default;
+AiGraphPanel::AiGraphPanel(AiGraphPanel&&) noexcept = default;
+AiGraphPanel& AiGraphPanel::operator=(AiGraphPanel&&) noexcept = default;
+
+void AiGraphPanel::ForgetProject() {
+    // Включая библиотеку Lua, undo/redo, clipboard и отложенные диалоги.
+    *this = AiGraphPanel(m_mode);
+}
 
 sage::ai::World* AiGraphPanel::Library() const { return m_lib ? &m_lib->AI() : nullptr; }
 
@@ -334,6 +341,7 @@ void AiGraphPanel::Open(EditorHost& host, const std::string& path) {
 }
 
 bool AiGraphPanel::Save(EditorHost& host) {
+    if (!m_hasGraph) return false;
     if (m_path.empty()) {
         m_saveAsRequest = true;
         std::snprintf(m_saveName, sizeof(m_saveName), "%s", m_doc.Name.c_str());
@@ -355,6 +363,7 @@ bool AiGraphPanel::Save(EditorHost& host) {
 }
 
 bool AiGraphPanel::SaveAs(EditorHost& host, const std::string& name) {
+    if (!m_hasGraph) return false;
     const std::string dir = AiDir(host);
     if (dir.empty() || name.empty()) return false;
     std::string clean;

@@ -270,6 +270,11 @@ bool EditorLayer::CreateProject(const std::string& dir, const std::string& name,
         SetStatusMessage(err);
         return false;
     }
+    if (m_aiGraph.Dirty() || m_visualScript.Dirty() || m_animGraph.Dirty() || m_animation.Dirty()) {
+        err = T("Save graph and animation changes or discard them before switching projects");
+        SetStatusMessage(err);
+        return false;
+    }
     // Ссылки интерфейса ещё должны разрешаться в прежнем проекте.
     if (m_uiDocOpen && InterfaceDocumentDirty() && !SaveInterfaceDocument()) {
         err = T("The interface was not saved: ") + m_uiDocPath;
@@ -337,6 +342,11 @@ void EditorLayer::ForgetPreviousProject() {
     // ссылка на файл разрешилась бы в НОВЫЙ проект — старый интерфейс лёг бы
     // поверх чужого файла.
     CloseInterfaceDocument(/*save=*/false);
+    m_animStage.ForgetProject(*this);
+    m_aiGraph.ForgetProject();
+    m_visualScript.ForgetProject();
+    m_animGraph.ForgetProject();
+    m_animation.ForgetProject();
     NewScene();
 
     ResourceManager::Instance().ForgetProjectAssets();
@@ -361,6 +371,11 @@ bool EditorLayer::OpenProject(const std::string& path, std::string& err) {
     }
     if (SceneDirty()) {
         err = T("Save the scene or discard its changes before switching projects");
+        SetStatusMessage(err);
+        return false;
+    }
+    if (m_aiGraph.Dirty() || m_visualScript.Dirty() || m_animGraph.Dirty() || m_animation.Dirty()) {
+        err = T("Save graph and animation changes or discard them before switching projects");
         SetStatusMessage(err);
         return false;
     }

@@ -26,6 +26,7 @@ struct AnimationComponent;
 // ---------------------------------------------------------------------------
 class AnimGraphPanel {
 public:
+    void ForgetProject() { *this = AnimGraphPanel{}; }
     void Draw(EditorHost& host, bool* open, const std::string& windowId);
     // Открыть файл графа (путь на диске).
     void Open(EditorHost& host, const std::string& path);

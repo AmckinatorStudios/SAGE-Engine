@@ -60,6 +60,7 @@ namespace anim = sage::anim;
 // ---------------------------------------------------------------------------
 class AnimationPanel {
 public:
+    void ForgetProject() { *this = AnimationPanel{}; }
     // Имя окна — от пространства (см. PanelWindowId.h).
     void Draw(EditorHost& host, bool* open, const std::string& windowId);
     // Выйти вперёд на несколько кадров. Число кадров — параметром, потому что

@@ -64,6 +64,10 @@ class AiGraphPanel {
 public:
     explicit AiGraphPanel(GraphEditorMode mode = GraphEditorMode::Ai());
     ~AiGraphPanel();
+    AiGraphPanel(AiGraphPanel&&) noexcept;
+    AiGraphPanel& operator=(AiGraphPanel&&) noexcept;
+    // После успешной смены проекта; вызывающий защищает несохранённые правки.
+    void ForgetProject();
     const GraphEditorMode& Mode() const { return m_mode; }
 
     void Draw(EditorHost& host, bool* open);

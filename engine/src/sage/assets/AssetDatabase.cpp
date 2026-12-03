@@ -167,8 +167,11 @@ void AssetDatabase::Clear() {
 }
 
 int AssetDatabase::ScanProject(const std::string& projectDir) {
-    m_projectDir = Normalize(projectDir);
     std::error_code ec;
+    // Зафиксировать корень при открытии: последующий chdir не меняет проект.
+    m_projectDir = projectDir.empty() ? std::string() :
+        sage::PathToUtf8(fs::absolute(sage::PathFromUtf8(projectDir), ec).lexically_normal());
+    if (ec) m_projectDir = Normalize(projectDir);
     if (!fs::is_directory(projectDir, ec)) {
         LOG_WARN("Assets") << "Каталог проекта недоступен: " << projectDir;
         return 0;
@@ -264,7 +267,8 @@ AssetGuid AssetDatabase::Register(const std::string& path, const std::string& ty
     auto it = m_byPath.find(rel);
     if (it != m_byPath.end()) return m_records[it->second].Guid;
 
-    const std::string full = m_projectDir.empty() ? rel : m_projectDir + "/" + rel;
+    const std::string full = LocatePath(path);
+    if (full.empty()) return {};
     const std::string kind = type.empty() ? TypeFromExtension(rel) : type;
 
     // Уже существующий сайдкар главнее: повторная регистрация не должна менять
@@ -319,13 +323,13 @@ int AssetDatabase::LoadIndex(const std::string& text) {
 
 std::string AssetDatabase::LocatePath(const std::string& path) const {
     if (path.empty() || m_projectDir.empty()) return path;
-    std::error_code ec;
-    if (fs::exists(path, ec)) return path;
-    // Абсолютный путь мимо проекта достраивать нечем и незачем.
-    if (fs::path(path).is_absolute()) return path;
-    const std::string full = m_projectDir + "/" + Normalize(path);
-    if (fs::exists(full, ec)) return full;
-    return path;
+    const fs::path input = sage::PathFromUtf8(Normalize(path));
+    // Явные абсолютные ссылки поддерживаются, относительные принадлежат
+    // только проекту. Даже отсутствующий файл нельзя искать в cwd.
+    if (input.is_absolute()) return path;
+    const fs::path relative = input.lexically_normal();
+    if (relative.has_root_path() || (!relative.empty() && *relative.begin() == "..")) return {};
+    return sage::PathToUtf8((sage::PathFromUtf8(m_projectDir) / relative).lexically_normal());
 }
 
 void AssetDatabase::ClearDependencies() {
@@ -376,15 +380,13 @@ std::string AssetDatabase::Resolve(const AssetGuid& guid, const std::string& pat
     //    здесь означал бы, что старые проекты просто не открываются.
     if (!pathHint.empty()) {
         const std::string rel = Normalize(pathHint);
-        const std::string full = m_projectDir.empty() ? rel : m_projectDir + "/" + rel;
-        std::error_code ec;
+        const std::string full = LocatePath(pathHint);
         // Через vfs — тоже: в СОБРАННОЙ игре проект лежит одним файлом
         // game.sagepak, файлов на диске нет, и проверка «есть ли такой путь»
         // отвечала «нет» вообще на всё. Сцена при этом работала (скрипт и меш
         // читаются через vfs), но каждая ссылка объявлялась битой и печатала
         // ОШИБКУ в лог — то есть собранная игра ругалась на саму себя.
-        if (fs::exists(full, ec) || fs::exists(rel, ec) || assets::vfs::Exists(rel) ||
-            assets::vfs::Exists(pathHint)) {
+        if (!full.empty() && assets::vfs::Exists(full)) {
             const AssetGuid fresh = Register(rel);
             if (referencedBy.Valid()) AddDependency(referencedBy, fresh);
             // Отдаём путь РОВНО ТАКИМ, каким его дали. Нормализация нужна
