@@ -89,6 +89,8 @@ struct Metrics {
 
 void TopBarPanel::Draw(EditorHost& host, float height) {
     const Sage::UI::Style& ui = Sage::UI::Get();
+    const ImVec2 itemSpacing = ImGui::GetStyle().ItemSpacing;
+    const ImVec2 itemInnerSpacing = ImGui::GetStyle().ItemInnerSpacing;
 
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ui.PaddingControl, ui.PaddingControlY));
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
@@ -126,12 +128,18 @@ void TopBarPanel::Draw(EditorHost& host, float height) {
             }
             pen.x += groupGap * 0.5f;
         };
+        // File actions use the current ImGui spacing in both measurement and drawing.
+        const float previousGap = pen.gap;
+        pen.gap = lv.tight ? itemInnerSpacing.x : itemSpacing.x;
         if (!lv.fileInMenu) {
             pen.Item(m.IconW(), [&] { if (EditorIcons::IconOnlyButton("file", T("New scene"))) host.NewSceneWithPrompt(); });
             pen.Item(m.IconW(), [&] { if (EditorIcons::IconOnlyButton("open", T("Open scene..."))) host.RequestDialog("Open Scene"); });
             pen.Item(m.IconW(), [&] { if (EditorIcons::IconOnlyButton("project", T("Open project..."))) host.RequestDialog("Open Project"); });
         }
         pen.Item(m.IconW(), [&] { if (EditorIcons::IconOnlyButton("save", T("Save scene (Ctrl+S)"))) host.SaveCurrentScene(); });
+        // Leave a standard gap before the existing divider to the next block.
+        pen.x += previousGap - pen.gap + itemSpacing.x;
+        pen.gap = previousGap;
 
         if (!lv.workspaceInMenu) {
             divider();

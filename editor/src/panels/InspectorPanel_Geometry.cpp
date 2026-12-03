@@ -55,6 +55,9 @@ bool Subdivisions(EditorHost& host, int* v, int n, const char* const* tags) {
 void DrawPrimitiveGeometry(EditorHost& host, MeshRendererComponent& mr) {
     PrimitiveShape shape;
     if (!MeshRef::ShapeOf(mr.Ref.type, shape)) return;   // модель и «нет меша» — без раздела
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::Spacing();
     bool reset = false;
     if (!EditorTheme::SectionHeader("wire", T("Geometry" "###Geometry"), ImGuiTreeNodeFlags_DefaultOpen, nullptr,
                                     T("Detail and shading of the shape. Its size is Transform → Scale"), &reset))
@@ -70,6 +73,7 @@ void DrawPrimitiveGeometry(EditorHost& host, MeshRendererComponent& mr) {
 
     // Поля показывают ДЕЙСТВУЮЩИЕ значения (нули в настройках — умолчания
     // формы); правка записывает весь набор формы явно.
+    ImGui::Spacing();
     PrimitiveParams p = mr.Ref.prim.Resolved(shape);
     bool changed = false;
     bool smooth = !p.Flat;

@@ -240,6 +240,8 @@ void InspectorPanel::DrawMaterialFields(EditorHost& host, const std::shared_ptr<
 
     // Правка видна сразу, а на диск попадает по «Сохранить» (см. drawSave).
     auto drawSave = [&] {
+        ImGui::Spacing();
+        ImGui::BeginGroup();
         // Правка видна сразу, а на диск попадает по «Сохранить»: о том, что в
         // файле ещё старое, говорит метка, иначе это узнают, только перезапустив
         // редактор и потеряв полчаса настройки.
@@ -255,12 +257,17 @@ void InspectorPanel::DrawMaterialFields(EditorHost& host, const std::shared_ptr<
                 LOG_ERROR("Editor") << "Material save failed: " << e.what();
             }
         }
-        ImGui::SameLine();
+        const ImGuiStyle& style = ImGui::GetStyle();
+        const float revertWidth = ImGui::CalcTextSize(T("Revert")).x + style.FramePadding.x * 2.0f;
+        const float rightEdge = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+        if (ImGui::GetItemRectMax().x + style.ItemSpacing.x + revertWidth <= rightEdge)
+            ImGui::SameLine(0.0f, style.ItemSpacing.x);
         if (ImGui::Button(T("Revert"))) ResourceManager::Instance().ReloadMaterial(pathStr);
-        if (unsaved) {
-            ImGui::SameLine();
+        // The inline editor already shows this status beside its material slot.
+        if (unsaved && preview) {
             ImGui::TextColored(EditorTheme::Color(EditorTheme::Role::Warn), "%s", T("unsaved changes"));
         }
+        ImGui::EndGroup();
     };
 
     // МАТЕРИАЛ-ШЕЙДЕР — СВОЙ ИНСПЕКТОР. Его поверхность целиком описывает шейдер:
@@ -760,7 +767,7 @@ void InspectorPanel::WriteMaterialForObject(EditorHost& host, MeshRendererCompon
 
 // --- Mesh Renderer, часть 2: ЧЕМ красим --------------------------------------
 void InspectorPanel::DrawMaterialSlot(EditorHost& host, MeshRendererComponent& mr) {
-    sage::editor::ictl::GroupTitle(T("Material"));
+    ictl::SeparatorText(T("Material"));
 
     // Общий слот ассета: обложка (материал показывается шариком — по квадратику
     // цвета не отличить металл от диэлектрика и гладкое от матового, то есть

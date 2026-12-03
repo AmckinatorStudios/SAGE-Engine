@@ -260,6 +260,7 @@ void InspectorPanel::DrawEntityProperties(EditorHost& host) {
     // который прямо сейчас рисует его поля.
     EntityRemovals rm;   // что снять — снимается после всех секций
 
+    ImGui::Spacing();
     bool resetTransform = false;
     const bool transformOpen = EditorTheme::SectionHeader("move", T("Transform" "###Transform"),
                                                           ImGuiTreeNodeFlags_DefaultOpen, nullptr, nullptr,
@@ -272,6 +273,7 @@ void InspectorPanel::DrawEntityProperties(EditorHost& host) {
         tr.Scale = glm::vec3(1.0f);
     }
     if (transformOpen) {
+        ImGui::Spacing();
         // ТРИ СТРОКИ ОДНОГО ВИДА: «Подпись: [X ..] [Y ..] [Z ..] [кнопки]» —
         // общий контрол инспектора (ictl::Vector3 на NumberCore): метки осей
         // цветом, −/+, перетаскивание, колесо, правый щелчок по полю — сброс
@@ -375,12 +377,19 @@ void InspectorPanel::DrawEntityProperties(EditorHost& host) {
     // рисовать ему «Меш» значило бы показывать цвет, тени и слот материала у
     // того, кто ничем не рисуется; добавляется компонент кнопкой «Добавить
     // компонент», как и все остальные.
-    if (reg.all_of<MeshRendererComponent>(obj.Entity()) &&
-        EditorTheme::SectionHeader("cube", T("Mesh" "###Mesh"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Mesh)) {
-        MeshRendererComponent& mr = obj.Renderer();
-        DrawMeshSlot(host, obj.Entity(), mr, reg.all_of<AnimationComponent>(obj.Entity()));
-        DrawMaterialSlot(host, mr);
-        sage::editor::DrawRenderLayerField(host, mr);
+    if (reg.all_of<MeshRendererComponent>(obj.Entity())) {
+        ImGui::Spacing();
+        ImGui::Separator();
+        ImGui::Spacing();
+        if (EditorTheme::SectionHeader("cube", T("Mesh" "###Mesh"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Mesh)) {
+            ImGui::Spacing();
+            MeshRendererComponent& mr = obj.Renderer();
+            DrawMeshSlot(host, obj.Entity(), mr, reg.all_of<AnimationComponent>(obj.Entity()));
+            ImGui::Spacing();
+            DrawMaterialSlot(host, mr);
+            ImGui::Spacing();
+            sage::editor::DrawRenderLayerField(host, mr);
+        }
     }
     // Детализация примитива — своим разделом сразу под мешем.
     if (reg.all_of<MeshRendererComponent>(obj.Entity())) sage::editor::DrawPrimitiveGeometry(host, obj.Renderer());
@@ -608,10 +617,14 @@ void InspectorPanel::DrawEntityProperties(EditorHost& host) {
     {
         const bool any = reg.all_of<sage::signals::SignalLinksComponent>(obj.Entity()) ||
                          !sage::signals::Of(reg, obj.Entity()).empty();
+        ImGui::Spacing();
+        ImGui::Separator();
+        ImGui::Spacing();
         if (EditorTheme::SectionHeader("anim", T("Events" "###Events"),
                                        any ? ImGuiTreeNodeFlags_DefaultOpen : 0, nullptr,
                                        T("What happens when this object's events fire: call a method "
                                          "of a script"))) {
+            ImGui::Spacing();
             sage::editor::DrawSignalLinks(host, obj);
         }
     }
