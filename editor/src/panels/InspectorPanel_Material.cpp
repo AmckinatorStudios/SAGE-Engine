@@ -848,12 +848,15 @@ void InspectorPanel::DrawMaterialSlot(EditorHost& host, MeshRendererComponent& m
 // красится материалом объекта (см. MaterialForSubmesh), поэтому очистка слота
 // возвращает часть к общему виду, а не делает её невидимой.
 void InspectorPanel::DrawSubmeshMaterials(EditorHost& host, MeshRendererComponent& mr) {
-    if (!mr.MeshPtr || !mr.MeshPtr->HasExplicitSubmeshes()) return;
+    if (!mr.MeshPtr) return;
     const std::vector<sage::render::Submesh>& subs = mr.MeshPtr->Submeshes();
-
-    ictl::SeparatorText(T("Model parts"));
-    EditorTheme::Hint(T("Each part of the model has its own material. Empty means "
+    if (subs.empty()) return;
+    char title[128];
+    std::snprintf(title, sizeof(title), T("Materials (%d)"), (int)subs.size());
+    if (!ictl::SubSection("materialSlots", title, false, [] {
+            EditorTheme::Hint(T("Each part of the model has its own material. Empty means "
                                 "the object material above."));
+        })) return;
 
     // --- «ИМПОРТИРОВАТЬ МАТЕРИАЛЫ МОДЕЛИ» -----------------------------------
     //
@@ -869,44 +872,51 @@ void InspectorPanel::DrawSubmeshMaterials(EditorHost& host, MeshRendererComponen
     for (const MaterialSlot& slot : mr.Slots)
         if (!slot.Path.empty()) ++filled;
 
-    if (EditorIcons::Button("import", T("Import model materials"),
+    const auto& metrics = EditorTheme::KitMetrics();
+    const float importWidth = ImGui::CalcTextSize(T("Import model materials")).x +
+        metrics.IconSize + metrics.IconGap + 2.0f * metrics.ButtonPadX;
+    const char* importLabel = importWidth <= ImGui::GetContentRegionAvail().x
+        ? T("Import model materials") : T("Import");
+    if (mr.Ref.type == MeshRef::Type::Model &&
+        EditorIcons::Button("import", importLabel,
                             T("Reads the materials from the model file, creates the missing\n"
                               ".sagemat next to it and fills the empty slots.\n"
                               "Slots you filled yourself are not touched."))) {
         AutoAssignModelMaterial(host, mr);
     }
-    if (filled == 0 && !subs.empty()) {
+    if (mr.Ref.type == MeshRef::Type::Model && filled == 0 && !mr.MaterialPtr) {
         // Пустые слоты — это не обязательно поломка (модель может и не нести
         // материалов), поэтому не «ошибка», а объяснение с готовым действием.
-        ImGui::SameLine();
         ImGui::TextColored(ImVec4(0.95f, 0.78f, 0.45f, 1.0f), "%s",
                            T("all parts are unpainted"));
     }
 
-    // Слоты держим ровно по числу частей: меш могли переимпортировать, и число
-    // частей меняется вместе с ним. Лишние обрезаем, недостающие добавляем —
-    // молча, потому что это не решение человека, а следствие правки модели.
-    if (mr.Slots.size() != subs.size()) mr.Slots.resize(subs.size());
-
+    // Showing the list is read-only. Grow overrides only on an assignment;
+    // never truncate saved slots because a mesh is temporarily reimporting.
     for (size_t i = 0; i < subs.size(); ++i) {
         ImGui::PushID((int)i);
         // Подпись — имя части из файла модели: по нему видно, что красим, а по
         // «Slot 3» — нет.
-        const std::string label = subs[i].Name.empty()
-                                      ? std::string(T("Part ")) + std::to_string(i + 1)
-                                      : subs[i].Name;
+        const std::string label = std::to_string(i + 1) + ". " +
+            (subs[i].Name.empty() ? std::string(T("Material")) : subs[i].Name);
+        const std::string path = i < mr.Slots.size() ? mr.Slots[i].Path : std::string();
         ImGui::TextUnformatted(label.c_str());
         const assetslot::Result r =
-            assetslot::Draw(host, "submesh_material", assetslot::Kind::Material, mr.Slots[i].Path,
+            assetslot::Draw(host, "submesh_material", assetslot::Kind::Material, path,
                             &m_preview, T("Painted with the object material."));
         if (r.Changed) {
             host.PushUndoSnapshot();
+            if (mr.Slots.size() <= i) mr.Slots.resize(i + 1);
             mr.Slots[i].Path = r.Path;
             mr.Slots[i].Ptr = r.Path.empty()
                                   ? nullptr
                                   : ResourceManager::Instance().GetMaterial(r.Path);
         }
         if (r.BrowseRequested) {
+            if (mr.Slots.size() < subs.size()) {
+                host.PushUndoSnapshot();
+                mr.Slots.resize(subs.size());
+            }
             FileBrowser::Config c;
             c.Title = T("Choose a material");
             c.Filters = assetslot::Extensions(assetslot::Kind::Material);
@@ -919,9 +929,10 @@ void InspectorPanel::DrawSubmeshMaterials(EditorHost& host, MeshRendererComponen
             m_browseIsMesh = false;
             m_browseIsMaterial = true;
         }
-        if (!mr.Slots[i].Path.empty() && !mr.Slots[i].Ptr) {
+        if (i < mr.Slots.size() && !mr.Slots[i].Path.empty() && !mr.Slots[i].Ptr) {
             ImGui::TextColored(ImVec4(1, 0.45f, 0.45f, 1), "%s", T("File cannot be read"));
         }
         ImGui::PopID();
     }
+    ictl::EndSubSection();
 }

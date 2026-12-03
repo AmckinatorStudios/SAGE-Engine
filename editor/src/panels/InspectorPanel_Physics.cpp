@@ -31,6 +31,7 @@
 #include <vector>
 
 #include "imgui.h"
+#include "InspectorComponentLayout.h"
 
 #include "EditorHost.h"
 #include "PostChainUi.h"
@@ -127,6 +128,7 @@ void InspectorPanel::DrawPhysicsSections(EditorHost& host, GameObject obj, entt:
     // --- Твёрдое тело (симулируется в Play-режиме выбранным бэкендом физики) ---
     if (reg.all_of<RigidBodyComponent>(obj.Entity()) && EditorTheme::SectionHeader("physics", T("Rigid Body" "###Rigid Body"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Body,
                                        T("Dynamic falls under gravity; Static/Kinematic don't"))) {
+        sage::editor::inspectorlayout::ComponentFields componentFields;
         if (RigidBodyComponent* rb = reg.try_get<RigidBodyComponent>(obj.Entity())) {
             // Порядок строго совпадает с sage::physics::BodyType.
             const char* types[] = {T("Static"), T("Dynamic"), T("Kinematic")};
@@ -236,6 +238,7 @@ void InspectorPanel::DrawPhysicsSections(EditorHost& host, GameObject obj, entt:
     if (reg.all_of<ColliderComponent>(obj.Entity()) && EditorTheme::SectionHeader("physics", T("Collider" "###Collider"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Collider,
                                        Hint2(T("Sizes are scaled by the entity's Transform scale"),
                                        T("Parts override the single shape above")).c_str())) {
+        sage::editor::inspectorlayout::ComponentFields componentFields;
         if (ColliderComponent* col = reg.try_get<ColliderComponent>(obj.Entity())) {
             // Порядок строго совпадает с sage::physics::ShapeType.
             const char* shapes[] = {T("Box"), T("Sphere"), T("Capsule"), T("Convex Hull"), T("Mesh")};
@@ -354,6 +357,7 @@ void InspectorPanel::DrawPhysicsSections(EditorHost& host, GameObject obj, entt:
     // редакторе, для человека, работающего в редакторе, не существует.
     if (reg.all_of<CharacterControllerComponent>(obj.Entity()) &&
         EditorTheme::SectionHeader("physics", T("Character Controller" "###Character Controller"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Character)) {
+        sage::editor::inspectorlayout::ComponentFields componentFields;
         if (CharacterControllerComponent* ch =
                 reg.try_get<CharacterControllerComponent>(obj.Entity())) {
             ifield::Float(host, T("Radius"), &ch->Radius, 0.01f, 0.05f, 5.0f);
@@ -414,6 +418,7 @@ void InspectorPanel::DrawPhysicsSections(EditorHost& host, GameObject obj, entt:
     // --- Соединение (constraint/joint) с другим телом или миром ---
     if (reg.all_of<JointComponent>(obj.Entity()) && EditorTheme::SectionHeader("ik", T("Joint" "###Joint"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Joint,
                                        T("Needs a Rigid Body; only the Jolt backend simulates joints"))) {
+        sage::editor::inspectorlayout::ComponentFields componentFields;
         if (JointComponent* jc = reg.try_get<JointComponent>(obj.Entity())) {
             const char* types[] = {T("Fixed"), T("Point"), T("Hinge"), T("Slider"),
                                    T("Distance"), T("Cone")};

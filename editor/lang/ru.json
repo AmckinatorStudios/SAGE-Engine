@@ -1,6 +1,7 @@
 {
   "name": "Русский",
   "strings": {
+    "Materials (%d)": "Материалы (%d)",
     "GPU Instancing": "GPU-инстансинг",
     "Draws repeated geometry together. Off uses individual draws, including shadows and particles": "Рисует повторяющуюся геометрию вместе. При отключении рисует каждый объект отдельно, включая тени и частицы",
     "Save graph and animation changes or discard them before switching projects": "Сохраните или отмените изменения графов и анимации перед сменой проекта",

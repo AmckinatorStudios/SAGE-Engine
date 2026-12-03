@@ -33,6 +33,7 @@
 #include <vector>
 
 #include "imgui.h"
+#include "InspectorComponentLayout.h"
 
 #include "EditorHost.h"
 #include "PostChainUi.h"
@@ -192,6 +193,7 @@ static void DrawPostProcessSection(EditorHost& host, entt::registry& reg, entt::
     if (!EditorTheme::SectionHeader("camera", T("Post Processing" "###Post Processing"),
                                     ImGuiTreeNodeFlags_DefaultOpen, removed))
         return;
+    sage::editor::inspectorlayout::ComponentFields componentFields;
     PostProcessComponent* component = reg.try_get<PostProcessComponent>(entity);
     if (!component) return;
 
@@ -224,6 +226,7 @@ static void DrawObjectEffectsSection(EditorHost& host, entt::registry& reg, entt
     if (!EditorTheme::SectionHeader("particles", T("Object Effects" "###Object Effects"), ImGuiTreeNodeFlags_DefaultOpen,
                                     removed))
         return;
+    sage::editor::inspectorlayout::ComponentFields componentFields;
     ObjectEffectsComponent* component = reg.try_get<ObjectEffectsComponent>(entity);
     if (!component) return;
     EditorTheme::Hint(T("Applied to this object and its children, where they are visible"));
@@ -273,6 +276,7 @@ void InspectorPanel::DrawEntityProperties(EditorHost& host) {
         tr.Scale = glm::vec3(1.0f);
     }
     if (transformOpen) {
+        sage::editor::inspectorlayout::ComponentFields componentFields;
         ImGui::Spacing();
         // ТРИ СТРОКИ ОДНОГО ВИДА: «Подпись: [X ..] [Y ..] [Z ..] [кнопки]» —
         // общий контрол инспектора (ictl::Vector3 на NumberCore): метки осей
@@ -382,6 +386,7 @@ void InspectorPanel::DrawEntityProperties(EditorHost& host) {
         ImGui::Separator();
         ImGui::Spacing();
         if (EditorTheme::SectionHeader("cube", T("Mesh" "###Mesh"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Mesh)) {
+            sage::editor::inspectorlayout::ComponentFields componentFields;
             ImGui::Spacing();
             MeshRendererComponent& mr = obj.Renderer();
             DrawMeshSlot(host, obj.Entity(), mr, reg.all_of<AnimationComponent>(obj.Entity()));
@@ -399,6 +404,7 @@ void InspectorPanel::DrawEntityProperties(EditorHost& host) {
     if (reg.all_of<CameraComponent>(obj.Entity()) &&
         EditorTheme::SectionHeader("camera", T("Camera" "###Camera"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Camera,
                                    nullptr, &resetCamera)) {
+        sage::editor::inspectorlayout::ComponentFields componentFields;
         if (CameraComponent* cam = reg.try_get<CameraComponent>(obj.Entity())) {
             if (resetCamera) {
                 // «Главная» — не настройка вида, а выбор, с какой камеры играть:
@@ -426,6 +432,7 @@ void InspectorPanel::DrawEntityProperties(EditorHost& host) {
     if (reg.all_of<LightComponent>(obj.Entity()) &&
         EditorTheme::SectionHeader("light", T("Light" "###Light"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Light,
                                    nullptr, &resetLight)) {
+        sage::editor::inspectorlayout::ComponentFields componentFields;
         if (LightComponent* light = reg.try_get<LightComponent>(obj.Entity())) {
             if (resetLight) {
                 // Тип остаётся: сброс возвращает настройки ЭТОГО света, а не
@@ -531,6 +538,7 @@ void InspectorPanel::DrawEntityProperties(EditorHost& host) {
     if (reg.all_of<GIStaticComponent>(obj.Entity()) &&
         EditorTheme::SectionHeader("sun", T("GI Static" "###GIStatic"), ImGuiTreeNodeFlags_DefaultOpen,
                                    &rm.GiStatic, T("Static geometry for baked lighting"))) {
+        sage::editor::inspectorlayout::ComponentFields componentFields;
         GIStaticComponent& gs = reg.get<GIStaticComponent>(obj.Entity());
         ifield::Check(host, T("Lightmapped"), &gs.Lightmapped);
         EditorTheme::Hint(T("Off — the object only blocks and bounces light, without its own lightmap"));
@@ -574,6 +582,7 @@ void InspectorPanel::DrawEntityProperties(EditorHost& host) {
         const bool hasVars = reg.all_of<VarsComponent>(obj.Entity());
         if (hasVars &&
             EditorTheme::SectionHeader("list", T("Variables" "###Variables"), ImGuiTreeNodeFlags_DefaultOpen)) {
+            sage::editor::inspectorlayout::ComponentFields componentFields;
             VarsComponent& vc = reg.get_or_emplace<VarsComponent>(obj.Entity());
             // Снимок для отмены берут сами поля (см. VarsEditor.cpp): у
             // ползунка он нужен ДО перетаскивания, а не после.
@@ -600,11 +609,13 @@ void InspectorPanel::DrawEntityProperties(EditorHost& host) {
     if (reg.all_of<sage::ui::InterfaceComponent>(obj.Entity()) &&
         EditorTheme::SectionHeader("layout", T("Interface" "###Interface"),
                                    ImGuiTreeNodeFlags_DefaultOpen, &rm.Interface)) {
+        sage::editor::inspectorlayout::ComponentFields componentFields;
         sage::editor::DrawInterfaceProperties(host, obj);
     }
 
     if (reg.all_of<sage::ui::Element>(obj.Entity()) &&
         EditorTheme::SectionHeader("layout", T("UI Element" "###UI Element"), ImGuiTreeNodeFlags_DefaultOpen)) {
+        sage::editor::inspectorlayout::ComponentFields componentFields;
         DrawUIElement(host, obj);
     }
 
@@ -624,6 +635,7 @@ void InspectorPanel::DrawEntityProperties(EditorHost& host) {
                                        any ? ImGuiTreeNodeFlags_DefaultOpen : 0, nullptr,
                                        T("What happens when this object's events fire: call a method "
                                          "of a script"))) {
+            sage::editor::inspectorlayout::ComponentFields componentFields;
             ImGui::Spacing();
             sage::editor::DrawSignalLinks(host, obj);
         }

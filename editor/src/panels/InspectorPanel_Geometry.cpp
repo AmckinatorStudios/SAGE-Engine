@@ -13,6 +13,7 @@
 #include "panels/InspectorPanel.h"
 
 #include "imgui.h"
+#include "InspectorComponentLayout.h"
 
 #include "EditorHost.h"
 #include "EditorTheme.h"
@@ -62,6 +63,7 @@ void DrawPrimitiveGeometry(EditorHost& host, MeshRendererComponent& mr) {
     if (!EditorTheme::SectionHeader("wire", T("Geometry" "###Geometry"), ImGuiTreeNodeFlags_DefaultOpen, nullptr,
                                     T("Detail and shading of the shape. Its size is Transform → Scale"), &reset))
         return;
+    sage::editor::inspectorlayout::ComponentFields componentFields;
     if (reset) {
         if (!mr.Ref.prim.IsDefault()) {
             host.PushUndoSnapshot();

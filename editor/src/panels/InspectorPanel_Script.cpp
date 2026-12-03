@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "imgui.h"
+#include "InspectorComponentLayout.h"
 
 #include "../AssetSlot.h"
 #include "../EditorHost.h"
@@ -268,6 +269,7 @@ void InspectorPanel::DrawScriptSection(EditorHost& host, GameObject obj, entt::r
     if (!EditorTheme::SectionHeader("script", T("Script" "###Script"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Script,
                                     T("Runs in Play mode: Start, Update, FixedUpdate, collisions")))
         return;
+    sage::editor::inspectorlayout::ComponentFields componentFields;
 
     // Объявления подмешиваются ПЕРЕД показом, а не однажды при назначении
     // файла: .lua правят снаружи редактора, и переменная, добавленная в

@@ -4,6 +4,7 @@
 #include <cstdio>
 
 #include "imgui.h"
+#include "InspectorComponentLayout.h"
 
 #include "../AssetSlot.h"
 #include "../EditorHost.h"
@@ -31,6 +32,7 @@ namespace ifield = sage::editor::ifield;
 void InspectorPanel::DrawAiSection(EditorHost& host, GameObject obj, entt::registry& reg, EntityRemovals& rm) {
     if (!reg.all_of<AiAgentComponent>(obj.Entity())) return;
     if (!EditorTheme::SectionHeader("wire", T("AI" "###AI"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Ai)) return;
+    sage::editor::inspectorlayout::ComponentFields componentFields;
     AiAgentComponent& ai = reg.get<AiAgentComponent>(obj.Entity());
 
     ImGui::TextUnformatted(T("Behaviour graph"));
@@ -67,6 +69,7 @@ void InspectorPanel::DrawVisualScriptSection(EditorHost& host, GameObject obj, e
     if (!EditorTheme::SectionHeader("wire", T("Script Graph" "###VisualScriptSection"), ImGuiTreeNodeFlags_DefaultOpen,
                                     &rm.VisualScript))
         return;
+    sage::editor::inspectorlayout::ComponentFields componentFields;
     VisualScriptComponent& vs = reg.get<VisualScriptComponent>(obj.Entity());
     const assetslot::Result r = assetslot::Draw(host, "vgraph", assetslot::Kind::VisualScript, vs.Graph, &m_preview,
                                                 T("Drop a .sgraph here"));

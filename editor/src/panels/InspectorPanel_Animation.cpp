@@ -31,6 +31,7 @@
 #include <vector>
 
 #include "imgui.h"
+#include "InspectorComponentLayout.h"
 
 #include "EditorHost.h"
 #include "PostChainUi.h"
@@ -86,6 +87,7 @@ void InspectorPanel::DrawAnimationSections(EditorHost& host, GameObject obj, ent
     // добавленный к кубу, обязан объяснить, почему ничего не происходит.
     if (reg.all_of<AnimationComponent>(obj.Entity()) && EditorTheme::SectionHeader("anim", T("Animation" "###Animation"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Animation,
                                        T("Skeletal animation: a clip or a graph plays on the skeleton of the Mesh model"))) {
+        sage::editor::inspectorlayout::ComponentFields componentFields;
         if (AnimationComponent* am = reg.try_get<AnimationComponent>(obj.Entity())) {
             const MeshRendererComponent* mesh = reg.try_get<MeshRendererComponent>(obj.Entity());
             const bool hasModelRef = mesh && mesh->Ref.type == MeshRef::Type::Model &&
@@ -262,6 +264,7 @@ void InspectorPanel::DrawAnimationSections(EditorHost& host, GameObject obj, ent
         EditorTheme::SectionHeader("clock", T("Property Animation" "###Property Animation"),
                                    ImGuiTreeNodeFlags_DefaultOpen, &rm.PropertyAnim,
                                    T("Plays a .sageclip: properties of this object and its children"))) {
+        sage::editor::inspectorlayout::ComponentFields componentFields;
         if (PropertyAnimatorComponent* pa = reg.try_get<PropertyAnimatorComponent>(obj.Entity())) {
             const int objId = obj.Id();
             assetslot::Actions clipActions;
@@ -318,6 +321,7 @@ void InspectorPanel::DrawAnimationSections(EditorHost& host, GameObject obj, ent
     if (reg.all_of<sage::anim::TweenComponent>(obj.Entity()) &&
         EditorTheme::SectionHeader("clock", T("Tween" "###Tween"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Tween,
                                    T("Quick changes of properties over time — no clip needed"))) {
+        sage::editor::inspectorlayout::ComponentFields componentFields;
         auto& tc = reg.get<sage::anim::TweenComponent>(obj.Entity());
         const float btn = ImGui::GetFrameHeight();
         const float gap = ImGui::GetStyle().ItemSpacing.x;
@@ -360,6 +364,7 @@ void InspectorPanel::DrawAnimationSections(EditorHost& host, GameObject obj, ent
         EditorTheme::SectionHeader("probe", T("Reflection Probe" "###Reflection Probe"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Probe,
                                        Hint2(T("Captures the scene around this point into a cubemap"),
                                        T("Realtime = 6 scene passes per frame - use sparingly")).c_str())) {
+        sage::editor::inspectorlayout::ComponentFields componentFields;
         if (ReflectionProbeComponent* p = reg.try_get<ReflectionProbeComponent>(obj.Entity())) {
 
             // Любая правка охвата или разрешения означает «снять заново»: карта
@@ -395,6 +400,7 @@ void InspectorPanel::DrawAnimationSections(EditorHost& host, GameObject obj, ent
     // загрузиться), а имя переживает и то, и другое. Список имён показываем
     // только когда скелет уже есть.
     if (reg.all_of<IKComponent>(obj.Entity()) && EditorTheme::SectionHeader("ik", T("IK" "###IK"), ImGuiTreeNodeFlags_DefaultOpen, &rm.Ik)) {
+        sage::editor::inspectorlayout::ComponentFields componentFields;
         if (IKComponent* ik = reg.try_get<IKComponent>(obj.Entity())) {
             ifield::Check(host, T("IK Enabled"), &ik->Enabled);
             const AnimationComponent* am = reg.try_get<AnimationComponent>(obj.Entity());

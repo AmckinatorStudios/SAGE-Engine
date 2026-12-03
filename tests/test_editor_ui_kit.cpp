@@ -20,6 +20,7 @@
 
 #include "../editor/src/EditorTheme.h"
 #include "../editor/src/InspectorControls.h"
+#include "../editor/src/panels/InspectorComponentLayout.h"
 
 using namespace sage::editor;
 
@@ -399,4 +400,31 @@ TEST(UiKit_toolbar_keeps_one_height_one_gap_and_right_edge) {
     CHECK_NEAR(barH, ictl::ToolbarHeight(), 0.5f);
     CHECK_TRUE(mx[3].x <= rightLimit + 0.5f);
     CHECK_TRUE(mx[3].x >= rightLimit - 2.0f);
+}
+
+TEST(Inspector_component_fields_are_nested_and_next_header_restores_alignment) {
+    for (float width : {260.0f, 340.0f, 600.0f}) {
+        KitFrame frame;
+        float values[3] = {1, 2, 3};
+        auto draw = [&] {
+            const float headerLeft = ImGui::GetCursorScreenPos().x;
+            const float right = headerLeft + ImGui::GetContentRegionAvail().x;
+            const auto& metrics = EditorTheme::KitMetrics();
+            const float headerText = headerLeft + metrics.HeaderPadX + metrics.IconSize + metrics.IconGap;
+            bool open = true;
+            ictl::SectionHeader("first_component", "move", "Transform", &open);
+            {
+                inspectorlayout::ComponentFields fields;
+                CHECK_TRUE(ImGui::GetCursorScreenPos().x > headerText);
+                ictl::DragVec(nullptr, "##nested_vec", values, 3, .1f);
+                CHECK_TRUE(ImGui::GetItemRectMax().x <= right + 1.0f);
+                CHECK_TRUE(ImGui::GetItemRectMin().x > headerText);
+            }
+            CHECK_NEAR(ImGui::GetCursorScreenPos().x, headerLeft, .1f);
+            ictl::SectionHeader("second_component", "cube", "Mesh", &open);
+            CHECK_NEAR(ImGui::GetItemRectMin().x, headerLeft, .1f);
+        };
+        frame.Run(width, draw);
+        frame.Run(width, draw);
+    }
 }

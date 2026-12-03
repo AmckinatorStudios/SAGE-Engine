@@ -9,6 +9,7 @@
 #include "InspectorPanel.h"
 
 #include "imgui.h"
+#include "InspectorComponentLayout.h"
 
 #include "EditorHost.h"
 #include "EditorTheme.h"
@@ -27,6 +28,7 @@ void DrawRenderTextureSection(EditorHost& host, GameObject obj, entt::registry& 
     if (!EditorTheme::SectionHeader("camera", T("Render Texture" "###Render Texture"), ImGuiTreeNodeFlags_DefaultOpen,
                                     remove, T("Films the scene from this object into a picture named rt:<name>")))
         return;
+    sage::editor::inspectorlayout::ComponentFields componentFields;
     RenderTextureComponent& rt = reg.get<RenderTextureComponent>(obj.Entity());
     bool changed = false;
 

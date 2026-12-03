@@ -835,6 +835,88 @@ void main() { result=vec4(color,1); }
     device.SetCullMode(sage::rhi::CullMode::Back);
 }
 
+// One real mesh, two indexed ranges, two scene instances and independent
+// per-object material overrides. Verify pixels, not just a list or batch count.
+static void TestSubmeshMaterialAssignments() {
+    auto& config = sage::EngineConfig::Get();
+    struct Restore { bool value; ~Restore() { sage::EngineConfig::Get().GpuInstancing = value; } } restore{config.GpuInstancing};
+    auto& device = sage::rhi::GraphicsDevice::Get();
+    const unsigned char redPixel[] = {255,0,0,255}, bluePixel[] = {0,0,255,255}, greenPixel[] = {0,255,0,255};
+    auto material = [](const unsigned char* pixel) {
+        auto result = std::make_shared<Material>();
+        result->Albedo = glm::vec3(1.0f);
+        result->Render.Unlit = true;
+        result->AlbedoTex = std::make_shared<Texture>(pixel,1,1);
+        return result;
+    };
+    const auto red = material(redPixel), blue = material(bluePixel), green = material(greenPixel);
+    std::vector<Vertex> vertices(8);
+    const glm::vec3 positions[] = {{-1,-.35f,0},{-.1f,-.35f,0},{-.1f,.35f,0},{-1,.35f,0},
+                                   {.1f,-.35f,0},{1,-.35f,0},{1,.35f,0},{.1f,.35f,0}};
+    for (int i=0; i<8; ++i) { vertices[i].Position=positions[i]; vertices[i].Normal={0,0,1}; }
+    const std::vector<unsigned int> indices = {0,1,2,0,2,3,4,5,6,4,6,7};
+    const std::vector<sage::render::Submesh> parts = {{"left",0,6,3},{"right",6,6,1}};
+    const auto mesh = std::make_shared<Mesh>(vertices,indices,parts);
+    Framebuffer target(kW,kH);
+    const glm::vec3 eye(0,0,5);
+    const glm::mat4 view=glm::lookAt(eye,glm::vec3(0),glm::vec3(0,1,0));
+    const glm::mat4 projection=glm::ortho(-2.0f,2.0f,-2.0f,2.0f,.1f,20.0f);
+    auto patch = [](const Image& image, bool right, bool lower) {
+        const float x=right ? .63f : .35f, y=lower ? .68f : .30f;
+        return PatchColor(image,x,y,x+.02f,y+.02f);
+    };
+    for (bool enabled : {true,false}) {
+        config.GpuInstancing=enabled;
+        Scene scene("Submesh materials");
+        auto make = [&](const char* name,float y) {
+            auto object=scene.CreateObject(name);
+            object.Renderer().MeshPtr=mesh;
+            object.Renderer().MaterialPtr=green;
+            object.Renderer().Slots={{"",red},{"",blue}};
+            object.GetTransform().Position.y=y;
+            return object;
+        };
+        auto first=make("First",.75f);
+        make("Second",-.75f);
+        sage::ecs::RenderBatch batch;
+        auto draw = [&] {
+            target.Bind();
+            device.SetClearColor(0,0,0,1);
+            device.SetDepthTest(true);
+            device.SetDepthWrite(true);
+            device.SetDepthFunc(sage::rhi::DepthFunc::Less);
+            device.Clear(true,true);
+            batch.RenderColor(scene,view,projection,eye,scene.Lighting,{},0);
+            const auto image=Capture(kW,kH);
+            device.BindDefaultFramebuffer();
+            return image;
+        };
+        const int before=g_renderStats.DrawCalls;
+        const auto initial=draw();
+        Check(g_renderStats.DrawCalls-before==(enabled ? 2 : 4),
+              "Material slots: two real submeshes batch only when GPU Instancing is enabled");
+        Check(patch(initial,false,false).r>.9f && patch(initial,false,true).r>.9f &&
+              patch(initial,true,false).b>.9f && patch(initial,true,true).b>.9f,
+              "Material slots: each indexed range uses its own assigned material");
+        first.Renderer().Slots[0].Ptr=blue;
+        first.Renderer().Slots[1].Ptr=red;
+        const auto swapped=draw();
+        const auto leftA=patch(swapped,false,false), leftB=patch(swapped,false,true);
+        Check((leftA.r>.9f && leftB.b>.9f) || (leftA.b>.9f && leftB.r>.9f),
+              "Material slots: an object override changes only that instance");
+        first.Renderer().Slots[1].Ptr.reset();
+        const auto fallback=draw();
+        const auto rightA=patch(fallback,true,false), rightB=patch(fallback,true,true);
+        Check((rightA.g>.9f && rightB.b>.9f) || (rightA.b>.9f && rightB.g>.9f),
+              "Material slots: clearing a slot restores the legacy object material on its range");
+        first.Renderer().Slots.clear();
+        const auto legacy=draw();
+        const auto legacyA=patch(legacy,false,false), legacyB=patch(legacy,false,true);
+        Check((legacyA.g>.9f && legacyB.r>.9f) || (legacyA.r>.9f && legacyB.g>.9f),
+              "Material slots: a legacy single material still paints the whole mesh");
+    }
+}
+
 static void TestTexturedInstances() {
     Scene scene("TexturedInstances");
     const unsigned char red[] = {255, 0, 0, 255};
@@ -942,6 +1024,7 @@ static void TestTexturedInstances() {
 
 void RunMaterialChecks(FrameRenderer& r) {
     TestInstancingToggleDrawPaths();
+    TestSubmeshMaterialAssignments();
     TestTexturedInstances();
     TestMaterialPaintsAndUpdatesLive(r);
     TestEditingByAnotherSpellingReachesTheObject(r);
