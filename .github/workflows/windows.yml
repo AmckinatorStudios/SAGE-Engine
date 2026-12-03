@@ -1,78 +1,45 @@
 name: Сборка редактора для Windows
 
-# Собирает готовый SageEditor.exe и кладёт его в раздел Releases — чтобы
-# посмотреть движок в деле можно было без установки компилятора и CMake.
-#
-# Когда запускается:
-#   • при каждой правке в main — обновляет сборку «windows-latest»;
-#   • по кнопке «Run workflow» на вкладке Actions — если сборка нужна сейчас;
-#   • при теге вида v1.0 — делает отдельный релиз с этим номером.
 on:
   push:
-    # Не только main: рабочие ветки тоже собираются, иначе готовой программы
-    # для скачивания не существует до слияния. Кнопка «Run workflow» на вкладке
-    # Actions, к слову, показывается только для веток по умолчанию — на неё
-    # рассчитывать нельзя.
-    # Исключение записано ПРЯМО В СПИСКЕ веток, отрицательным образцом, а не
-    # соседним ключом branches-ignore: GitHub не разрешает эти два ключа в
-    # одном событии и отказывается разбирать файл целиком — работа падает через
-    # секунду после пуша, ещё до первой строки кода. Проверено этой же ошибкой:
-    # прогон 214 упал именно так.
-    branches: [main, 'claude/**', '!claude/backup-main-**']
-    # РЕЗЕРВНЫЕ ВЕТКИ НЕ СОБИРАЮТСЯ ВООБЩЕ. Это не экономия времени, а
-    # единственная защита, которая здесь работает.
-    #
-    # Что случилось. Резервная ветка — это ЗАКРЕПЛЁННОЕ СТАРОЕ состояние main
-    # (см. CLAUDE.md), и вместе с кодом она закрепляет СВОЮ версию этого файла.
-    # GitHub запускает работу из того файла, который лежит в пушнутой ветке, —
-    # значит, ветка, снятая до появления ограничения «публиковать только с
-    # main», приносит с собой файл БЕЗ этого ограничения и спокойно
-    # перезаписывает скользящий релиз сборкой старого кода. Ровно это и
-    # произошло 07.09: работа с ветки claude/backup-main-20260907-414fbb3
-    # выложила релиз через семь минут после правильной сборки с main, и
-    # скачивавшие получали старый редактор.
-    #
-    # Условие внутри работы этого не ловит и поймать не может: оно живёт в том
-    # же файле, который ветка приносит свой. Не запускать работу с таких веток
-    # вовсе — единственное решение, которое не зависит от их содержимого.
+    branches: [main]
     tags: ['v*']
   workflow_dispatch:
 
-# Нужно право записи: работа сама публикует релиз.
 permissions:
   contents: write
+
+concurrency:
+  group: release-windows-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   windows:
     name: Windows (SageEditor.exe)
-    # Образ закреплён — см. ci.yml.
-    runs-on: ubuntu-24.04
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: msys2 {0}
     steps:
       - uses: actions/checkout@v4
-
-      - name: Установка кросс-компилятора
-        run: |
-          sudo apt-get update
-          # X11-заголовки нужны НЕ редактору (он собирается кросс-компилятором
-          # под Windows), а нативной настройке CMake для упаковщика шаблонов:
-          # проект тянет GLFW через FetchContent, и его CMakeLists зовёт
-          # find_package(X11) при любой настройке под Linux — даже когда ни
-          # одного окна в сборке нет. Без них шаг «Шаблон-витрина и каталог»
-          # падал на «Could NOT find X11» ещё до первой строки кода.
-          sudo apt-get install -y g++-mingw-w64-x86-64 ninja-build \
-            libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev
-
-      # Кросс-компиляция с Linux, а не сборка на windows-раннере: тулчейн
-      # линкует рантайм СТАТИЧЕСКИ (cmake/mingw-toolchain.cmake), поэтому .exe
-      # запускается на чистой Windows без установки Visual C++ Redistributable
-      # и прочих библиотек. На windows-раннере с MSVC пришлось бы тащить эти
-      # зависимости с собой.
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          path-type: inherit
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+            file
+            git
+            zip
       - name: Сборка
         run: |
-          cmake -B build-windows -G Ninja \
-            -DCMAKE_TOOLCHAIN_FILE=$GITHUB_WORKSPACE/cmake/mingw-toolchain.cmake \
-            -DCMAKE_BUILD_TYPE=Release
-          cmake --build build-windows -j"$(nproc)"
+          set -euo pipefail
+          cmake -S . -B build-windows -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_EXE_LINKER_FLAGS="-static -static-libgcc -static-libstdc++"
+          cmake --build build-windows --parallel 4
 
       # Проверяем, что получился именно windows-исполняемый файл С ОКНОМ и что
       # ему не нужны посторонние DLL. Без этой проверки «сборка прошла» ничего
@@ -80,6 +47,7 @@ jobs:
       # libstdc++-6.dll», очень легко.
       - name: Проверка результата
         run: |
+          set -euo pipefail
           EXE=build-windows/editor/SageEditor.exe
           test -f "$EXE" || { echo "::error::SageEditor.exe не собрался"; exit 1; }
           # Плеер и sage_build — часть поставки: без них не работает Build Game.
@@ -94,7 +62,8 @@ jobs:
           # строки у `file` меняется от версии к версии («PE32+ executable (GUI)»
           # стало «PE32+ executable for MS Windows 5.02 (GUI)»), и проверка
           # падала на исправном exe после обновления раннера.
-          x86_64-w64-mingw32-objdump -p "$EXE" | grep -Eq "^Subsystem[[:space:]]+[0-9a-fA-F]+[[:space:]]+\(Windows GUI\)" \
+          PE_HEADER=$(objdump -p "$EXE")
+          grep -Eq "^Subsystem[[:space:]]+[0-9a-fA-F]+[[:space:]]+\(Windows GUI\)" <<< "$PE_HEADER" \
             || { echo "::error::Это не оконное windows-приложение"; exit 1; }
 
           # Список разрешённых DLL — это список того, что ЕСТЬ НА ЧИСТОЙ WINDOWS.
@@ -103,7 +72,7 @@ jobs:
           # dbghelp.dll добавлена вместе с обработчиком падений — она системная
           # (Debug Help Library, лежит в System32 со времён XP) и нужна, чтобы
           # отчёт о падении содержал имена функций, а не голые адреса.
-          DLLS=$(x86_64-w64-mingw32-objdump -p "$EXE" | grep "DLL Name" | awk '{print tolower($3)}' | sort -u)
+          DLLS=$(objdump -p "$EXE" | grep "DLL Name" | awk '{print tolower($3)}' | sort -u)
           echo "SageEditor.exe требует DLL:"; echo "$DLLS"
           for dll in $DLLS; do
             case "$dll" in
@@ -125,7 +94,7 @@ jobs:
           # в шаге упаковки.
           PLUGIN=build-windows/editor/plugins/example_stats.dll
           if [ -f "$PLUGIN" ]; then
-            PLUGIN_DLLS=$(x86_64-w64-mingw32-objdump -p "$PLUGIN" | grep "DLL Name" | awk '{print tolower($3)}' | sort -u)
+            PLUGIN_DLLS=$(objdump -p "$PLUGIN" | grep "DLL Name" | awk '{print tolower($3)}' | sort -u)
             echo "example_stats.dll требует DLL:"; echo "$PLUGIN_DLLS"
             for dll in $PLUGIN_DLLS; do
               case "$dll" in
@@ -148,6 +117,7 @@ jobs:
 
       - name: Сборка архива
         run: |
+          set -euo pipefail
           PKG=SageEditor-Windows
           mkdir -p "$PKG"
           cp build-windows/editor/SageEditor.exe "$PKG"/
@@ -190,7 +160,7 @@ jobs:
           if [ -f build-windows/editor/plugins/example_stats.dll ]; then
             mkdir -p "$PKG/plugins"
             cp build-windows/editor/plugins/example_stats.dll "$PKG/plugins/"
-            cp "$(x86_64-w64-mingw32-g++ -print-file-name=libstdc++-6.dll)" "$PKG/"
+            cp "$(g++ -print-file-name=libstdc++-6.dll)" "$PKG/"
           fi
 
           cp docs/README-windows.txt "$PKG"/README.txt
@@ -205,6 +175,7 @@ jobs:
         with:
           name: SageEditor-Windows
           path: SageEditor-Windows.zip
+          if-no-files-found: error
 
       # Релиз — чтобы ссылка на скачивание была постоянной и лежала на главной
       # странице репозитория. Заходить на вкладку Actions и искать сборку не
@@ -227,21 +198,22 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           # А ЭТА СБОРКА ЕЩЁ САМАЯ СВЕЖАЯ? Публикация «только с main» гонку не
           # закрывает: два слияния подряд дают две работы, и та, что стартовала
           # раньше, вполне может финишировать позже — тогда она затрёт релиз
           # СТАРЫМ архивом. Сравниваем свой коммит с текущей вершиной main и
           # молча уступаем дорогу более новой сборке.
-          if [[ "${{ github.ref_type }}" != "tag" ]]; then
-            HEAD_NOW="$(gh api repos/${{ github.repository }}/commits/main --jq .sha)"
-            if [[ -n "$HEAD_NOW" && "$HEAD_NOW" != "${{ github.sha }}" ]]; then
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then
+            HEAD_NOW="$(gh api repos/$GITHUB_REPOSITORY/commits/main --jq .sha)"
+            if [[ -n "$HEAD_NOW" && "$HEAD_NOW" != "$GITHUB_SHA" ]]; then
               echo "main уже ушёл вперёд ($HEAD_NOW), релиз выложит более свежая сборка"
               exit 0
             fi
           fi
 
-          if [[ "${{ github.ref_type }}" == "tag" ]]; then
-            TAG="${{ github.ref_name }}"
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            TAG="$GITHUB_REF_NAME"
             TITLE="SAGE Editor $TAG"
           else
             TAG="windows-latest"

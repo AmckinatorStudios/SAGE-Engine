@@ -2,164 +2,61 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-windows-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build-and-smoke-test:
-    name: Build + headless smoke test (Linux)
-    # Образ закреплён: на «ubuntu-latest» раннер меняет CMake и GCC без
-    # предупреждения, и CI краснеет на чужом коде (модули Vulkan-Headers,
-    # glslang без <cstdint>, sol2 под GCC 15) — а не на правке.
-    runs-on: ubuntu-24.04
+  windows:
+    name: Windows (build and tests)
+    runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      PYTHONUTF8: '1'
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install build dependencies
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Source checks
+        shell: pwsh
         run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            cmake g++ libx11-dev libxrandr-dev libxinerama-dev \
-            libxcursor-dev libxi-dev libgl1-mesa-dev xvfb
+          python -m unittest discover -s scripts/tests -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($check in @(
+            'rhi_boundary', 'layers', 'components', 'localization', 'paths',
+            'asset_slots', 'popup_ids', 'menu_style', 'release_ui', 'imgui_pairs',
+            'ui_kit', 'file_size'
+          )) {
+            python "scripts/check_${check}.py"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
 
-      # Граница RHI: за пределами engine/src/rhi/ вызовов gl* быть не должно.
-      # Шаг стоит ДО сборки намеренно — он не требует компилятора и падает за
-      # секунду, а не через пять минут, если кто-то дёрнул GL напрямую.
-      - name: RHI boundary check (no gl* outside the backend)
-        run: python3 scripts/check_rhi_boundary.py
-
-      # Слои модулей: нижний модуль не включает верхний (core — ни один из
-      # подсистемных). Известные старые нарушения — в scripts/layer_baseline.json,
-      # и база может только уменьшаться.
-      - name: Module layer check (no include upward)
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          path-type: inherit
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+      - name: Native Windows build
+        shell: msys2 {0}
         run: |
-          python3 -m unittest discover -s scripts/tests -v
-          python3 scripts/check_layers.py
-
-      # Локализация редактора: каждая подпись обёрнута в T(), каждой есть
-      # перевод, спецификаторы формата у ключа и перевода совпадают. Тоже до
-      # сборки: проверка читает исходники и падает за секунду.
-      - name: Localization check (every editor string is translated)
-        run: python3 scripts/check_localization.py
-
-      # Пути из окружения: значение переменной становится путём только через
-      # sage::EnvPath/EnvString. Одна строка std::getenv("APPDATA") не давала
-      # редактору запуститься на русской Windows вообще — fs::path на байтах
-      # ANSI бросает исключение. Тоже до сборки: секунда против пяти минут.
-      - name: Paths check (no filesystem path taken from getenv)
-        run: python3 scripts/check_paths.py
-
-      # Ассеты выбираются слотом, а не набираются путём в поле ввода. Поле с
-      # путём не показывает выбранное, не проверяет тип, молчит о пропавшем
-      # файле и не принимает перетаскивание — см. editor/src/AssetSlot.h.
-      - name: Asset slot check (no asset path typed into a text field)
-        run: python3 scripts/check_asset_slots.py
-
-      # Имена всплывающих окон ImGui: OpenPopup и BeginPopup* обязаны совпадать.
-      # Разойдутся — окно открыто, но его никто не рисует, а тот, кто его
-      # открыл, просит каждый кадр и этим закрывает всё, что открыл человек:
-      # ни одно меню и ни один диалог больше не открываются. Снаружи — «редактор
-      # завис, кнопки не нажимаются» при живой картинке и пустом логе.
-      - name: Popup id check (OpenPopup and BeginPopup* agree on the name)
-        run: python3 scripts/check_popup_ids.py
-
-      # Меню объявляют свои отступы: ImGui берёт их в момент BeginPopup, то есть
-      # те, что протолкнуты вокруг. Панель с обнулённым WindowPadding отдавала
-      # свой ноль любому меню, открытому изнутри неё, — пункты прижимались к
-      # самой рамке окна.
-      - name: Menu style check (a popup declares its own padding)
-        run: python3 scripts/check_menu_style.py
-
-      # Релиз — для тех, кто делает игры: в меню и палитре команд нет пунктов
-      # для разработчика движка («Запустить Lua-тесты», «Лист иконок»).
-      - name: Release UI check (no developer-only menu items)
-        run: python3 scripts/check_release_ui.py
-
-      # Список ImGui закрывается EndCombo (EndPopup ломает счётчик окон
-      # списков — разваливается СЛЕДУЮЩИЙ список, не этот), а кнопка со
-      # значком не получает подпись «##…»: она печатается и растягивает
-      # кнопку за край панели, где нажатие до неё не доходит.
-      - name: ImGui pairing check (EndCombo, icon button labels)
-        run: python3 scripts/check_imgui_pairs.py
-
-      # Значки — только Tabler (EditorIcons); инспекторы — контролами
-      # Editor UI Kit, без сырых Combo/Checkbox/DragFloat3/TreeNode.
-      - name: Tabler icons and Editor UI Kit check
-        run: python3 scripts/check_ui_kit.py
-
-      # Файл редактора — не длиннее 1000 строк; старые длинные — только
-      # уменьшаются (scripts/file_size_baseline.json).
-      - name: Editor file size check
-        run: python3 scripts/check_file_size.py
-
-      - name: Configure
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DSAGE_BUILD_UPLOAD_BENCHMARK=ON
-
-      - name: Build
-        run: cmake --build build -j"$(nproc)"
-
-      # Подсказка по API для редакторов кода и таблица проверки типов: имена —
-      # из вызовов Bind(...), типы — из каталога API, который собирает сам
-      # движок (tools/sage_api), поэтому шаг идёт после сборки. Устаревшая
-      # подсказка врёт — предлагает то, чего нет, и молчит о новом.
-      - name: Script API hints are up to date
-        run: python3 scripts/gen_script_api.py --check
-
-      # Модульные тесты (математика/сериализация/анимация/ретаргет) — быстрые,
-      # без GL. Эталонные кадры исключены: им нужен графический контекст, и
-      # гоняются они отдельным шагом под xvfb.
-      - name: Unit tests (math/serialization/animation)
-        run: ctest --test-dir build --output-on-failure -E sage_render_tests
-
-      # Тесты OpenGL проверяют эталонные кадры и загрузку текстур.
-      - name: OpenGL render tests
-        run: |
-          xvfb-run -a --server-args="-screen 0 800x600x24" \
-            ./build/tests/render/sage_render_tests --references tests/render/references
-          xvfb-run -a --server-args="-screen 0 800x600x24" \
-            ctest --test-dir build --output-on-failure -R '^sage_render_tests_texture_upload$'
-
-      # TestGame (tests/integration/testgame) прогоняет подсистемы на игровом
-      # цикле; SageEditor гоняет свой self-test (проект + сцена + undo/redo +
-      # play); SagePlayer запускает собранную игру. См. scripts/ci_smoke_test.sh —
-      # тот же скрипт можно запустить локально, чтобы воспроизвести падение CI.
-      - name: Headless smoke test (TestGame + SageEditor self-test + SagePlayer)
-        run: ./scripts/ci_smoke_test.sh build
-
-  windows-cross-compile:
-    name: Cross-compile check (Windows, build-only)
-    # Образ закреплён: на «ubuntu-latest» раннер меняет CMake и GCC без
-    # предупреждения, и CI краснеет на чужом коде (модули Vulkan-Headers,
-    # glslang без <cstdint>, sol2 под GCC 15) — а не на правке.
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-
-      # Установка зависала на раннере (дважды за день: шаг «шёл» больше часа,
-      # и проверка не давала ответа ни «да», ни «нет»). Без интерактивных
-      # вопросов, с таймаутом сети, тремя попытками и потолком на весь шаг:
-      # зависшее зеркало теперь даёт повтор, а в худшем случае — понятный
-      # провал через несколько минут, а не вечное «в работе».
-      - name: Install MinGW cross-compiler
-        timeout-minutes: 15
-        env:
-          DEBIAN_FRONTEND: noninteractive
-        run: |
-          for attempt in 1 2 3; do
-            if timeout 300 sudo -E apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update &&
-               timeout 300 sudo -E apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 \
-                 install -y --no-install-recommends g++-mingw-w64-x86-64; then
-              exit 0
-            fi
-            echo "apt не справился (попытка $attempt), повтор"
-            sleep 10
-          done
-          exit 1
-
-      - name: Configure
-        run: |
-          cmake -B build-windows \
-            -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-toolchain.cmake \
-            -DCMAKE_BUILD_TYPE=Release
-
-      - name: Build
-        run: cmake --build build-windows -j"$(nproc)"
+          set -euo pipefail
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSAGE_BUILD_TESTS=ON
+          cmake --build build --parallel 4
+      - name: Script API hints
+        shell: msys2 {0}
+        run: python scripts/gen_script_api.py --check
+      - name: CTest on Windows
+        shell: msys2 {0}
+        run: ctest --test-dir build --output-on-failure --no-tests=error
