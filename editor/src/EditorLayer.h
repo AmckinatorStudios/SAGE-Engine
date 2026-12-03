@@ -673,6 +673,13 @@ private:
     bool OnCloseRequest() override;
     bool HasUnsavedDocuments() const;
     bool SaveDocumentsForClose();
+    enum class ProjectInputSwitchAnswer { Save, Discard, Cancel };
+    std::function<void()> m_projectInputSwitch;
+    std::string m_projectInputSwitchError;
+    bool m_projectInputSwitchApproved = false;
+    bool GuardProjectInputSwitch(std::function<void()> action);
+    bool ResolveProjectInputSwitch(ProjectInputSwitchAnswer answer);
+    void DrawProjectInputSwitchPrompt();
     // Простаивающий редактор (не идёт игра, ввода не было несколько секунд)
     // рисует реже — см. Layer::IdleFrameCap.
     int IdleFrameCap() const override;

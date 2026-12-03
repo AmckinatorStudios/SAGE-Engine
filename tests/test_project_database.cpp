@@ -6,6 +6,12 @@
 #include <filesystem>
 #include <fstream>
 #include <nlohmann/json.hpp>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 // Translation is irrelevant to persistence; keep the test independent of ImGui.
 namespace sage::editor { const char* T(const char* key) { return key; } }
@@ -69,7 +75,7 @@ TEST(Launcher_deleted_folders_and_empty_list_survive_restart) {
     CHECK_TRUE(fs::exists(project));
     CHECK_TRUE(db.Import(project, err));
     fs::remove_all(project);
-    CHECK_TRUE(db.DeleteFromDisk(sage::PathToUtf8(project), err));
+    CHECK_TRUE(db.DeleteFromDisk(sage::PathToUtf8(project), {}, err));
     restarted.Load();
     CHECK_TRUE(restarted.Empty());
 }
@@ -87,4 +93,82 @@ TEST(Launcher_duplicate_gets_independent_save_identity) {
     std::ifstream(sandbox.root / "copy" / "project.sageproj") >> descriptor;
     CHECK_TRUE(descriptor.value("saveId", std::string()) != original);
     CHECK_TRUE(descriptor.value("saveId", std::string()).size() == 32);
+}
+
+TEST(Launcher_cannot_delete_open_project_or_its_parent) {
+    Sandbox sandbox;
+    using Sage::Launcher::ProjectDatabase;
+    const auto parent = sandbox.root / "parent";
+    const auto active = parent / "active";
+    const auto other = sandbox.root / "other";
+    for (const auto& dir : {parent, active, other}) {
+        fs::create_directories(dir);
+        std::ofstream(dir / "project.sageproj") << R"({"name":"Test"})";
+    }
+    ProjectDatabase db;
+    std::string error;
+    CHECK_TRUE(db.Import(active, error));
+    CHECK_FALSE(db.DeleteFromDisk(sage::PathToUtf8(active / "."), active, error));
+    CHECK_FALSE(db.DeleteFromDisk(sage::PathToUtf8(parent), active, error));
+    CHECK_TRUE(fs::exists(active / "project.sageproj"));
+    CHECK_TRUE(db.Find(sage::PathToUtf8(active)) != nullptr);
+#ifdef _WIN32
+    const auto alias = parent / "ACTIVE";
+    CHECK_FALSE(db.DeleteFromDisk(sage::PathToUtf8(alias), active, error));
+#endif
+    // A directory alias must not bypass protection (where links are permitted).
+    std::error_code ec;
+    const auto link = sandbox.root / "alias";
+    fs::create_directory_symlink(parent, link, ec);
+    if (!ec) CHECK_FALSE(db.DeleteFromDisk(sage::PathToUtf8(link), active, error));
+    CHECK_TRUE(db.DeleteFromDisk(sage::PathToUtf8(other), active, error));
+    CHECK_FALSE(fs::exists(other));
+    // A different open project no longer protects the previous one.
+    CHECK_TRUE(db.DeleteFromDisk(sage::PathToUtf8(active), sandbox.root / "different", error));
+    CHECK_FALSE(fs::exists(active));
+}
+
+TEST(Launcher_rename_commits_descriptor_before_refresh_and_preserves_metadata) {
+    Sandbox sandbox;
+    const auto project = sandbox.root / sage::PathFromUtf8(u8"Проект");
+    fs::create_directories(project);
+    const auto file = project / "project.sageproj";
+    const nlohmann::json original = {{"name", "Original"}, {"custom", {1, 2, 3}},
+                                   {"saveId", "0123456789abcdef0123456789abcdef"}};
+    std::ofstream(file) << original.dump();
+    Sage::Launcher::ProjectDatabase db;
+    std::string error;
+    const std::string path = sage::PathToUtf8(project);
+    CHECK_TRUE(db.Import(project, error));
+#ifdef _WIN32
+    // Deny replacement while permitting the descriptor read: commit must fail
+    // without truncating it or updating the launcher's cached name.
+    const HANDLE locked = CreateFileW(file.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
+                                      OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    CHECK_TRUE(locked != INVALID_HANDLE_VALUE);
+    if (locked != INVALID_HANDLE_VALUE) {
+        CHECK_FALSE(db.Rename(path, "Cannot commit", error));
+        CloseHandle(locked);
+        nlohmann::json unchanged;
+        std::ifstream(file) >> unchanged;
+        CHECK_TRUE(unchanged == original);
+        CHECK_TRUE(db.Find(path) && db.Find(path)->Name == "Original" && !db.Find(path)->Missing);
+        for (const auto& entry : fs::directory_iterator(project)) CHECK_TRUE(entry.path() == file);
+    }
+#endif
+    const std::string name = u8"Новое имя";
+    CHECK_TRUE(db.Rename(path, name, error));
+    nlohmann::json stored;
+    std::ifstream(file) >> stored;
+    auto expected = original;
+    expected["name"] = name;
+    CHECK_TRUE(stored == expected);
+    CHECK_TRUE(db.Find(path) && db.Find(path)->Name == name && !db.Find(path)->Missing);
+    Sage::Launcher::ProjectDatabase restarted;
+    restarted.Load();
+    CHECK_TRUE(restarted.Find(path) && restarted.Find(path)->Name == name && !restarted.Find(path)->Missing);
+    std::ofstream(file) << "[]";
+    CHECK_FALSE(db.Rename(path, "Invalid", error));
+    std::ifstream(file) >> stored;
+    CHECK_TRUE(stored.is_array());
 }

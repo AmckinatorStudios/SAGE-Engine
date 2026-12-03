@@ -275,6 +275,14 @@ bool EditorLayer::CreateProject(const std::string& dir, const std::string& name,
         SetStatusMessage(err);
         return false;
     }
+    if (!GuardProjectInputSwitch([this, dir, name] {
+            std::string error;
+            if (CreateProject(dir, name, error)) m_launcherRequested = false;
+            else SetStatusMessage(error);
+        })) {
+        err = T("Resolve unsaved input mapping changes before switching projects");
+        return false;
+    }
     // Ссылки интерфейса ещё должны разрешаться в прежнем проекте.
     if (m_uiDocOpen && InterfaceDocumentDirty() && !SaveInterfaceDocument()) {
         err = T("The interface was not saved: ") + m_uiDocPath;
@@ -383,6 +391,14 @@ bool EditorLayer::OpenProject(const std::string& path, std::string& err) {
     if (m_aiGraph.Dirty() || m_visualScript.Dirty() || m_animGraph.Dirty() || m_animation.Dirty()) {
         err = T("Save graph and animation changes or discard them before switching projects");
         SetStatusMessage(err);
+        return false;
+    }
+    if (!GuardProjectInputSwitch([this, path] {
+            std::string error;
+            if (OpenProject(path, error)) m_launcherRequested = false;
+            else SetStatusMessage(error);
+        })) {
+        err = T("Resolve unsaved input mapping changes before switching projects");
         return false;
     }
     // До смены AssetDatabase: ошибка записи сохраняет прежний проект и документ.

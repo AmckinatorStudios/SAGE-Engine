@@ -1,6 +1,8 @@
 #include "SelfTestCommon.h"
 #include "CreateAssetDialog.h"
 #include "imgui_internal.h"
+#include "sage/app/Application.h"
+#include "sage/render/Screenshot.h"
 
 // ---------------------------------------------------------------------------
 // ОКНО «НОВЫЙ МАТЕРИАЛ» ДЕРЖИТ ШИРИНУ.
@@ -83,6 +85,33 @@ void EditorLayer::CheckCreateDialogFrame() {
         m_panels[EditorPanel::Settings] = false;
         if (m_settingsErrors == 0) LOG_INFO("Editor") << "SETTINGS_SEARCH: OK — поиск в окне «Настройки» без ошибок ImGui";
         else LOG_ERROR("Editor") << "SETTINGS_SEARCH: FAIL — ошибок ImGui в окне «Настройки» с поиском: " << m_settingsErrors;
+        return;
+    }
+    // The project switch prompt must stay visible above the launcher, which
+    // draws later than the editor's ordinary modal dialogs.
+    static bool inputWasDirty = false;
+    if (step == 116) {
+        inputWasDirty = m_projectInputDirty;
+        m_projectInputDirty = true;
+        GuardProjectInputSwitch([] {});
+        m_launcherRequested = true;
+        return;
+    }
+    if (step < 122) return;
+    if (step == 122) {
+        ImGuiWindow* prompt = ImGui::FindWindowByID(ImHashStr("###project-input-switch"));
+        if (!m_projectInputSwitch || !prompt || !prompt->Active ||
+            prompt->Viewport != ImGui::GetMainViewport())
+            LOG_ERROR("Editor") << "INPUT_SWITCH_PROMPT: FAIL — prompt hidden above launcher";
+        else LOG_INFO("Editor") << "INPUT_SWITCH_PROMPT: PASS";
+        if (!m_screenshotPath.empty()) {
+            auto& window = sage::Application::Get().GetWindow();
+            SaveScreenshot(m_screenshotPath + ".input-switch.png", window.Width(), window.Height());
+        }
+        ResolveProjectInputSwitch(ProjectInputSwitchAnswer::Cancel);
+        m_projectInputDirty = inputWasDirty;
+        m_launcherRequested = false;
+        ImGui::ClosePopupToLevel(0, true);
         return;
     }
     const float want = ImGui::GetFontSize() * 20.0f;

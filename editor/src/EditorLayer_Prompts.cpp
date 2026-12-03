@@ -224,7 +224,7 @@ int EditorLayer::IdleFrameCap() const {
 bool EditorLayer::HasUnsavedDocuments() const {
     return SceneDirty() || (m_uiDocOpen && InterfaceDocumentDirty()) ||
            m_aiGraph.Dirty() || m_visualScript.Dirty() ||
-           m_animation.Dirty() || m_animGraph.Dirty();
+           m_animation.Dirty() || m_animGraph.Dirty() || m_projectInputDirty;
 }
 
 bool EditorLayer::SaveDocumentsForClose() {
@@ -254,10 +254,12 @@ bool EditorLayer::SaveDocumentsForClose() {
     }
     if (m_animation.Dirty() && !m_animation.SaveCurrent(*this)) return false;
     if (m_animGraph.Dirty() && !m_animGraph.Save(*this)) return false;
+    if (m_projectInputDirty && !SaveProjectInput()) return false;
     return !HasUnsavedDocuments();
 }
 
 bool EditorLayer::OnCloseRequest() {
+    if (m_projectInputSwitch) return false;
     if (m_play.Active()) StopPlay();
     if (m_play.Active()) return false;
     if (!HasUnsavedDocuments()) return true;
@@ -304,6 +306,10 @@ bool EditorLayer::SaveSceneBeforeReplacement() {
 // хорошего файла. Поэтому «Сохранить», «Не сохранять» и «Отмена» — ровно тот
 // набор, который человек видел во всех программах, где что-то редактируют.
 void EditorLayer::DrawUnsavedPrompt() {
+    if (m_projectInputSwitch) {
+        DrawProjectInputSwitchPrompt();
+        return;
+    }
     if (!m_unsavedPrompt) return;
     // Одно имя на оба вызова и просьба ОДИН раз — см. DrawRecoveryPrompt.
     const char* const kId = T("Unsaved changes" "###Unsaved");
@@ -319,6 +325,7 @@ void EditorLayer::DrawUnsavedPrompt() {
             if (m_visualScript.Dirty()) ImGui::BulletText("%s: %s", T("Script Graph"), m_visualScript.Path().c_str());
             if (m_animation.Dirty()) ImGui::BulletText("%s: %s", T("Clip"), m_animation.DocumentPath().c_str());
             if (m_animGraph.Dirty()) ImGui::BulletText("%s: %s", T("Animation Graph"), m_animGraph.Path().c_str());
+            if (m_projectInputDirty) ImGui::BulletText("%s", T("Input mapping"));
         } else {
             ImGui::Text(T("Scene \"%s\" has unsaved changes."), name.c_str());
         }

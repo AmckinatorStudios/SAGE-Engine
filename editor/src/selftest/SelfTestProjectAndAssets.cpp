@@ -242,9 +242,63 @@ bool EditorLayer::SelfTestProjectAndAssets() {
         m_settings.ShadowDistance = freshSettings.ShadowDistance + 17.0f;
         m_projectInput.CreateContext("previous-project-only", 7);
         m_projectInputDirty = true;
-        if (ok && !CreateProject(".", "selftest_ghost_project", ghostErr)) {
+        // Cancel must keep both the old project and its unsaved mapping.
+        if (!HasUnsavedDocuments() || OpenProject("selftest_project", guardErr) ||
+            !m_projectInputSwitch || !ResolveProjectInputSwitch(ProjectInputSwitchAnswer::Cancel) ||
+            m_project.Dir() != previousProject || !m_projectInputDirty ||
+            !m_projectInput.FindContext("previous-project-only")) {
+            LOG_ERROR("Editor") << "SELFTEST: input switch cancellation lost changes";
+            ok = false;
+        }
+        if (OnCloseRequest() || !m_unsavedPrompt || !m_closeAfterPrompt) {
+            LOG_ERROR("Editor") << "SELFTEST: window close ignored unsaved input mapping";
+            ok = false;
+        }
+        m_unsavedPrompt = false;
+        m_closeAfterPrompt = false;
+        m_afterUnsaved = nullptr;
+        // A discarded attempt that cannot open the destination must also retain
+        // the old mapping. Only a successful switch actually discards it.
+        if (OpenProject("selftest_missing_input_destination", guardErr) ||
+            !ResolveProjectInputSwitch(ProjectInputSwitchAnswer::Discard) ||
+            m_project.Dir() != previousProject || !m_projectInputDirty || m_projectInputSwitchApproved) {
+            LOG_ERROR("Editor") << "SELFTEST: failed input switch lost changes";
+            ok = false;
+        }
+        // Force an atomic-save failure without touching real user data.
+        const fs::path inputFile = ProjectInputFile();
+        fs::path backupInput = inputFile;
+        backupInput += ".selftest-backup";
+        const bool hadInputFile = fs::exists(inputFile);
+        if (hadInputFile) fs::rename(inputFile, backupInput);
+        fs::create_directory(inputFile);
+        bool inputActionRan = false;
+        GuardProjectInputSwitch([&] { inputActionRan = true; });
+        if (ResolveProjectInputSwitch(ProjectInputSwitchAnswer::Save) || inputActionRan ||
+            !m_projectInputSwitch || !m_projectInputDirty || m_project.Dir() != previousProject) {
+            LOG_ERROR("Editor") << "SELFTEST: failed input save allowed switch";
+            ok = false;
+        }
+        ResolveProjectInputSwitch(ProjectInputSwitchAnswer::Cancel);
+        fs::remove(inputFile);
+        if (hadInputFile) fs::rename(backupInput, inputFile);
+        // Window-close saving includes input mapping, even with a clean scene.
+        if (!SaveDocumentsForClose() || m_projectInputDirty) {
+            LOG_ERROR("Editor") << "SELFTEST: close did not save input mapping";
+            ok = false;
+        }
+        m_projectInputDirty = true;
+        if (ok && (CreateProject(".", "selftest_ghost_project", ghostErr) ||
+                   !m_projectInputSwitch ||
+                   !ResolveProjectInputSwitch(ProjectInputSwitchAnswer::Save) ||
+                   m_project.Dir() == previousProject)) {
             LOG_ERROR("Editor") << "SELFTEST: не создать проект для проверки призраков: "
                                 << ghostErr;
+            ok = false;
+        }
+        sage::input::InputSystem savedInput;
+        if (!savedInput.LoadMapping(inputFile) || !savedInput.FindContext("previous-project-only")) {
+            LOG_ERROR("Editor") << "SELFTEST: input mapping not saved in previous project";
             ok = false;
         }
         if (ok) {
@@ -284,11 +338,18 @@ bool EditorLayer::SelfTestProjectAndAssets() {
                 ok = false;
             }
         }
-        fs::remove_all("selftest_ghost_project", ec);
-        if (ok && !OpenProject("selftest_project", err)) {
+        m_projectInput.CreateContext("discard-this-mapping", 8);
+        m_projectInputDirty = true;
+        if (ok && (OpenProject("selftest_project", err) || !m_projectInputSwitch ||
+                   !ResolveProjectInputSwitch(ProjectInputSwitchAnswer::Discard) ||
+                   m_project.Dir() != previousProject || m_projectInputDirty ||
+                   m_projectInput.FindContext("discard-this-mapping") ||
+                   !m_projectInput.FindContext("previous-project-only"))) {
             LOG_ERROR("Editor") << "SELFTEST: не вернуться в проект самопроверки: " << err;
             ok = false;
         }
+        fs::remove_all("selftest_ghost_project", ec);
+        if (ok) LOG_INFO("Editor") << "SELFTEST: unsaved project input protection PASS";
         if (ok) {
             ok = openDocuments() && OpenProject("selftest_project", err) && documentsClosed();
             if (!ok) LOG_ERROR("Editor") << "SELFTEST: документы остались после OpenProject";
@@ -400,7 +461,7 @@ bool EditorLayer::SelfTestProjectAndAssets() {
                 ok = false;
             } else {
                 std::string delErr;
-                if (!db.DeleteFromDisk(copyPath, delErr)) {
+                if (!db.DeleteFromDisk(copyPath, m_project.Dir(), delErr)) {
                     LOG_ERROR("Editor") << "SELFTEST: дубликат не удалился: " << delErr;
                     ok = false;
                 } else if (fs::exists(copyPath, ec) || db.IndexOf(copyPath) >= 0) {

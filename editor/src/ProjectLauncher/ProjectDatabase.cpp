@@ -533,15 +533,48 @@ bool ProjectDatabase::Rename(const std::string& path, const std::string& newName
             return false;
         }
     }
+    if (!j.is_object()) { err = T("Invalid project file: expected an object"); return false; }
     j["name"] = newName;
-    std::ofstream out(dir / kDescriptor);
-    if (!out.is_open()) { err = T("Failed to write the project file"); return false; }
-    out << j.dump(2) << "\n";
+    if (!sage::WriteFileAtomic(sage::PathToUtf8(dir / kDescriptor), j.dump(2) + "\n", err))
+        return false;
     Refresh(path);
     return true;
 }
 
-bool ProjectDatabase::DeleteFromDisk(const std::string& path, std::string& err) {
+bool ProjectDatabase::CanDeleteFromDisk(const std::string& path, const fs::path& openProject,
+                                       std::string& err) {
+    if (openProject.empty()) return true;
+    std::error_code ec;
+    const fs::path targetAbsolute = fs::absolute(sage::PathFromUtf8(path), ec);
+    if (ec) { err = T("Cannot verify the project path before deletion"); return false; }
+    const fs::path target = fs::weakly_canonical(targetAbsolute, ec);
+    if (ec) { err = T("Cannot verify the project path before deletion"); return false; }
+    const fs::path activeAbsolute = fs::absolute(openProject, ec);
+    if (ec) { err = T("Cannot verify the project path before deletion"); return false; }
+    const fs::path active = fs::weakly_canonical(activeAbsolute, ec);
+    if (ec || target.empty() || active.empty()) {
+        err = T("Cannot verify the project path before deletion");
+        return false;
+    }
+    auto ai = active.begin();
+    for (auto ti = target.begin(); ti != target.end(); ++ti) {
+        if (ti->empty()) continue;
+        if (ai == active.end()) return true;
+#ifdef _WIN32
+        const bool same = CompareStringOrdinal(ti->c_str(), -1, ai->c_str(), -1, TRUE) == CSTR_EQUAL;
+#else
+        const bool same = *ti == *ai;
+#endif
+        if (!same) return true;
+        ++ai;
+    }
+    err = T("This folder contains the open project. Open another project before deleting it.");
+    return false;
+}
+
+bool ProjectDatabase::DeleteFromDisk(const std::string& path, const fs::path& openProject,
+                                    std::string& err) {
+    if (!CanDeleteFromDisk(path, openProject, err)) return false;
     const fs::path dir = sage::PathFromUtf8(NormalizePath(sage::PathFromUtf8(path)));
     std::error_code ec;
     // Already removed externally: only forget the stale launcher entry.

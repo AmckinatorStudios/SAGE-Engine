@@ -1,7 +1,7 @@
 // СГЕНЕРИРОВАНО scripts/gen_lang.py из editor/lang/ru.json — не править руками.
 // Правки вносятся в JSON, затем: python3 scripts/gen_lang.py
 //
-// Язык: Русский. Строк: 4392.
+// Язык: Русский. Строк: 4401.
 struct TranslationPair {
     const char* Key;
     const char* Value;
@@ -1338,6 +1338,8 @@ constexpr TranslationPair kRussianStrings[] = {
      "Не удалось создать папку игры: "},
     {"Cannot replace the previous build: ",
      "Не удалось заменить прежнюю сборку: "},
+    {"Cannot verify the project path before deletion",
+     "Не удалось проверить путь проекта перед удалением"},
     {"Canvas",
      "Холст"},
     {"Canvas zoom (wheel over the canvas)",
@@ -2808,6 +2810,10 @@ constexpr TranslationPair kRussianStrings[] = {
      "Не удалось открыть папку: "},
     {"Failed to open the project: ",
      "Проект не открылся: "},
+    {"Failed to save input mapping. The project was not switched.",
+     "Не удалось сохранить раскладку управления. Проект не сменился."},
+    {"Failed to save input mapping: ",
+     "Не удалось сохранить раскладку управления: "},
     {"Failed to set the start scene: ",
      "Не удалось назначить стартовую сцену: "},
     {"Failed to write the project file",
@@ -3662,6 +3668,8 @@ constexpr TranslationPair kRussianStrings[] = {
      "Поле ввода"},
     {"Input Field",
      "Поле ввода"},
+    {"Input mapping",
+     "Раскладка управления"},
     {"Inputs",
      "Входы"},
     {"Inside",
@@ -3728,6 +3736,8 @@ constexpr TranslationPair kRussianStrings[] = {
      "Между ключами"},
     {"Invalid project file: ",
      "Файл проекта испорчен: "},
+    {"Invalid project file: expected an object",
+     "Неверный файл проекта: ожидался объект JSON"},
     {"Invert",
      "Наоборот"},
     {"Invert background",
@@ -6032,6 +6042,8 @@ constexpr TranslationPair kRussianStrings[] = {
      "Разрешение"},
     {"Resolution and anti-aliasing",
      "Разрешение и сглаживание"},
+    {"Resolve unsaved input mapping changes before switching projects",
+     "Сначала сохраните или отмените изменения раскладки управления"},
     {"Rest after an option ends (s)",
      "Пауза после конца варианта (с)"},
     {"Restart",
@@ -6280,6 +6292,8 @@ constexpr TranslationPair kRussianStrings[] = {
      "Сохранить как..."},
     {"Save changes to the style",
      "Сохранить изменения в стиль"},
+    {"Save input mapping changes before switching projects?",
+     "Сохранить изменения раскладки управления перед сменой проекта?"},
     {"Save scene (Ctrl+S)",
      "Сохранить сцену (Ctrl+S)"},
     {"Save the clip",
@@ -7756,6 +7770,8 @@ constexpr TranslationPair kRussianStrings[] = {
      "Этот файл нельзя применить к объекту"},
     {"This file cannot be assigned to an object",
      "Этот файл на объект не назначается"},
+    {"This folder contains the open project. Open another project before deleting it.",
+     "В этой папке находится открытый проект. Откройте другой проект перед удалением."},
     {"This folder is empty.",
      "Папка пуста."},
     {"This is actually %s — the format is not supported",
@@ -8054,6 +8070,8 @@ constexpr TranslationPair kRussianStrings[] = {
      "Есть несохранённые изменения управления"},
     {"Unsaved changes — the scene view already shows them",
      "Есть несохранённые изменения — вьюпорт уже их показывает"},
+    {"Unsaved input mapping###project-input-switch",
+     "Несохранённая раскладка управления###project-input-switch"},
     {"Unsaved settings reverted",
      "Несохранённые изменения отменены"},
     {"Unsaved sprite sheet",

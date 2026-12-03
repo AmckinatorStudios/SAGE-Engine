@@ -18,6 +18,7 @@
 #include "SceneCover.h"
 #include "Thumbnails.h"
 #include "sage/assets/Pack.h"
+#include "sage/core/AtomicFile.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -105,10 +106,72 @@ void EditorLayer::ApplyProjectInputMapping() {
 bool EditorLayer::SaveProjectInput() {
     const fs::path file = ProjectInputFile();
     if (file.empty()) return false;
-    if (!m_projectInput.SaveMapping(file)) return false;
+    std::string error;
+    if (!sage::WriteFileAtomic(sage::PathToUtf8(file), m_projectInput.SaveMappingToString(), error)) {
+        SetStatusMessage(T("Failed to save input mapping: ") + error);
+        return false;
+    }
     m_projectInputDirty = false;
     LOG_INFO("Editor") << "Раскладка управления сохранена: " << file.string();
     return true;
+}
+
+bool EditorLayer::GuardProjectInputSwitch(std::function<void()> action) {
+    if (m_projectInputSwitchApproved) return true;
+    if (m_projectInputSwitch) return false;
+    if (!m_projectInputDirty) return true;
+    // Keep the first requested destination until the user answers.
+    if (!m_projectInputSwitch) {
+        m_projectInputSwitch = std::move(action);
+        m_projectInputSwitchError.clear();
+    }
+    return false;
+}
+
+bool EditorLayer::ResolveProjectInputSwitch(ProjectInputSwitchAnswer answer) {
+    if (!m_projectInputSwitch) return false;
+    if (answer == ProjectInputSwitchAnswer::Save && !SaveProjectInput()) {
+        m_projectInputSwitchError = T("Failed to save input mapping. The project was not switched.");
+        return false;
+    }
+    m_projectInputSwitchError.clear();
+    auto action = std::move(m_projectInputSwitch);
+    m_projectInputSwitch = nullptr;
+    if (answer == ProjectInputSwitchAnswer::Cancel) return true;
+    // Discard is permission for this attempt, not an early mutation of the old
+    // mapping: a failed Open/Create must keep its contents and dirty flag.
+    struct Approval {
+        bool& flag;
+        explicit Approval(bool& value) : flag(value) { flag = true; }
+        ~Approval() { flag = false; }
+    } approval(m_projectInputSwitchApproved);
+    action();
+    return true;
+}
+
+void EditorLayer::DrawProjectInputSwitchPrompt() {
+    const char* const id = T("Unsaved input mapping" "###project-input-switch");
+    if (!ImGui::IsPopupOpen(id)) ImGui::OpenPopup(id);
+    ImGuiViewport* viewport = ImGui::GetMainViewport();
+    ImGui::SetNextWindowViewport(viewport->ID);
+    ImGui::SetNextWindowPos(viewport->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSizeConstraints(ImVec2(0, 0),
+        ImVec2(viewport->WorkSize.x * 0.9f, viewport->WorkSize.y * 0.9f));
+    if (!ImGui::BeginPopupModal(id, nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
+    ImGui::TextWrapped("%s", T("Save input mapping changes before switching projects?"));
+    if (!m_projectInputSwitchError.empty()) ImGui::TextWrapped("%s", m_projectInputSwitchError.c_str());
+    auto answer = [&](ProjectInputSwitchAnswer choice) {
+        // Close before executing the deferred project operation. Failed saves
+        // keep the pending action and the prompt reopens on the next frame.
+        ImGui::CloseCurrentPopup();
+        ResolveProjectInputSwitch(choice);
+    };
+    if (ImGui::Button(T("Save"), ImVec2(150, 0))) answer(ProjectInputSwitchAnswer::Save);
+    ImGui::SameLine();
+    if (ImGui::Button(T("Don't save"), ImVec2(150, 0))) answer(ProjectInputSwitchAnswer::Discard);
+    ImGui::SameLine();
+    if (ImGui::Button(T("Cancel"), ImVec2(110, 0))) answer(ProjectInputSwitchAnswer::Cancel);
+    ImGui::EndPopup();
 }
 
 

@@ -1,6 +1,15 @@
 {
   "name": "Русский",
   "strings": {
+    "Unsaved input mapping###project-input-switch": "Несохранённая раскладка управления###project-input-switch",
+    "Save input mapping changes before switching projects?": "Сохранить изменения раскладки управления перед сменой проекта?",
+    "Resolve unsaved input mapping changes before switching projects": "Сначала сохраните или отмените изменения раскладки управления",
+    "Failed to save input mapping: ": "Не удалось сохранить раскладку управления: ",
+    "Failed to save input mapping. The project was not switched.": "Не удалось сохранить раскладку управления. Проект не сменился.",
+    "Input mapping": "Раскладка управления",
+    "Cannot verify the project path before deletion": "Не удалось проверить путь проекта перед удалением",
+    "This folder contains the open project. Open another project before deleting it.": "В этой папке находится открытый проект. Откройте другой проект перед удалением.",
+    "Invalid project file: expected an object": "Неверный файл проекта: ожидался объект JSON",
     "OK": "OK",
     "Delete the layout": "Удалить макет",
     "Deleting a layout": "Удаление макета",

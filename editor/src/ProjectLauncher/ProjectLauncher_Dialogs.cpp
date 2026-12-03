@@ -181,6 +181,9 @@ void ProjectLauncher::DrawDialogs(EditorHost& host, ProjectDatabase& db) {
         }
         ImGui::EndDisabled();
     } else if (m_dialog == Dialog::Delete) {
+        const fs::path openProject = host.CurrentProject().Loaded() ? host.CurrentProject().Dir() : fs::path{};
+        std::string blockedReason;
+        const bool canDelete = ProjectDatabase::CanDeleteFromDisk(m_dialogTarget, openProject, blockedReason);
         // УДАЛЕНИЕ С ДИСКА. Единственное необратимое действие окна, поэтому оно
         // называет папку целиком и говорит, что вернуть её будет нечем.
         ImGui::PushStyleColor(ImGuiCol_Text, EditorTheme::Color(Role::Danger));
@@ -194,13 +197,15 @@ void ProjectLauncher::DrawDialogs(EditorHost& host, ProjectDatabase& db) {
         ImGui::Dummy(ImVec2(0.0f, ui.SpacingSM));
         Sage::UI::TextSecondary("%s", T("There is no undo for this. To just hide the project "
                                         "from the list, use «Remove from Launcher»."));
+        if (!canDelete) ImGui::TextWrapped("%s", blockedReason.c_str());
 
         ImGui::Dummy(ImVec2(0.0f, ui.SpacingSM));
         if (Sage::UI::Button(T("Cancel"), Sage::UI::ButtonStyle::Secondary)) close = true;
         ImGui::SameLine(0.0f, ui.SpacingSM);
+        ImGui::BeginDisabled(!canDelete);
         if (Sage::UI::Button(T("Delete from disk"), Sage::UI::ButtonStyle::Danger)) {
             std::string err;
-            if (db.DeleteFromDisk(m_dialogTarget, err)) {
+            if (db.DeleteFromDisk(m_dialogTarget, openProject, err)) {
                 if (m_selected == m_dialogTarget) m_selected.clear();
                 m_error.clear();
                 m_status = T("Project deleted");
@@ -209,6 +214,7 @@ void ProjectLauncher::DrawDialogs(EditorHost& host, ProjectDatabase& db) {
                 m_error = err;
             }
         }
+        ImGui::EndDisabled();
     }
 
     if (close) {

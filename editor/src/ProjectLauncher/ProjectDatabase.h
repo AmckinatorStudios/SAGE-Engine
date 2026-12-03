@@ -147,7 +147,12 @@ public:
 
     // Удаление ПАПКИ ПРОЕКТА с диска. Отдельно от Forget и только после
     // подтверждения — это единственная необратимая операция окна.
-    bool DeleteFromDisk(const std::string& path, std::string& err);
+    // The caller must supply the open project (empty only when none is open).
+    // Deleting its directory or an ancestor would destroy live documents.
+    static bool CanDeleteFromDisk(const std::string& path,
+                                  const std::filesystem::path& openProject, std::string& err);
+    bool DeleteFromDisk(const std::string& path, const std::filesystem::path& openProject,
+                        std::string& err);
 
     // Дописать в дескриптор поля, которых он не знает: тип и описание.
     // Их выбирают в диалоге создания, а сам дескриптор пишет Project::CreateNew
