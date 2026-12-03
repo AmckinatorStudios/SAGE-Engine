@@ -426,9 +426,6 @@ void EditorLayer::DrawDockspaceAndMenu() {
             if (EditorIcons::MenuItem("pause", T("Pause"), nullptr, m_play.Playing())) PausePlay();
             if (EditorIcons::MenuItem("play", T("Resume"), nullptr, m_play.Paused())) ResumePlay();
             if (EditorIcons::MenuItem("stop", T("Stop"), nullptr, InPlayMode() || m_externalRunning)) StopPlay();
-            ImGui::Separator();
-            if (EditorIcons::MenuItem("script", T("Run Lua Tests"), nullptr, CanRunLuaTests()))
-                m_commands.Run("play.luaTests");
             ImGui::EndMenu();
         }
         // ОБЪЕКТ — ОДИН КАТАЛОГ НА ВЕСЬ РЕДАКТОР.

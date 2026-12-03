@@ -138,8 +138,6 @@ void EditorLayer::RegisterCommands() {
                     [this] { StartPlay(); }});
     m_commands.Add({"play.stop", T("Stop"), scene, "", "stop",
                     [this] { return InPlayMode() || m_externalRunning; }, [this] { StopPlay(); }});
-    m_commands.Add({"play.luaTests", T("Run Lua Tests"), scene, "", "script",
-                    [this] { return CanRunLuaTests(); }, [this] { RunLuaTests(); }});
 
     m_commands.Add({"object.duplicate", T("Duplicate"), object, "Ctrl+D", "cube",
                     hasSelection, [this] { DuplicateSelected(); }});

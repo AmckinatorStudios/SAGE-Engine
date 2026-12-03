@@ -89,7 +89,7 @@ bool EditorLayer::SelfTestPanelRegistry() {
         for (const char* key : {"post", "environment", "interface", "shadows"})
             if (m_settingsPanel.SelectByKey(key)) fail(std::string("в настройках остался лишний раздел ") + key);
         if (!m_commands.Find("window.controls")) fail("нет команды «Управление» в палитре");
-        if (!m_commands.Find("play.luaTests")) fail("нет команды «Run Lua Tests» в палитре");
+        if (m_commands.Find("play.luaTests")) fail("диагностическая команда Lua осталась в палитре");
         if (m_commands.Find("play.checkScripts")) fail("в палитре осталась «Проверить скрипты»");
         m_commands.Run("window.controls");
         if (!m_panels[EditorPanel::Settings] || m_settingsPanel.Current() != SettingsPanel::Category::Controls)
