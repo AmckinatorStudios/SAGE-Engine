@@ -60,6 +60,7 @@ public:
 private:
     // Рамка выделения ЛКМ по пустому месту (см. editor/src/RectSelect.h).
     sage::editor::rectselect::State m_rect;
+    int m_terrainStrokeEntity=-1;
     // Гизмо осей в углу вида (см. editor/src/ViewGizmo.h).
     sage::editor::viewgizmo::State m_viewGizmo;
 

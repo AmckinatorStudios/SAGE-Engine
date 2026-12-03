@@ -1,3 +1,5 @@
+
+#include "sage/render/MeshRaycast.h"
 #include "sage/scene/ScaleLock.h"
 #include "../DragSet.h"
 #include "ViewportPanel.h"
@@ -478,6 +480,11 @@ void ViewportPanel::Draw(EditorHost& host, bool* open, const std::string& window
     ImGuizmo::SetRect(imgPos.x, imgPos.y, avail.x, avail.y);
 
     GameObject selected = host.SelectedObject();
+    const bool terrainEditing = selected.Valid() && host.GetPlayState()==EditorPlayState::Editing &&
+        selected.Registry()->all_of<MeshRendererComponent>(selected.Entity()) &&
+        selected.Renderer().Ref.type==MeshRef::Type::Terrain && selected.Renderer().Ref.terrain.Editing &&
+        selected.Renderer().Ref.terrain.Enabled;
+    if(!ImGui::IsMouseDown(ImGuiMouseButton_Left)) m_terrainStrokeEntity=-1;
     // --- ГИЗМО КОЛЛАЙДЕРА — ОТДЕЛЬНЫМ БЛОКОМ, а не веткой внутри гизмо объекта.
     //
     // Оно тянет ФОРМУ СТОЛКНОВЕНИЯ, а не объект, и потому работает в любом
@@ -492,7 +499,7 @@ void ViewportPanel::Draw(EditorHost& host, bool* open, const std::string& window
     // нельзя: масштаб объекта растягивает и картинку, и коллайдер вместе с ней.
     bool colliderGizmo = false;
     m_colliderMouse = false;
-    if (selected.Valid() && host.ColliderEditMode()) {
+    if (selected.Valid() && !terrainEditing && host.ColliderEditMode()) {
         Scene& scene = host.CurrentScene();
         ColliderComponent* col = scene.Registry().try_get<ColliderComponent>(selected.Entity());
         // Форму по мешу тянуть нечем: её размер — это размер модели, и
@@ -545,7 +552,7 @@ void ViewportPanel::Draw(EditorHost& host, bool* open, const std::string& window
     m_scaleLockHint = sage::scene::ScaleLock::None;
     // И у папки: она только сортирует список и содержимое не двигает (см.
     // Scene::WorldMatrix) — ручки, которые тянут ничего, обманывают.
-    if (selected.Valid() && !colliderGizmo && selected.Id() != m_pilotId &&
+    if (selected.Valid() && !terrainEditing && !colliderGizmo && selected.Id() != m_pilotId &&
         !host.CurrentScene().IsFolder(selected.Entity()) &&
         (host.Tools().GizmoOp != EditorHost::kGizmoSelectOnly || host.Tools().PivotEdit)) {
         Transform& tr = selected.GetTransform();
@@ -876,8 +883,31 @@ void ViewportPanel::Draw(EditorHost& host, bool* open, const std::string& window
     // отпускание — на глаз разницы нет, а рамка иначе сперва выбирала бы один
     // объект под курсором и тут же заменяла его набором.
     {
+        bool terrainBrush=false;
+        if(selected.Valid() && host.GetPlayState()==EditorPlayState::Editing &&
+           selected.Registry()->all_of<MeshRendererComponent>(selected.Entity())) {
+            auto& mr=selected.Renderer();
+            terrainBrush=mr.Ref.type==MeshRef::Type::Terrain && mr.Ref.terrain.Enabled && mr.Ref.terrain.Editing;
+            if(terrainBrush && hovered && !gizmoBusy && ImGui::IsMouseDown(ImGuiMouseButton_Left) && !io.KeyAlt && !m_cameraDriving && !m_cameraOrbiting) {
+                const ImVec2 mouse=ImGui::GetMousePos();
+                const float u=(mouse.x-imgPos.x)/avail.x, v=(mouse.y-imgPos.y)/avail.y;
+                if(u>=0 && u<=1 && v>=0 && v<=1 && mr.MeshPtr) {
+                    const glm::mat4 inverse=glm::inverse(activeProj*activeView);
+                    glm::vec4 a=inverse*glm::vec4(u*2-1,1-v*2,-1,1), b=inverse*glm::vec4(u*2-1,1-v*2,1,1);
+                    a/=a.w;b/=b.w;
+                    const glm::mat4 local=glm::inverse(host.CurrentScene().WorldMatrix(selected.Entity()));
+                    const glm::vec3 origin=glm::vec3(local*a), direction=glm::vec3(local*glm::vec4(glm::vec3(b-a),0));
+                    const auto hit=sage::render::RayMesh(*mr.MeshPtr,origin,direction);
+                    if(hit.Hit && hit.Exact) {
+                        if(m_terrainStrokeEntity!=selected.Id()) {host.PushUndoSnapshot();m_terrainStrokeEntity=selected.Id();}
+                        const glm::vec3 point=origin+direction*hit.Distance;
+                        if(mr.Ref.terrain.Apply({point.x,point.z},std::min(io.DeltaTime,.1f))) sage::ecs::RefreshTerrainMesh(mr);
+                    }
+                }
+            }
+        }
         namespace rectselect = sage::editor::rectselect;
-        const bool rectActive = rectselect::Begin(m_rect);
+        const bool rectActive = !terrainBrush && rectselect::Begin(m_rect);
         auto toUv = [&](const ImVec2& p) {
             return ImVec2((p.x - imgPos.x) / avail.x, (p.y - imgPos.y) / avail.y);
         };
@@ -899,7 +929,7 @@ void ViewportPanel::Draw(EditorHost& host, bool* open, const std::string& window
         const ImVec2 mp = ImGui::GetMousePos();
         const ImVec2 uv = toUv(mp);
         const bool insideImage = uv.x >= 0.0f && uv.x <= 1.0f && uv.y >= 0.0f && uv.y <= 1.0f;
-        rectselect::End(m_rect, hovered && insideImage && !ImGuizmo::IsOver() &&
+        rectselect::End(m_rect, !terrainBrush && hovered && insideImage && !ImGuizmo::IsOver() &&
                                     !ImGuizmo::IsUsing() && !m_cameraDriving && !m_cameraOrbiting && !gizmoBusy &&
                                     !m_colliderMouse);
         rectselect::Draw(m_rect);

@@ -122,6 +122,8 @@ set(SAGE_ENGINE_SOURCES
     src/sage/core/Problems.cpp
     src/sage/core/SystemScheduler.cpp
     src/sage/app/CoreSystems.cpp
+    src/sage/ecs/TerrainSystem.cpp
+    src/sage/assets/TerrainData.cpp
     src/sage/render/MeshData.cpp
     src/sage/render/PrimitiveParams.cpp
     src/sage/render/MeshRaycast.cpp

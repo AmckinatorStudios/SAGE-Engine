@@ -98,6 +98,7 @@ add_executable(sage_tests
     test_import.cpp
     test_glb.cpp
     test_modelmaterial.cpp
+    test_terrain.cpp
     test_submesh.cpp
     test_texformat.cpp
     test_texturegen.cpp

@@ -1,3 +1,4 @@
+
 // ---------------------------------------------------------------------------
 // Инспектор — материалы и меши.
 //
@@ -585,7 +586,7 @@ void InspectorPanel::DrawMeshSlot(EditorHost& host, entt::entity entity,
     entt::registry& reg = host.CurrentScene().Registry();
     // Порядок строго совпадает с MeshRef::Type (индекс комбо = значение enum).
     const char* kinds[] = {T("None"),     T("Cube"), T("Sphere"),  T("Plane"),
-                           T("Cylinder"), T("Cone"), T("Capsule"), T("Model")};
+                           T("Cylinder"), T("Cone"), T("Capsule"), T("Model"), T("Terrain")};
     int kind = (int)mr.Ref.type;
     if (sage::editor::ifield::Combo(host, T("Mesh"), &kind, kinds, IM_ARRAYSIZE(kinds))) {
         const MeshRef::Type chosen = (MeshRef::Type)kind;
@@ -596,6 +597,11 @@ void InspectorPanel::DrawMeshSlot(EditorHost& host, entt::entity entity,
             // Другая форма — с её умолчаниями: число секторов капсулы не
             // переезжает в шар.
             mr.Ref.prim = {};
+            if(chosen==MeshRef::Type::Terrain) {
+                sage::ecs::RefreshTerrainMesh(mr);
+                reg.get_or_emplace<ColliderComponent>(entity).Shape=sage::physics::ShapeType::Mesh;
+                reg.get_or_emplace<RigidBodyComponent>(entity).Type=sage::physics::BodyType::Static;
+            }
         } else {
             mr.Ref.type = chosen;   // Model — путь задаётся ниже и грузится кнопкой
         }
@@ -767,6 +773,7 @@ void InspectorPanel::WriteMaterialForObject(EditorHost& host, MeshRendererCompon
 
 // --- Mesh Renderer, часть 2: ЧЕМ красим --------------------------------------
 void InspectorPanel::DrawMaterialSlot(EditorHost& host, MeshRendererComponent& mr) {
+    if(mr.Ref.type==MeshRef::Type::Terrain) return;
     if (mr.MeshPtr && (mr.MeshPtr->HasExplicitSubmeshes() || !mr.Slots.empty()) &&
         !mr.MeshPtr->Submeshes().empty()) {
         DrawSubmeshMaterials(host, mr);

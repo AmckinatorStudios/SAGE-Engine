@@ -917,6 +917,26 @@ static void TestSubmeshMaterialAssignments() {
     }
 }
 
+static void TestTerrainPaintRanges() {
+    Scene scene("Terrain paint ranges");auto object=scene.CreateObject("Terrain");auto& mr=object.Renderer();
+    mr.Ref.type=MeshRef::Type::Terrain;auto& t=mr.Ref.terrain;t.Resolution=4;t.Size=4;t.Validate();
+    t.Colors[0]={1,0,0};t.Colors[3]={0,0,1};
+    for(int z=0;z<4;++z) for(int x=0;x<4;++x) t.Paint[z*4+x]=x<2 ? 0 : 3;
+    sage::ecs::RefreshTerrainMesh(mr);
+    for(auto& slot:mr.Slots) slot.Ptr->Render.Unlit=true;
+    Framebuffer target(kW,kH);target.Bind();
+    auto& device=sage::rhi::GraphicsDevice::Get();device.SetClearColor(0,0,0,1);
+    device.SetDepthTest(true);device.SetDepthWrite(true);device.SetDepthFunc(sage::rhi::DepthFunc::Less);device.Clear(true,true);
+    const glm::vec3 eye(0,5,0);
+    const auto view=glm::lookAt(eye,glm::vec3(0),glm::vec3(0,0,-1));
+    const auto projection=glm::ortho(-2.5f,2.5f,-2.5f,2.5f,.1f,20.0f);
+    sage::ecs::RenderBatch batch;batch.RenderColor(scene,view,projection,eye,scene.Lighting,{},0);
+    const auto pixels=Capture(kW,kH);
+    Check(PatchColor(pixels,.2f,.45f,.3f,.55f).r>.9f && PatchColor(pixels,.7f,.45f,.8f,.55f).b>.9f,
+          "Terrain: painted cells render the correct sparse palette ranges");
+    device.BindDefaultFramebuffer();
+}
+
 static void TestTexturedInstances() {
     Scene scene("TexturedInstances");
     const unsigned char red[] = {255, 0, 0, 255};
@@ -1026,6 +1046,7 @@ void RunMaterialChecks(FrameRenderer& r) {
     TestInstancingToggleDrawPaths();
     TestSubmeshMaterialAssignments();
     TestTexturedInstances();
+    TestTerrainPaintRanges();
     TestMaterialPaintsAndUpdatesLive(r);
     TestEditingByAnotherSpellingReachesTheObject(r);
     TestPbrFactorsReachTheShader(r);

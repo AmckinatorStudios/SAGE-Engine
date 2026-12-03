@@ -4412,6 +4412,27 @@
     "Uses the saved object material. Assign here to override this part; clear to inherit again.": "Используется сохранённый материал объекта. Назначьте другой для этой части; очистите слот, чтобы снова наследовать.",
     "Empty slots use the saved object material, or the object appearance if there is none.": "Пустые слоты используют сохранённый материал объекта, а при его отсутствии — вид объекта.",
     "Show Made with Sage Engine on startup": "Показывать заставку «Создано с помощью Sage Engine»",
-    "Shows a short splash in the built game only. Off starts the game immediately.": "Короткая заставка только в собранной игре. При отключении игра запускается сразу."
+    "Shows a short splash in the built game only. Off starts the game immediately.": "Короткая заставка только в собранной игре. При отключении игра запускается сразу.",
+    "Terrain": "Ландшафт",
+    "Terrain###Terrain": "Ландшафт###Terrain",
+    "Terrain enabled": "Ландшафт включён",
+    "Terrain size": "Размер ландшафта",
+    "Terrain resolution": "Разрешение ландшафта",
+    "Flat terrain normals": "Плоские нормали ландшафта",
+    "Terrain collision": "Коллизия ландшафта",
+    "Edit terrain brush": "Редактировать кистью",
+    "Terrain brush": "Кисть ландшафта",
+    "Raise": "Поднять",
+    "Lower": "Опустить",
+    "Flatten": "Выровнять",
+    "Paint surface": "Покраска поверхности",
+    "Brush radius": "Радиус кисти",
+    "Brush strength": "Сила кисти",
+    "Flatten height": "Высота выравнивания",
+    "Paint surface slot": "Поверхность для покраски",
+    "Terrain surfaces": "Поверхности ландшафта",
+    "Surface color": "Цвет поверхности",
+    "Editable heightfield with terrain brushes and surface painting": "Редактируемый ландшафт с кистями высоты и покраской поверхности",
+    "Enable the brush, select this terrain, then drag the left mouse button over its surface. Brush radius is in terrain local units.": "Включите кисть, выберите ландшафт и проведите по его поверхности левой кнопкой мыши. Радиус задан в локальных единицах ландшафта."
   }
 }

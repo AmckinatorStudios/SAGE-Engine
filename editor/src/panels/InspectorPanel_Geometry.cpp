@@ -1,3 +1,4 @@
+
 // ---------------------------------------------------------------------------
 // ИНСПЕКТОР: GEOMETRY — настройки геометрии процедурного примитива.
 //
@@ -141,3 +142,41 @@ void DrawPrimitiveGeometry(EditorHost& host, MeshRendererComponent& mr) {
 }
 
 } // namespace sage::editor
+
+namespace sage::editor {
+void DrawTerrainProperties(EditorHost& host, MeshRendererComponent& mr) {
+    if(mr.Ref.type!=MeshRef::Type::Terrain) return;
+    ImGui::Spacing();
+    if(!EditorTheme::ComponentHeader("wire",T("Terrain###Terrain"))) return;
+    inspectorlayout::ComponentFields fields;
+    auto& t=mr.Ref.terrain;
+    bool rebuild=false;
+    rebuild |= ifield::Check(host,T("Terrain enabled"),&t.Enabled);
+    rebuild |= ifield::Float(host,T("Terrain size"),&t.Size,.1f,.1f,4096);
+    int resolution=t.Resolution;
+    if(ifield::Int(host,T("Terrain resolution"),&resolution,2,sage::assets::TerrainData::MaxResolution)) {
+        t.Resize(resolution);rebuild=true;
+    }
+    rebuild |= ifield::Check(host,T("Flat terrain normals"),&t.Flat);
+    ifield::Check(host,T("Terrain collision"),&t.Collision);
+    ifield::Check(host,T("Edit terrain brush"),&t.Editing);
+    const char* tools[]={T("Raise"),T("Lower"),T("Smooth"),T("Flatten"),T("Paint surface")};
+    int tool=(int)t.Tool;
+    if(ifield::Combo(host,T("Terrain brush"),&tool,tools,5)) t.Tool=(sage::assets::TerrainData::Brush)tool;
+    ifield::Float(host,T("Brush radius"),&t.Radius,.1f,.01f,4096);
+    ifield::Float(host,T("Brush strength"),&t.Strength,.05f,0,100);
+    if(t.Tool==sage::assets::TerrainData::Brush::Flatten) ifield::Float(host,T("Flatten height"),&t.Level,.1f,-10000,10000);
+    if(t.Tool==sage::assets::TerrainData::Brush::Paint) ifield::Int(host,T("Paint surface slot"),&t.Surface,0,3);
+    EditorTheme::Hint(T("Enable the brush, select this terrain, then drag the left mouse button over its surface. Brush radius is in terrain local units."));
+    if(ictl::SubSection("terrain_surfaces",T("Terrain surfaces"))) {
+        for (int i = 0; i < 4; ++i) {
+            ImGui::PushID(i);
+            const std::string label = std::to_string(i) + ". " + T("Surface color");
+            rebuild |= ifield::Color3(host, label.c_str(), &t.Colors[(size_t)i]);
+            ImGui::PopID();
+        }
+        ictl::EndSubSection();
+    }
+    if(rebuild) sage::ecs::RefreshTerrainMesh(mr);
+}
+}

@@ -26,6 +26,7 @@ Group Catalog() {
          {
              {"shape.cube",     T("Cube"),     T("Box: walls, floors, crates")},
              {"shape.sphere",   T("Sphere"),   T("Ball: projectiles, markers")},
+             {"shape.terrain", T("Terrain"), T("Editable heightfield with terrain brushes and surface painting")},
              {"shape.plane",    T("Plane"),    T("Flat square: ground, water surface")},
              {"shape.cylinder", T("Cylinder"), T("Column, barrel, pipe")},
              {"shape.cone",     T("Cone"),     T("Spike, roof, direction marker")},

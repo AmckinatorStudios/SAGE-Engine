@@ -9,6 +9,7 @@
 #include "sage/render/Mesh.h"
 #include "sage/render/Material.h"
 #include "sage/render/PrimitiveParams.h"
+#include "sage/assets/TerrainData.h"
 
 // ---------------------------------------------------------------------------
 // Компоненты живут рядом со своей системой, а не в общем файле.
@@ -36,7 +37,7 @@ struct MeshRef {
     // Capsule ДОПИСАНА В КОНЕЦ, перед Model: тип пишется в сцену числом
     // (см. SceneSerializer), и вставка в середину сдвинула бы всё, что за ней,
     // — каждая сохранённая сцена открылась бы с другими формами.
-    enum class Type { None, Cube, Sphere, Plane, Cylinder, Cone, Capsule, Model };
+    enum class Type { None, Cube, Sphere, Plane, Cylinder, Cone, Capsule, Model, Terrain };
     Type type = Type::None;
     std::string path; // используется только при Type::Model
     // ЧАСТЬ модели — номер узла её дерева (ImportedScene::Groups): объект
@@ -48,9 +49,11 @@ struct MeshRef {
     // остальные. Нули — умолчания формы, поэтому старые сцены и код, который
     // ставит только тип, дают прежнюю геометрию. У Model/None не читается.
     sage::render::PrimitiveParams prim;
+    sage::assets::TerrainData terrain;
 
     bool operator==(const MeshRef& other) const {
-        return type == other.type && path == other.path && part == other.part && prim == other.prim;
+        return type == other.type && path == other.path && part == other.part && prim == other.prim &&
+               (type != Type::Terrain || terrain == other.terrain);
     }
 
     // Процедурный ли это примитив и какой формы (у None/Model — false).
@@ -346,3 +349,8 @@ struct RenderTextureComponent {
     // снятый кадр — нет: копия снимает свой.
     void ResetInstanceState() { Dirty = true; }
 };
+
+namespace sage::ecs {
+// Recreate derived terrain geometry and palette materials after a data edit/load.
+void RefreshTerrainMesh(MeshRendererComponent& renderer);
+}

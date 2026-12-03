@@ -1,3 +1,4 @@
+
 // ---------------------------------------------------------------------------
 // EditorLayer — правка сцены: отмена, выделение, объекты.
 //
@@ -333,6 +334,16 @@ int EditorLayer::CreateCatalogObject(const std::string& id) {
     }
 
     // --- Формы ---
+    if(id=="shape.terrain") {
+        PushUndoSnapshot();
+        auto obj=m_scene->CreateObject("Terrain");
+        obj.Renderer().Ref.type=MeshRef::Type::Terrain;
+        sage::ecs::RefreshTerrainMesh(obj.Renderer());
+        auto& reg=m_scene->Registry();
+        reg.emplace<ColliderComponent>(obj.Entity()).Shape=sage::physics::ShapeType::Mesh;
+        reg.emplace<RigidBodyComponent>(obj.Entity()).Type=sage::physics::BodyType::Static;
+        return done(obj);
+    }
     struct ShapeEntry { const char* Id; const char* Name; MeshRef::Type Type; };
     static const ShapeEntry kShapes[] = {
         {"shape.cube",     "Cube",     MeshRef::Type::Cube},

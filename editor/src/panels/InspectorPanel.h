@@ -62,6 +62,7 @@ namespace sage::editor {
 // Раздел Geometry процедурного примитива (InspectorPanel_Geometry.cpp): у
 // модели и пустого объекта его нет.
 void DrawPrimitiveGeometry(EditorHost& host, MeshRendererComponent& mr);
+void DrawTerrainProperties(EditorHost& host, MeshRendererComponent& mr);
 } // namespace sage::editor
 
 // Секция Render Texture (InspectorPanel_RenderTexture.cpp).

@@ -1,3 +1,4 @@
+
 #include "SceneSerializer.h"
 #include "sage/scene/SceneSave.h"
 #include "sage/core/AtomicFile.h"
@@ -40,6 +41,7 @@ static std::string MeshTypeToString(MeshRef::Type t) {
         case MeshRef::Type::Cylinder: return "cylinder";
         case MeshRef::Type::Cone:     return "cone";
         case MeshRef::Type::Capsule:  return "capsule";
+        case MeshRef::Type::Terrain:  return "terrain";
         case MeshRef::Type::Model:    return "model";
         default: return "none";
     }
@@ -52,6 +54,7 @@ static MeshRef::Type MeshTypeFromString(const std::string& s) {
     if (s == "cylinder") return MeshRef::Type::Cylinder;
     if (s == "cone")     return MeshRef::Type::Cone;
     if (s == "capsule")  return MeshRef::Type::Capsule;
+    if (s == "terrain")  return MeshRef::Type::Terrain;
     if (s == "model")    return MeshRef::Type::Model;
     return MeshRef::Type::None;
 }
@@ -149,6 +152,7 @@ static json BuildSceneJson(const Scene& scene, bool withProbes = true) {
             // сохранённая старым редактором, открывается, но эти значения
             // теряет — хранить их было бы обещанием, что они на что-то влияют.
             j["mesh"]["type"] = MeshTypeToString(mr.Ref.type);
+            if (mr.Ref.type == MeshRef::Type::Terrain) j["mesh"]["terrain"] = mr.Ref.terrain.Save();
             SaveAssetRef(j["mesh"], "path", mr.Ref.path);
             if (mr.Ref.part >= 0) j["mesh"]["part"] = mr.Ref.part;
             if (mr.Ref.IsPrimitive() && !mr.Ref.prim.IsDefault()) j["mesh"]["geometry"] = PrimitiveToJson(mr.Ref.prim);
@@ -230,6 +234,7 @@ static std::unique_ptr<Scene> BuildSceneFromJson(const json& root) {
             mr.Ref.type = MeshTypeFromString(j["mesh"].value("type", "none"));
             mr.Ref.path = LoadAssetRef(j["mesh"], "path");
             mr.Ref.part = j["mesh"].value("part", -1);
+            if (j["mesh"].contains("terrain")) mr.Ref.terrain = sage::assets::TerrainData::Load(j["mesh"]["terrain"]);
             if (j["mesh"].contains("geometry")) mr.Ref.prim = PrimitiveFromJson(j["mesh"]["geometry"]);
         }
 
@@ -270,6 +275,8 @@ static std::unique_ptr<Scene> BuildSceneFromJson(const json& root) {
             // нечем: картинка правильная, просто памяти вдвое больше.
             const bool animated = obj.Registry()->all_of<AnimationComponent>(obj.Entity());
             mr.MeshPtr = animated ? nullptr : ResourceManager::Instance().GetModel(mr.Ref.path, mr.Ref.part);
+        } else if (mr.Ref.type == MeshRef::Type::Terrain) {
+            sage::ecs::RefreshTerrainMesh(mr);
         } else {
             // Примитивы (Cube/Sphere/Plane/Cylinder/Cone) — из кэша; None -> nullptr.
             mr.MeshPtr = ResourceManager::Instance().GetPrimitive(mr.Ref.type, mr.Ref.prim);

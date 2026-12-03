@@ -1,3 +1,4 @@
+#include "sage/assets/TerrainData.h"
 #include "sage/physics/PhysicsScene.h"
 
 #include <algorithm>
@@ -231,6 +232,10 @@ std::string SettingsKey(const RigidBodyComponent& rb, const ColliderComponent* c
             PutRaw(k, mr->Ref.type);
             PutRaw(k, mr->Ref.part);
             k += mr->Ref.path;
+            if(mr->Ref.type==MeshRef::Type::Terrain) {
+                PutRaw(k,mr->Ref.terrain.Enabled);PutRaw(k,mr->Ref.terrain.Collision);
+                const void* terrainMesh=mr->MeshPtr.get();PutRaw(k,terrainMesh);
+            }
         }
     }
     return k;
@@ -335,15 +340,24 @@ sage::physics::MeshGeometryPtr PhysicsScene::ColliderGeometry(Scene& scene, entt
     // его формой в своих местах — то есть не там, где нарисованы.
     // Настройки примитива — тоже в ключе: капсула высотой 4 сталкивается
     // своей формой, а не формой капсулы по умолчанию.
+    if (mr && mr->Ref.type == MeshRef::Type::Terrain &&
+        (!mr->Ref.terrain.Enabled || !mr->Ref.terrain.Collision)) return nullptr;
     sage::render::PrimitiveShape primShape;
     const bool isPrimitive = MeshRef::ShapeOf(type, primShape);
     const std::string sourceKey = std::to_string((int)type) + "|" + std::to_string(part) + "|" + path +
-                                  (isPrimitive ? "|" + prim.Key(primShape) : std::string());
+                                  (isPrimitive ? "|" + prim.Key(primShape) : std::string()) +
+        (mr && type == MeshRef::Type::Terrain ? mr->Ref.terrain.Key() : std::string());
 
     std::shared_ptr<const MeshGeometry>& source = m_meshSources[sourceKey];
     if (!source) {
         std::shared_ptr<MeshGeometry> built;
         switch (type) {
+            case MeshRef::Type::Terrain: {
+                if (!mr) return nullptr;
+                const auto data = mr->Ref.terrain.Build();
+                built = Weld(data.Vertices, data.Indices);
+                break;
+            }
             case MeshRef::Type::Cube:
             case MeshRef::Type::Sphere:
             case MeshRef::Type::Plane:
@@ -442,6 +456,9 @@ void PhysicsScene::SyncBodies(Scene& scene) {
     // Тело по сущности: мировая поза и масштаб, форма, геометрия модели.
     auto build = [&](entt::entity e, const RigidBodyComponent& rb, const glm::vec3& linear,
                      const glm::vec3& angular) {
+        if(const auto* mr=reg.try_get<MeshRendererComponent>(e);
+           mr && mr->Ref.type==MeshRef::Type::Terrain &&
+           (!mr->Ref.terrain.Enabled || !mr->Ref.terrain.Collision)) return kInvalidBody;
         const WorldTransform tr = DecomposeWorld(scene.WorldMatrix(e));
         const ColliderComponent* col = reg.try_get<ColliderComponent>(e);
         MeshGeometryPtr geometry;
