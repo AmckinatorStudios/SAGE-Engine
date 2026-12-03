@@ -255,6 +255,7 @@ TEST(Languages_custom_language_plugs_in_everywhere) {
 #include "sage/scripting/ProcessLanguage.h"
 #include "sage/core/ChildProcess.h"
 #include <chrono>
+#include <memory>
 
 namespace {
 namespace fs = std::filesystem;
@@ -342,7 +343,8 @@ return Caller
     GameObject caller = scene.CreateObject("Caller");
     scene.Registry().emplace<ScriptComponent>(caller.Entity(), ScriptComponent{"assets/caller.lua", {}});
 
-    ScriptingSystem sys;
+    auto system = std::make_unique<ScriptingSystem>();
+    auto& sys = *system;
     sys.SetProjectDir(project);
     CHECK_EQ(AttachLanguages(sys, {&engine, project}), 2);  // Lua и Python
     ScriptServices services;
@@ -362,7 +364,7 @@ return Caller
         CHECK_TRUE(out[2].AsInt() >= 1);                    // Update пришёл
     }
     CHECK_NEAR(luaGot, 17.0f, 1e-5f);                       // Lua получил ответ Python
-    sys.Shutdown();
+    system.reset(); // Destroy the child backend before deleting its working directory.
     UnregisterLanguages("project");
     fs::remove_all(project);
 }
@@ -383,7 +385,8 @@ TEST(ProcessLanguage_hung_or_broken_language_is_an_error_not_a_hang) {
     Scene scene("S");
     GameObject obj = scene.CreateObject("A");
     scene.Registry().emplace<ScriptComponent>(obj.Entity(), ScriptComponent{"assets/a.mute", {}});
-    ScriptingSystem sys;
+    auto system = std::make_unique<ScriptingSystem>();
+    auto& sys = *system;
     sys.SetProjectDir(project);
     AttachLanguages(sys, {&engine, project});
     ScriptServices services;
@@ -393,7 +396,7 @@ TEST(ProcessLanguage_hung_or_broken_language_is_an_error_not_a_hang) {
     CHECK_EQ(sys.AttachScene(scene), 0);
     const double waited = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     CHECK_TRUE(waited < 5.0);
-    sys.Shutdown();
+    system.reset(); // Destroy the child backend before deleting its working directory.
     UnregisterLanguages("project");
 
     // Ошибка в скрипте Python — с номером строки, следующий кадр жив.
@@ -403,7 +406,8 @@ TEST(ProcessLanguage_hung_or_broken_language_is_an_error_not_a_hang) {
     Scene s2("S2");
     GameObject b = s2.CreateObject("B");
     s2.Registry().emplace<ScriptComponent>(b.Entity(), ScriptComponent{"assets/bad.py", {}});
-    ScriptingSystem sys2;
+    auto system2 = std::make_unique<ScriptingSystem>();
+    auto& sys2 = *system2;
     sys2.SetProjectDir(py);
     AttachLanguages(sys2, {&engine, py});
     ScriptServices s2services;
@@ -417,7 +421,7 @@ TEST(ProcessLanguage_hung_or_broken_language_is_an_error_not_a_hang) {
     for (const ScriptError& e : errors)
         if (e.Line == 3 && e.Message.find("сломано") != std::string::npos) sawLine = true;
     CHECK_TRUE(sawLine);
-    sys2.Shutdown();
+    system2.reset();
     UnregisterLanguages("project");
     fs::remove_all(project);
     fs::remove_all(py);
