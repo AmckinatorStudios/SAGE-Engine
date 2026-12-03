@@ -1,5 +1,7 @@
 #pragma once
 #include <filesystem>
+#include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -167,6 +169,10 @@ public:
 
 private:
     std::vector<ProjectEntry> m_items;
+    // Only explicit local operations may change persisted membership.
+    // Keep failed writes pending; a stale snapshot must never be saved wholesale.
+    mutable std::map<std::string, std::optional<long long>> m_pending;
+    mutable bool m_migrate = false;
 };
 
 // --- время в человеческом виде ----------------------------------------------

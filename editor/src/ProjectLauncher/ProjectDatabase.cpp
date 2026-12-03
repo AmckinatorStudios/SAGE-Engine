@@ -244,6 +244,8 @@ std::string ProjectDatabase::StoragePath() {
 
 void ProjectDatabase::Load() {
     m_items.clear();
+    m_pending.clear();
+    m_migrate = false;
 
     bool loadedDatabase = false;
     std::vector<std::pair<std::string, long long>> stored; // путь + когда открывали
@@ -302,7 +304,6 @@ void ProjectDatabase::Load() {
         }
     }
 
-    bool removedMissing = false;
     for (const auto& [path, opened] : stored) {
         if (path.empty()) continue;
         const std::string key = NormalizePath(sage::PathFromUtf8(path));
@@ -312,12 +313,6 @@ void ProjectDatabase::Load() {
         e.Path = key;
         e.Opened = opened;
         const fs::path dir = sage::PathFromUtf8(path);
-        std::error_code ec;
-        const bool exists = fs::exists(dir, ec);
-        if (!exists && !ec) {
-            removedMissing = true;
-            continue;
-        }
         if (!ReadDescriptor(dir, e)) {
             // Ошибка доступа или повреждённый дескриптор не означают удаление.
             e.Missing = true;
@@ -331,7 +326,8 @@ void ProjectDatabase::Load() {
         m_items.push_back(std::move(e));
     }
     // Persist migration even when the imported legacy list is empty.
-    if (!loadedDatabase || removedMissing) Save();
+    m_migrate = !loadedDatabase;
+    if (m_migrate) Save();
 }
 
 void ProjectDatabase::Save() const {
@@ -344,19 +340,75 @@ void ProjectDatabase::Save() const {
                              << "): " << sage::PathToUtf8(path.parent_path()) << " -> " << sage::PathToUtf8(path);
         return;
     }
-    json root;
-    root["version"] = 1;
-    json list = json::array();
-    for (const ProjectEntry& e : m_items) {
-        json item;
-        item["path"] = e.Path;
-        item["opened"] = e.Opened;
-        list.push_back(std::move(item));
+#ifdef _WIN32
+    // Lock a stable sidecar, not projects.json: atomic replacement changes its
+    // file identity. The byte-range lock serializes read/merge/replace across
+    // editor processes and is released by Windows even after a crash.
+    struct HistoryLock {
+        HANDLE file = INVALID_HANDLE_VALUE;
+        OVERLAPPED offset{};
+        bool acquired = false;
+        explicit HistoryLock(const fs::path& name) {
+            file = CreateFileW(name.c_str(), GENERIC_READ | GENERIC_WRITE,
+                               FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
+                               OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+            if (file != INVALID_HANDLE_VALUE)
+                acquired = LockFileEx(file, LOCKFILE_EXCLUSIVE_LOCK, 0, 1, 0, &offset) != 0;
+        }
+        ~HistoryLock() {
+            if (acquired) UnlockFileEx(file, 0, 1, 0, &offset);
+            if (file != INVALID_HANDLE_VALUE) CloseHandle(file);
+        }
+    } lock(path.parent_path() / "projects.lock");
+    if (!lock.acquired) {
+        LOG_WARN("Launcher") << "Cannot lock project history: " << GetLastError();
+        return;
+    }
+#endif
+    // Apply operations to the latest disk state, never to the cached UI list.
+    // Refuse to overwrite an unreadable file; pending operations can be retried.
+    json root = {{"version", 1}, {"projects", json::array()}};
+    const bool exists = fs::exists(path, ec);
+    if (ec) return;
+    if (exists) {
+        try {
+            std::ifstream in(path);
+            in >> root;
+            if (!root.is_object() || !root.value("projects", json::array()).is_array())
+                throw std::runtime_error("invalid project history");
+        } catch (const std::exception& error) {
+            LOG_WARN("Launcher") << "Cannot merge project history: " << error.what();
+            return;
+        }
+    }
+    if (m_pending.empty() && !m_migrate) return;
+    auto list = root.value("projects", json::array());
+    if (!exists && m_migrate) {
+        for (const auto& entry : m_items)
+            list.push_back({{"path", entry.Path}, {"opened", entry.Opened}});
+    }
+    for (const auto& [key, opened] : m_pending) {
+        long long timestamp = opened.value_or(0);
+        list.erase(std::remove_if(list.begin(), list.end(), [&](const json& item) {
+            const auto value = item.is_object() ? item.find("path") : item.end();
+            const bool same = value != item.end() && value->is_string() &&
+                NormalizePath(sage::PathFromUtf8(value->get<std::string>())) == key;
+            if (same && opened && item.contains("opened") && item["opened"].is_number_integer() &&
+                (!item["opened"].is_number_unsigned() || item["opened"].get<std::uint64_t>() <=
+                 static_cast<std::uint64_t>(std::numeric_limits<long long>::max())))
+                timestamp = std::max(timestamp, item["opened"].get<long long>());
+            return same;
+        }), list.end());
+        if (opened) list.push_back({{"path", key}, {"opened", timestamp}});
     }
     root["projects"] = std::move(list);
     std::string err;
-    if (!sage::WriteFileAtomic(sage::PathToUtf8(path), root.dump(2) + "\n", err))
-        LOG_WARN("Launcher") << "Список проектов не сохранился: " << err;
+    if (!sage::WriteFileAtomic(sage::PathToUtf8(path), root.dump(2) + "\n", err)) {
+        LOG_WARN("Launcher") << "Cannot save project history: " << err;
+        return;
+    }
+    m_pending.clear();
+    m_migrate = false;
 }
 
 // ---------------------------------------------------------------------------
@@ -434,6 +486,7 @@ void ProjectDatabase::Touch(const std::string& path) {
     }
     ProjectEntry& e = m_items[(size_t)index];
     e.Opened = NowUnix();
+    m_pending[key] = e.Opened;
     e.Missing = false;
     e.Modified = ProjectModifiedTime(sage::PathFromUtf8(e.Path));
     e.Thumbnail = FindThumbnail(sage::PathFromUtf8(e.Path));
@@ -442,9 +495,10 @@ void ProjectDatabase::Touch(const std::string& path) {
 }
 
 void ProjectDatabase::Forget(const std::string& path) {
-    const int index = IndexOf(path);
-    if (index < 0) return;
-    m_items.erase(m_items.begin() + index);
+    const std::string key = NormalizePath(sage::PathFromUtf8(path));
+    const int index = IndexOf(key);
+    if (index >= 0) m_items.erase(m_items.begin() + index);
+    m_pending[key] = std::nullopt;
     Save();
 }
 
@@ -482,7 +536,9 @@ bool ProjectDatabase::Import(const fs::path& fileOrDir, std::string& err,
     if (outPath) *outPath = key;
     if (IndexOf(key) >= 0) {
         Refresh(key);
-        return true;   // уже в списке — не ошибка, просто нечего добавлять
+        m_pending[key] = m_items[(size_t)IndexOf(key)].Opened;
+        Save();
+        return true;   // Explicit import may restore a row forgotten by another editor.
     }
 
     ProjectEntry e = probe;
@@ -490,6 +546,7 @@ bool ProjectDatabase::Import(const fs::path& fileOrDir, std::string& err,
     e.Modified = ProjectModifiedTime(dir);
     e.Thumbnail = FindThumbnail(dir);
     e.SearchKey = Lower(e.Name + " " + e.Path + " " + ProjectKindId(e.Kind));
+    m_pending[key] = e.Opened;
     m_items.push_back(std::move(e));
     Save();
     LOG_INFO("Launcher") << "Проект добавлен в список: " << key;

@@ -2,6 +2,8 @@
 #include "../editor/src/ProjectLauncher/ProjectDatabase.h"
 #include "sage/core/Paths.h"
 #include <chrono>
+#include <atomic>
+#include <thread>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -44,7 +46,7 @@ struct Sandbox {
 };
 }
 
-TEST(Launcher_deleted_folders_and_empty_list_survive_restart) {
+TEST(Launcher_unavailable_folders_remain_until_explicitly_forgotten) {
     Sandbox sandbox;
     using Sage::Launcher::ProjectDatabase;
     const auto project = sandbox.root / sage::PathFromUtf8(u8"Проект");
@@ -59,13 +61,13 @@ TEST(Launcher_deleted_folders_and_empty_list_survive_restart) {
     std::ofstream(sage::ConfigDir() / "recent_projects.json") << legacy.dump();
     fs::remove_all(project);
     db.Load();
-    CHECK_TRUE(db.Empty());
+    CHECK_TRUE(db.All().size() == 1 && db.All()[0].Missing);
     ProjectDatabase restarted;
     restarted.Load();
-    CHECK_TRUE(restarted.Empty());
+    CHECK_TRUE(restarted.All().size() == 1 && restarted.All()[0].Missing);
     nlohmann::json stored;
     std::ifstream(sage::ConfigDir() / "projects.json") >> stored;
-    CHECK_TRUE(stored["projects"].empty());
+    CHECK_TRUE(stored["projects"].size() == 1);
 
     fs::create_directories(project);
     std::ofstream(project / "project.sageproj") << R"({"name":"Test"})";
@@ -222,3 +224,140 @@ TEST(Launcher_invalid_descriptor_types_do_not_abort_loading_or_mutate_entries) {
     CHECK_TRUE(restarted.All().size() == 1);
     CHECK_TRUE(restarted.Find(sage::PathToUtf8(good)) && restarted.Find(sage::PathToUtf8(good))->Opened == 42);
 }
+
+TEST(Launcher_stale_instances_apply_only_explicit_operations) {
+    Sandbox sandbox;
+    using Sage::Launcher::ProjectDatabase;
+    const auto a = sandbox.root / "a", b = sandbox.root / "b", c = sandbox.root / "c";
+    for (const auto& dir : {a, b, c}) {
+        fs::create_directories(dir);
+        std::ofstream(dir / "project.sageproj") << R"({"name":"Test"})";
+    }
+    std::string error;
+    ProjectDatabase first;
+    CHECK_TRUE(first.Import(a, error));
+    CHECK_TRUE(first.Import(b, error));
+    ProjectDatabase stale;
+    stale.Load();
+    first.Forget(sage::PathToUtf8(a));
+    first.Touch(sage::PathToUtf8(b));
+    const auto opened = first.Find(sage::PathToUtf8(b))->Opened;
+    CHECK_TRUE(first.Import(c, error));
+    stale.Save();
+    CHECK_TRUE(stale.Import(b, error));
+    ProjectDatabase timestampCheck;
+    timestampCheck.Load();
+    CHECK_TRUE(timestampCheck.Find(sage::PathToUtf8(b))->Opened == opened);
+    stale.Forget(sage::PathToUtf8(b));
+    ProjectDatabase loaded;
+    loaded.Load();
+    CHECK_TRUE(!loaded.Find(sage::PathToUtf8(a)));
+    CHECK_TRUE(!loaded.Find(sage::PathToUtf8(b)));
+    CHECK_TRUE(loaded.Find(sage::PathToUtf8(c)));
+    // Explicit re-import is allowed even when a stale UI still has this row.
+    CHECK_TRUE(stale.Import(a, error));
+    loaded.Load();
+    CHECK_TRUE(loaded.Find(sage::PathToUtf8(a)));
+    first.Touch(sage::PathToUtf8(b));
+    stale.Touch(sage::PathToUtf8(a));
+    loaded.Load();
+    CHECK_TRUE(loaded.All().size() == 3);
+    CHECK_TRUE(loaded.Find(sage::PathToUtf8(b))->Opened >= opened);
+    CHECK_TRUE(loaded.Find(sage::PathToUtf8(c)));
+    // Forget must also work for a row absent from this instance's cache.
+    stale.Forget(sage::PathToUtf8(c));
+    loaded.Load();
+    CHECK_TRUE(!loaded.Find(sage::PathToUtf8(c)));
+}
+
+#ifdef _WIN32
+TEST(Launcher_concurrent_writers_preserve_each_others_imports) {
+    Sandbox sandbox;
+    using Sage::Launcher::ProjectDatabase;
+    constexpr int count = 8;
+    std::vector<fs::path> projects;
+    for (int i = 0; i < count; ++i) {
+        projects.push_back(sandbox.root / std::to_string(i));
+        fs::create_directories(projects.back());
+        std::ofstream(projects.back() / "project.sageproj") << R"({"name":"Test"})";
+    }
+    std::atomic<int> ready{0};
+    std::atomic<bool> start{false};
+    std::vector<std::thread> writers;
+    std::vector<int> success(count);
+    for (int i = 0; i < count; ++i) writers.emplace_back([&, i] {
+        ProjectDatabase db;
+        db.Load();
+        ++ready;
+        while (!start.load()) std::this_thread::yield();
+        std::string error;
+        success[i] = db.Import(projects[i], error);
+    });
+    while (ready.load() != count) std::this_thread::yield();
+    start = true;
+    for (auto& writer : writers) writer.join();
+    ProjectDatabase loaded;
+    loaded.Load();
+    CHECK_TRUE(loaded.All().size() == count);
+    for (int i = 0; i < count; ++i) {
+        CHECK_TRUE(success[i]);
+        CHECK_TRUE(loaded.Find(sage::PathToUtf8(projects[i])));
+    }
+}
+#endif
+
+TEST(Launcher_offline_paths_survive_other_history_changes_and_recover) {
+    Sandbox sandbox;
+    using Sage::Launcher::ProjectDatabase;
+    const auto drive = sandbox.root / "offline-drive";
+    const auto project = drive / "project";
+    fs::create_directories(project);
+    std::ofstream(project / "project.sageproj") << R"({"name":"Recovered"})";
+    ProjectDatabase db;
+    std::string error;
+    CHECK_TRUE(db.Import(project, error));
+    db.Touch(sage::PathToUtf8(project));
+    const auto opened = db.Find(sage::PathToUtf8(project))->Opened;
+    // Disconnect the whole ancestor, so exists() returns false without error.
+    fs::rename(drive, sandbox.root / "disconnected");
+    db.Load();
+    CHECK_TRUE(db.Find(sage::PathToUtf8(project)) && db.Find(sage::PathToUtf8(project))->Missing);
+    db.Touch(sage::PathToUtf8(sandbox.root / "another"));
+    ProjectDatabase restarted;
+    restarted.Load();
+    CHECK_TRUE(restarted.Find(sage::PathToUtf8(project)));
+    CHECK_TRUE(restarted.Find(sage::PathToUtf8(project))->Opened == opened);
+    fs::rename(sandbox.root / "disconnected", drive);
+    restarted.Load();
+    CHECK_TRUE(restarted.Find(sage::PathToUtf8(project)) && !restarted.Find(sage::PathToUtf8(project))->Missing);
+    CHECK_TRUE(restarted.Find(sage::PathToUtf8(project))->Name == "Recovered");
+}
+
+#ifdef _WIN32
+TEST(Launcher_failed_save_retries_operations_against_latest_history) {
+    Sandbox sandbox;
+    using Sage::Launcher::ProjectDatabase;
+    const auto a = sandbox.root / "a", b = sandbox.root / "b";
+    for (const auto& dir : {a, b}) {
+        fs::create_directories(dir);
+        std::ofstream(dir / "project.sageproj") << R"({"name":"Test"})";
+    }
+    ProjectDatabase first;
+    std::string error;
+    CHECK_TRUE(first.Import(a, error));
+    const HANDLE file = CreateFileW(ProjectDatabase::StorageFile().c_str(), GENERIC_READ,
+        FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    CHECK_TRUE(file != INVALID_HANDLE_VALUE);
+    if (file == INVALID_HANDLE_VALUE) return;
+    first.Forget(sage::PathToUtf8(a));
+    CloseHandle(file);
+    ProjectDatabase other;
+    other.Load();
+    CHECK_TRUE(other.Find(sage::PathToUtf8(a)));
+    CHECK_TRUE(other.Import(b, error));
+    first.Save();
+    other.Load();
+    CHECK_TRUE(!other.Find(sage::PathToUtf8(a)));
+    CHECK_TRUE(other.Find(sage::PathToUtf8(b)));
+}
+#endif
